@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Turn Termux .deb packages (and bootstrap zips) into Android jniLibs.
+
+Usage:
+    scripts/install-termux-libs.py --debs ~/Downloads --bootstrap ~/Downloads
+
+Why this exists: Android only extracts files named lib*.so from an APK, and the dynamic
+linker looks libraries up by their DT_SONAME. Termux ships versioned sonames
+(libssl.so.4, libz.so.1.4, libreadline.so.8.3), so this script rewrites the DT_NEEDED
+strings in place to the unversioned name and renames the files to match.
+"""
+import argparse, glob, os, shutil, struct, subprocess, sys, tarfile, tempfile, zipfile
+
+BINARIES = {           # termux path -> jniLibs name
+    'bin/httpd':    'libhttpd.so',
+    'bin/php-cgi':  'libphp-cgi.so',
+    'bin/php':      'libphp.so',
+    'bin/node':     'libnode.so',
+    'bin/python3':  'libpython.so',
+}
+MODULES = ['mod_mpm_prefork', 'mod_dir', 'mod_mime', 'mod_authz_core', 'mod_rewrite',
+           'mod_proxy', 'mod_proxy_http', 'mod_proxy_fcgi', 'mod_unixd', 'mod_authz_host',
+           'mod_log_config']
+SYSTEM = {'libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libstdc++.so'}
+
+
+def elf_sections(d):
+    is64 = d[4] == 2
+    if is64:
+        shoff = struct.unpack_from('<Q', d, 0x28)[0]
+        shentsize = struct.unpack_from('<H', d, 0x3a)[0]
+        shnum = struct.unpack_from('<H', d, 0x3c)[0]
+    else:
+        shoff = struct.unpack_from('<I', d, 0x20)[0]
+        shentsize = struct.unpack_from('<H', d, 0x2e)[0]
+        shnum = struct.unpack_from('<H', d, 0x30)[0]
+    secs = []
+    for i in range(shnum):
+        off = shoff + i * shentsize
+        if is64:
+            name, typ, flags, addr, offset, size, link, info, align, entsize = \
+                struct.unpack_from('<IIQQQQIIQQ', d, off)
+        else:
+            name, typ, flags, addr, offset, size, link, info, align, entsize = \
+                struct.unpack_from('<IIIIIIIIII', d, off)
+        secs.append((typ, offset, size, link))
+    return is64, secs
+
+
+def dynamic_needed(d):
+    if d[:4] != b'\x7fELF':
+        return []
+    is64, secs = elf_sections(d)
+    dyn = [s for s in secs if s[0] == 6]
+    if not dyn:
+        return []
+    _, doff, dsize, dlink = dyn[0]
+    soff = secs[dlink][1]
+    out, step = [], 16 if is64 else 8
+    for p in range(doff, doff + dsize, step):
+        tag, val = (struct.unpack_from('<qQ', d, p) if is64
+                    else struct.unpack_from('<iI', d, p))
+        if tag == 0:
+            break
+        if tag == 1:
+            s = soff + val
+            out.append(d[s:d.index(b'\0', s)].decode('utf-8', 'replace'))
+    return out
+
+
+def base_name(soname):
+    """libssl.so.4 -> libssl.so ; libreadline.so.8.3 -> libreadline.so ; mod_proxy.so -> libmod_proxy.so"""
+    if soname.startswith('mod_') and soname.endswith('.so'):
+        return 'lib' + soname
+    if '.so.' in soname:
+        return soname.split('.so.')[0] + '.so'
+    return soname
+
+
+def patch_elf(path):
+    """Rewrite versioned DT_NEEDED strings to their unversioned form, in place."""
+    d = bytearray(open(path, 'rb').read())
+    changed = False
+    for soname in dynamic_needed(bytes(d)):
+        short = base_name(soname)
+        if short == soname:
+            continue
+        needle = soname.encode() + b'\0'
+        replacement = short.encode().ljust(len(needle), b'\0')
+        idx = d.find(needle)
+        while idx != -1:
+            d[idx:idx + len(needle)] = replacement
+            changed = True
+            idx = d.find(needle, idx + len(needle))
+    if changed:
+        open(path, 'wb').write(bytes(d))
+    return changed
+
+
+def extract_deb(deb, dest):
+    os.makedirs(dest, exist_ok=True)
+    subprocess.run(['ar', 'x', os.path.abspath(deb)], cwd=dest, check=True)
+    data = [p for p in os.listdir(dest) if p.startswith('data.tar')][0]
+    with tarfile.open(os.path.join(dest, data)) as t:
+        t.extractall(dest)
+    os.remove(os.path.join(dest, data))
+    for p in list(os.listdir(dest)):
+        if p.startswith('control.tar') or p == 'debian-binary':
+            os.remove(os.path.join(dest, p))
+    return os.path.join(dest, 'data/data/com.termux/files/usr')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--debs', default='~/Downloads', help='folder with the .deb files')
+    ap.add_argument('--bootstrap', default=None, help='folder with bootstrap-<abi>.zip')
+    ap.add_argument('--out', default='app/src/main/jniLibs')
+    ap.add_argument('--assets', default='app/src/main/assets')
+    args = ap.parse_args()
+
+    debs = os.path.expanduser(args.debs)
+    work = tempfile.mkdtemp()
+    pools = {'aarch64': [], 'arm': []}
+
+    for deb in sorted(glob.glob(os.path.join(debs, '*.deb'))):
+        name = os.path.basename(deb)
+        abi = 'arm' if name.endswith('_arm.deb') else 'aarch64'
+        prefix = extract_deb(deb, os.path.join(work, name[:-4]))
+        pools[abi].append(prefix)
+        print(f"  + {name} [{abi}]")
+
+    if args.bootstrap:
+        for abi, suffix in (('aarch64', 'aarch64'), ('arm', 'arm')):
+            zpath = os.path.join(os.path.expanduser(args.bootstrap), f'bootstrap-{suffix}.zip')
+            if not os.path.exists(zpath):
+                continue
+            dest = os.path.join(work, f'boot-{abi}')
+            os.makedirs(dest, exist_ok=True)
+            with zipfile.ZipFile(zpath) as z:
+                for member in z.namelist():
+                    if member.startswith('lib/') and member.endswith('.so') or '.so.' in member:
+                        z.extract(member, dest)
+            pools[abi].append(dest)
+            print(f"  + {os.path.basename(zpath)} [{abi}] libs")
+
+    for abi, outabi in (('aarch64', 'arm64-v8a'), ('arm', 'armeabi-v7a')):
+        outdir = os.path.join(args.out, outabi)
+        os.makedirs(outdir, exist_ok=True)
+
+        # library pool: soname -> file
+        pool = {}
+        for prefix in pools[abi]:
+            for libdir in (os.path.join(prefix, 'lib'), prefix):
+                if not os.path.isdir(libdir):
+                    continue
+                for f in os.listdir(libdir):
+                    if '.so' not in f or f.endswith('.a') or f.startswith('ossl'):
+                        continue
+                    src = os.path.join(libdir, f)
+                    if not os.path.isfile(src):
+                        continue
+                    for soname in dynamic_needed(open(src, 'rb').read()) or [f]:
+                        pass
+                    pool.setdefault(base_name(f), src)
+
+        # binaries
+        roots = {k: v for k, v in zip(('aarch64', 'arm'), ([p for p in pools[k] if 'bin' in os.path.join(p, 'bin')] for k in ('aarch64', 'arm')))}
+        targets = []
+        for prefix in pools[abi]:
+            for rel, jniname in BINARIES.items():
+                src = os.path.join(prefix, rel)
+                if os.path.isfile(src):
+                    targets.append((src, jniname))
+            moddir = os.path.join(prefix, 'libexec/apache2')
+            if os.path.isdir(moddir):
+                for m in MODULES:
+                    src = os.path.join(moddir, m + '.so')
+                    if os.path.isfile(src):
+                        targets.append((src, 'lib' + m + '.so'))
+
+        resolved, unresolved = set(), set()
+
+        def place(elf, jniname):
+            dst = os.path.join(outdir, jniname)
+            shutil.copyfile(elf, dst)
+            os.chmod(dst, 0o755)
+            patch_elf(dst)
+            for soname in dynamic_needed(open(dst, 'rb').read()):
+                if soname in SYSTEM or soname.startswith('libc.so'):
+                    continue
+                name = base_name(soname)
+                if name in resolved:
+                    continue
+                src = pool.get(name)
+                if not src:
+                    unresolved.add(soname)
+                    continue
+                resolved.add(name)
+                place(src, name)
+
+        for src, jniname in targets:
+            place(src, jniname)
+
+        print(f"[{outabi}] placed {len(os.listdir(outdir))} files, "
+              f"{len(unresolved)} unresolved: {' '.join(sorted(unresolved)) or 'none'}")
+
+    # python stdlib
+    for prefix in pools['aarch64'] + pools['arm']:
+        libdir = os.path.join(prefix, 'lib')
+        if not os.path.isdir(libdir):
+            continue
+        for entry in os.listdir(libdir):
+            if entry.startswith('python3.') and os.path.isdir(os.path.join(libdir, entry)):
+                os.makedirs(args.assets, exist_ok=True)
+                target = os.path.join(args.assets, 'python_stdlib.zip')
+                subprocess.run(['zip', '-qr', target, entry, '-x', '*/test/*', '*/__pycache__/*',
+                                '*/site-packages/*'], cwd=libdir, check=True)
+                print(f"  python stdlib -> {target} ({entry})")
+                break
+
+    shutil.rmtree(work, ignore_errors=True)
+    print("done")
+
+
+if __name__ == '__main__':
+    main()

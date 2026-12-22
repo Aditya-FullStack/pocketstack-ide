@@ -10,3 +10,8 @@ captures/
 *.apk
 *.aab
 !app/src/main/assets/template.apk
+
+# Native runtimes are built artefacts, not source: populate them with
+# scripts/install-termux-libs.py (see docs/LIBRARIES.md).
+app/src/main/jniLibs/**/*.so
+app/src/main/jniLibs/**/*.so.*

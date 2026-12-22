@@ -6,8 +6,14 @@ source for each.
 
 ## Quick check
 
-Easiest: `./scripts/fetch-libs.sh` in the repo — it does the Termux step below for both ABIs and
-places everything correctly, then `./gradlew assembleDebug`.
+```bash
+# download the .deb packages (list below), then:
+python3 scripts/install-termux-libs.py --debs ~/Downloads --bootstrap ~/Downloads
+./gradlew assembleDebug
+```
+
+The script extracts the packages, rewrites versioned sonames (`libssl.so.4` → `libssl.so`) inside
+the ELF files, renames binaries to `lib*.so`, and reports anything it could not resolve.
 
 ## Sources
 

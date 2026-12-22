@@ -131,18 +131,19 @@ public final class RuntimeManager {
         AssetInstaller.ensureLayout(app);
 
         if (Project.TYPE_PHP.equals(p.type)) {
-            File fpmConf = HttpdConfigWriter.writePhpFpmConf(app, p);
             File ini = HttpdConfigWriter.writePhpIni(app);
-            launch("php-fpm", p.dir,
-                    new File(libDir, "libphp-fpm.so").getAbsolutePath(),
-                    "-y", fpmConf.getAbsolutePath(),
-                    "-c", ini.getAbsolutePath(),
-                    "-F");
             int phpPort = Settings.phpPort(app);
-            if (!waitForPort(phpPort, 8000)) {
-                throw new IOException("php-fpm did not open port " + phpPort);
+            // The Termux PHP build ships php-cgi, not php-fpm; -b makes it a FastCGI server,
+            // which is what mod_proxy_fcgi expects.
+            launch("php-cgi", p.dir,
+                    new File(libDir, "libphp-cgi.so").getAbsolutePath(),
+                    "-b", "127.0.0.1:" + phpPort,
+                    "-c", ini.getAbsolutePath(),
+                    "-d", "doc_root=" + p.dir.getAbsolutePath());
+            if (!waitForPort(phpPort, 10000)) {
+                throw new IOException("php-cgi did not open port " + phpPort);
             }
-            log("php-fpm ready on 127.0.0.1:" + phpPort);
+            log("php-cgi ready on 127.0.0.1:" + phpPort);
         } else if (Project.TYPE_NODE.equals(p.type)) {
             launch("node", p.dir,
                     new File(libDir, "libnode.so").getAbsolutePath(),
