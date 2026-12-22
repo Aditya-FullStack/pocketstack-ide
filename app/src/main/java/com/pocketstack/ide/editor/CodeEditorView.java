@@ -52,6 +52,9 @@ public class CodeEditorView extends AppCompatEditText {
                     + "protected|static|final|void|int|float|double|boolean|String|echo|foreach|"
                     + "require|include|async|await|export|default|true|false|null|None|True|False)\\b");
     private static final Pattern P_NUMBER = Pattern.compile("\\b\\d+(\\.\\d+)?\\b");
+    private static final Pattern P_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}\\b|\\b(rgba?|hsla?)\\([^)]*\\)");
+    private static final int COLOR_VALUE = Color.parseColor("#C586C0");
+    private static final int MAX_HIGHLIGHT_CHARS = 60000;
     private static final Pattern P_TAG = Pattern.compile("</?[a-zA-Z][a-zA-Z0-9-]*");
 
     private static final int HISTORY_LIMIT = 80;
@@ -74,6 +77,7 @@ public class CodeEditorView extends AppCompatEditText {
     private ScaleGestureDetector scaleDetector;
     private GestureDetector tapDetector;
     private float zoomStartSize = 13f;
+    private long lastZoomApply;
     private OnZoomListener zoomListener;
 
     public interface OnZoomListener {
@@ -118,6 +122,12 @@ public class CodeEditorView extends AppCompatEditText {
 
             @Override
             public boolean onScale(ScaleGestureDetector detector) {
+                // Applying the size re-lays out the whole editor, so throttle it.
+                long now = System.currentTimeMillis();
+                if (now - lastZoomApply < 70) {
+                    return true;
+                }
+                lastZoomApply = now;
                 setTextSizeSp(zoomStartSize * detector.getScaleFactor());
                 return true;
             }
@@ -156,7 +166,7 @@ public class CodeEditorView extends AppCompatEditText {
                     return;
                 }
                 handler.removeCallbacks(highlightTask);
-                handler.postDelayed(highlightTask, 160);
+                handler.postDelayed(highlightTask, 320);
                 handler.removeCallbacks(historyTask);
                 handler.postDelayed(historyTask, 500);
             }
@@ -253,6 +263,10 @@ public class CodeEditorView extends AppCompatEditText {
         if (text == null || text.length() == 0) {
             return;
         }
+        // Big files make span rebuilding expensive; leave them plain rather than stutter.
+        if (text.length() > MAX_HIGHLIGHT_CHARS) {
+            return;
+        }
         highlighting = true;
         try {
             for (ForegroundColorSpan span : text.getSpans(0, text.length(), ForegroundColorSpan.class)) {
@@ -267,6 +281,9 @@ public class CodeEditorView extends AppCompatEditText {
                 mark(text, P_STRING, src, COLOR_STRING);
                 mark(text, P_KEYWORD, src, COLOR_KEYWORD);
                 mark(text, P_NUMBER, src, COLOR_NUMBER);
+                if ("css".equals(language)) {
+                    mark(text, P_COLOR, src, COLOR_VALUE);
+                }
                 if ("html".equals(language)) {
                     mark(text, P_TAG, src, COLOR_TAG);
                 }

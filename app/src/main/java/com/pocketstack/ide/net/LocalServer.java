@@ -348,8 +348,19 @@ public final class LocalServer {
 
     // ---- helpers ----------------------------------------------------------
 
-    private static File firstIndexIn(File dir) {
-        for (String name : new String[]{"index.html", "index.htm", "index.php"}) {
+    /** Which index files this project type may use. Node/Python never use one - they are proxied. */
+    private String[] indexCandidates() {
+        if (Project.TYPE_PHP.equals(project.type)) {
+            return new String[]{"index.php", "index.html", "index.htm"};
+        }
+        if (Project.TYPE_HTML.equals(project.type)) {
+            return new String[]{"index.html", "index.htm"};
+        }
+        return new String[0];
+    }
+
+    private File firstIndexIn(File dir) {
+        for (String name : indexCandidates()) {
             File candidate = new File(dir, name);
             if (candidate.isFile()) {
                 return candidate;

@@ -304,6 +304,22 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         }
     }
 
+    private static boolean isImage(String name) {
+        String lower = name.toLowerCase(java.util.Locale.US);
+        return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                || lower.endsWith(".gif") || lower.endsWith(".webp") || lower.endsWith(".bmp")
+                || lower.endsWith(".ico") || lower.endsWith(".heic");
+    }
+
+    private static boolean isBinary(String name) {
+        String lower = name.toLowerCase(java.util.Locale.US);
+        return lower.endsWith(".zip") || lower.endsWith(".apk") || lower.endsWith(".aab")
+                || lower.endsWith(".jar") || lower.endsWith(".dex") || lower.endsWith(".so")
+                || lower.endsWith(".woff") || lower.endsWith(".woff2") || lower.endsWith(".ttf")
+                || lower.endsWith(".mp3") || lower.endsWith(".mp4") || lower.endsWith(".pdf")
+                || lower.endsWith(".keystore") || lower.endsWith(".jks") || lower.endsWith(".whl");
+    }
+
     private String relativePath(File dir) {
         String rel = project.dir.toURI().relativize(dir.toURI()).getPath();
         return rel.isEmpty() ? "/" : "/" + rel.replaceAll("/$", "");
@@ -315,6 +331,11 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
             currentDir = entry.file;
             loadListing();
             list.scheduleLayoutAnimation();
+        } else if (isImage(entry.name)) {
+            startActivity(ImageViewerActivity.intent(this, entry.file));
+        } else if (isBinary(entry.name)) {
+            Toast.makeText(this, entry.name + " is a binary file - not opened in the editor",
+                    Toast.LENGTH_SHORT).show();
         } else {
             startActivity(EditorActivity.intent(this, project.dir, entry.file));
         }

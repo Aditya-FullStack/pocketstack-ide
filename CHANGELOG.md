@@ -8,7 +8,26 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.15 — current
+## 2026.12.16 — current
+
+**Server**
+
+- Index resolution now depends on the project type: HTML projects only look for
+  `index.html`/`index.htm`, PHP projects accept `index.php` first then `index.html`, and
+  Node/Python projects never look for an index file at all (every request is proxied).
+
+**Editor**
+
+- Images (`.png .jpg .jpeg .gif .webp .bmp .ico`) open in a proper image viewer with pinch-zoom and
+  drag instead of the text editor; binaries (`.zip .apk .dex .so .ttf .mp3 .pdf .whl …`) are refused
+  with a message.
+- **HTML tag autocomplete** from a local dictionary in the APK (`assets/html_tags.txt`, 110 tags):
+  typing `<` shows matching tags above the function bar, tap to insert `<tag>`.
+- CSS colour literals (`#1f6feb`, `rgb()`, `hsl()`) are highlighted.
+- Highlighting is debounced to 320 ms and skipped above 60 000 characters, and pinch-zoom is
+  throttled to one re-layout per 70 ms, which removes the typing and zoom stutter.
+
+## 2026.12.15
 
 **Preview screen**
 

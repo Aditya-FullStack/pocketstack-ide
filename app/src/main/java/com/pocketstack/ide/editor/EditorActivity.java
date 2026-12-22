@@ -67,6 +67,12 @@ public class EditorActivity extends AppCompatActivity {
     private EditText replaceInput;
     private TextView findCount;
 
+    private java.util.List<String> htmlTags = new java.util.ArrayList<>();
+    private LinearLayout suggestionBar;
+    private android.widget.HorizontalScrollView suggestionScroll;
+    private int suggestionStart = -1;
+    private int suggestionEnd = -1;
+
     private int matchStart = -1;
     private int matchLength = 0;
 
@@ -97,6 +103,9 @@ public class EditorActivity extends AppCompatActivity {
         findInput = findViewById(R.id.find_input);
         replaceInput = findViewById(R.id.replace_input);
         findCount = findViewById(R.id.find_count);
+        suggestionBar = findViewById(R.id.suggestion_bar);
+        suggestionScroll = findViewById(R.id.suggestion_scroll);
+        loadHtmlTags();
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         editor.setTextSizeSp(prefs.getFloat(KEY_FONT, 13f));
@@ -354,6 +363,7 @@ public class EditorActivity extends AppCompatActivity {
             @Override
             public void afterTextChanged(Editable s) {
                 updateCaret();
+                updateSuggestions();
             }
         });
         editor.setOnClickListener(v -> updateCaret());
@@ -361,6 +371,94 @@ public class EditorActivity extends AppCompatActivity {
             updateCaret();
             return false;
         });
+    }
+
+    /** Local dictionary shipped in the APK - no network, no lag. */
+    private void loadHtmlTags() {
+        try (java.io.InputStream in = getAssets().open("html_tags.txt");
+             java.io.BufferedReader reader = new java.io.BufferedReader(
+                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String tag = line.trim();
+                if (!tag.isEmpty()) {
+                    htmlTags.add(tag);
+                }
+            }
+        } catch (Exception ignored) {
+            // No suggestions without the dictionary.
+        }
+    }
+
+    /** Suggests HTML tags while the caret sits inside a tag name. */
+    private void updateSuggestions() {
+        if (suggestionScroll == null || htmlTags.isEmpty() || editor == null) {
+            return;
+        }
+        String language = editor.getLanguage();
+        if (!"html".equals(language) && !"php".equals(language)) {
+            suggestionScroll.setVisibility(View.GONE);
+            return;
+        }
+        CharSequence value = editor.getText();
+        if (value == null) {
+            suggestionScroll.setVisibility(View.GONE);
+            return;
+        }
+        String text = value.toString();
+        int caret = Math.min(Math.max(editor.getSelectionStart(), 0), text.length());
+        int start = caret;
+        while (start > 0) {
+            char c = text.charAt(start - 1);
+            if (Character.isLetterOrDigit(c) || c == '-' || c == '/') {
+                start--;
+            } else {
+                break;
+            }
+        }
+        if (start == 0 || text.charAt(start - 1) != '<') {
+            suggestionScroll.setVisibility(View.GONE);
+            return;
+        }
+        String word = text.substring(start, caret).toLowerCase(java.util.Locale.US);
+        if (word.startsWith("/") || word.length() > 12) {
+            suggestionScroll.setVisibility(View.GONE);
+            return;
+        }
+        java.util.List<String> matches = new java.util.ArrayList<>();
+        for (String tag : htmlTags) {
+            if (tag.startsWith(word) && !tag.equals(word)) {
+                matches.add(tag);
+                if (matches.size() >= 8) {
+                    break;
+                }
+            }
+        }
+        if (matches.isEmpty()) {
+            suggestionScroll.setVisibility(View.GONE);
+            return;
+        }
+        suggestionStart = start;
+        suggestionEnd = caret;
+        suggestionBar.removeAllViews();
+        for (String tag : matches) {
+            TextView chip = new TextView(this);
+            chip.setText("<" + tag);
+            chip.setTextSize(12f);
+            chip.setTypeface(android.graphics.Typeface.MONOSPACE);
+            chip.setTextColor(getColor(R.color.symbol_text));
+            chip.setPadding(dp(12), dp(8), dp(12), dp(8));
+            chip.setOnClickListener(v -> {
+                if (suggestionStart >= 0) {
+                    editor.getText().replace(suggestionStart, suggestionEnd, tag + ">");
+                    editor.setSelection(Math.min(suggestionStart + tag.length() + 1,
+                            editor.getText().length()));
+                }
+                suggestionScroll.setVisibility(View.GONE);
+            });
+            suggestionBar.addView(chip);
+        }
+        suggestionScroll.setVisibility(View.VISIBLE);
     }
 
     private void updateCaret() {

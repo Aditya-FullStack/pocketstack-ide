@@ -48,6 +48,11 @@
             android:label="Project" />
 
         <activity
+            android:name="com.pocketstack.ide.files.ImageViewerActivity"
+            android:exported="false"
+            android:label="Image" />
+
+        <activity
             android:name="com.pocketstack.ide.editor.EditorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
