@@ -8,7 +8,23 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.12 — current
+## 2026.12.13 — current
+
+**Node dependencies**
+
+- If a Node project has `package.json` and npm is bundled, the app runs
+  `node npm-cli.js install --no-audit --no-fund` before starting the server, with output in the
+  console as `[npm] …`. Termux ships npm as a separate package, so `scripts/install-termux-libs.py`
+  now packs it into `assets/npm.zip` when that package is present; without it the app says so and
+  uses whatever `node_modules` the project already has.
+
+**Python**
+
+- The Python template now includes a `flask_app.py` starter and `# flask` in `requirements.txt`:
+  Flask is installed by the existing pip step, and the app just needs
+  `app.run(host='127.0.0.1', port=5000)`.
+
+## 2026.12.12
 
 - Port validation is explicit: ports below 1024 are rejected with *"reserved - Android refuses them
   without root"*, ports above 65535 are refused, and a port already in use is detected before the

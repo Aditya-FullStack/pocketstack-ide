@@ -40,6 +40,10 @@ public final class AssetInstaller {
         return new File(ctx.getFilesDir(), "python");
     }
 
+    public static File npmHome(Context ctx) {
+        return new File(ctx.getFilesDir(), "node/npm");
+    }
+
     public static File tmpDir(Context ctx) {
         return new File(ctx.getFilesDir(), "tmp");
     }
@@ -56,6 +60,9 @@ public final class AssetInstaller {
         // pip ships as a wheel inside the APK; running "python pip.whl install ..." works
         // without ensurepip (Termux's python has no bundled wheels).
         copyAssetFile(ctx, "pip.whl", new File(new File(pythonHome(ctx), "wheels"), "pip.whl"));
+        if (!new File(npmHome(ctx), "bin/npm-cli.js").isFile()) {
+            unzipAssetIfPresent(ctx, "npm.zip", new File(ctx.getFilesDir(), "node"));
+        }
         copyAssetTree(ctx, "php", new File(ctx.getFilesDir(), "php"));
         // Unpack the stdlib only once: it is ~5 MB and would slow every start.
         File marker = new File(pythonHome(ctx), ".stdlib-ok");

@@ -28,7 +28,9 @@ final class Templates {
                 break;
             case Project.TYPE_PYTHON:
                 write(p, "app.py", PYTHON_APP);
-                write(p, "requirements.txt", "# Pure-python packages can be vendored into this folder.\n");
+                write(p, "requirements.txt", "# Installed automatically with pip before the server starts.\n"
+                        + "# flask\n");
+                write(p, "flask_app.py", PY_FLASK);
                 break;
             default:
                 copyFavicon(ctx, p);
@@ -106,6 +108,17 @@ final class Templates {
     private static final String NODE_PACKAGE =
             "{\n  \"name\": \"pocketstack-app\",\n  \"version\": \"1.0.0\",\n"
                     + "  \"private\": true,\n  \"main\": \"server.js\"\n}\n";
+
+    private static final String PY_FLASK =
+            "# Optional Flask starter - rename to app.py or set it as the entry file.\n"
+                    + "from flask import Flask\n\n"
+                    + "app = Flask(__name__)\n\n\n"
+                    + "@app.route('/')\n"
+                    + "def home():\n"
+                    + "    return '<h1>Flask on Android</h1>'\n\n\n"
+                    + "if __name__ == '__main__':\n"
+                    + "    # host must stay on loopback: Apache proxies to it\n"
+                    + "    app.run(host='127.0.0.1', port=5000)\n";
 
     private static final String PYTHON_APP =
             "import os\n"

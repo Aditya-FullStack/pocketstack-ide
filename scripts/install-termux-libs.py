@@ -241,6 +241,26 @@ def main():
         print(f"[{outabi}] placed {len(os.listdir(outdir))} files, "
               f"{len(unresolved)} unresolved: {' '.join(sorted(unresolved)) or 'none'}")
 
+    # npm (optional): if an "npm" package was downloaded, ship its CLI as assets/npm.zip
+    for abi in ('aarch64', 'arm'):
+        for prefix in pools[abi]:
+            npm_cli = os.path.join(prefix, 'lib/node_modules/npm/bin/npm-cli.js')
+            if not os.path.isfile(npm_cli):
+                continue
+            target = os.path.join(args.assets, 'npm.zip')
+            root = os.path.join(prefix, 'lib/node_modules/npm')
+            with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
+                for base, dirs, files in os.walk(root):
+                    dirs[:] = [d for d in dirs if d not in ('test', 'tests', '__pycache__')]
+                    for name in files:
+                        full = os.path.join(base, name)
+                        z.write(full, os.path.relpath(full, os.path.dirname(root)))
+            print(f"  npm -> {target} ({abi})")
+            break
+        else:
+            continue
+        break
+
     # python stdlib: one zip per ABI, because lib-dynload holds ABI-specific .so files
     for abi, suffix in (('aarch64', 'arm64'), ('arm', 'arm')):
         for prefix in pools[abi]:

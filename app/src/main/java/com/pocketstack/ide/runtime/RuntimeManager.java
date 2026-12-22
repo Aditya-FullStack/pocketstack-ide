@@ -145,6 +145,7 @@ public final class RuntimeManager {
             }
             log("php-cgi ready on 127.0.0.1:" + phpPort);
         } else if (Project.TYPE_NODE.equals(p.type)) {
+            installNodeModules(p);
             launch("node", p.dir,
                     new File(libDir, "libnode.so").getAbsolutePath(),
                     p.entryFileHandle().getName());
@@ -300,6 +301,58 @@ public final class RuntimeManager {
         } catch (Exception e) {
             log("[pip] could not run: " + e.getMessage());
             return -1;
+        }
+    }
+
+    /**
+     * Runs "npm install" when the project has a package.json and npm is bundled (it comes from a
+     * separate Termux package). Without npm the project still runs if node_modules was vendored.
+     */
+    private void installNodeModules(Project p) {
+        File packageJson = new File(p.dir, "package.json");
+        if (!packageJson.isFile()) {
+            return;
+        }
+        File npmCli = new File(AssetInstaller.npmHome(app), "bin/npm-cli.js");
+        File node = new File(new File(app.getApplicationInfo().nativeLibraryDir), "libnode.so");
+        if (!npmCli.isFile()) {
+            log("[npm] npm is not bundled - vendored node_modules are used as-is");
+            return;
+        }
+        log("[npm] installing dependencies");
+        ProcessBuilder pb = new ProcessBuilder(node.getAbsolutePath(), npmCli.getAbsolutePath(),
+                "install", "--no-audit", "--no-fund", "--loglevel=error");
+        pb.directory(p.dir);
+        pb.redirectErrorStream(true);
+        Map<String, String> env = pb.environment();
+        env.put("LD_LIBRARY_PATH", app.getApplicationInfo().nativeLibraryDir);
+        env.put("HOME", app.getFilesDir().getAbsolutePath());
+        env.put("TMPDIR", AssetInstaller.tmpDir(app).getAbsolutePath());
+        env.put("PATH", app.getApplicationInfo().nativeLibraryDir + ":/system/bin");
+        try {
+            Process proc = pb.start();
+            Thread pump = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        log("[npm] " + line);
+                    }
+                } catch (IOException ignored) {
+                    // Stream closed.
+                }
+            });
+            pump.setDaemon(true);
+            pump.start();
+            boolean done = proc.waitFor(300, java.util.concurrent.TimeUnit.SECONDS);
+            if (!done) {
+                proc.destroyForcibly();
+                log("[npm] install timed out");
+            } else if (proc.exitValue() != 0) {
+                log("[npm] install exited with " + proc.exitValue());
+            }
+        } catch (Exception e) {
+            log("[npm] could not run: " + e.getMessage());
         }
     }
 
