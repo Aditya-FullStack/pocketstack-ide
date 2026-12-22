@@ -8,7 +8,23 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.05 — current
+## 2026.12.06 — current
+
+**Native runtimes bundled**
+
+- Apache httpd, php-cgi, Node.js, CPython 3.14 and every library they link against are now inside
+  the APK for both `arm64-v8a` and `armeabi-v7a` (56 / 55 files). Versioned sonames are rewritten
+  so Android's `lib*.so` packaging rule keeps them.
+- `scripts/install-termux-libs.py` builds that set from the Termux packages; `scripts/fetch-libs.sh`
+  downloads them first.
+
+**In-app updater**
+
+- On start the app checks GitHub releases, and if a newer build exists it offers
+  **Download & install**: the APK is downloaded with a progress dialog, validated (same package,
+  higher versionCode), and handed to the package installer automatically.
+
+## 2026.12.05
 
 **Export signing, no fallback at all**
 

@@ -10,6 +10,7 @@ import com.pocketstack.ide.settings.Settings;
 import com.pocketstack.ide.settings.SettingsActivity;
 import com.pocketstack.ide.storage.Storage;
 import com.pocketstack.ide.update.UpdateChecker;
+import com.pocketstack.ide.update.Updater;
 
 import android.Manifest;
 import android.content.Intent;
@@ -207,17 +208,57 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                 return;
             }
             updatePromptShown = true;
+            String message = "PocketStack v" + result.latestVersion + " is available. You are on v"
+                    + result.currentVersion + "."
+                    + (result.notes == null || result.notes.trim().isEmpty()
+                    ? "" : "\n\n" + result.notes.trim());
             new AlertDialog.Builder(this)
                     .setTitle("Update available")
-                    .setMessage("PocketStack v" + result.latestVersion + " is out. You are on v"
-                            + result.currentVersion + ".\n\n"
-                            + (result.notes == null || result.notes.trim().isEmpty()
-                            ? "Open the release page to download it."
-                            : result.notes.trim()))
-                    .setPositiveButton("Open release", (d, w) -> openUrl(result.downloadUrl))
+                    .setMessage(message)
+                    .setPositiveButton("Download & install", (d, w) -> downloadUpdate(result))
                     .setNegativeButton("Later", null)
                     .show();
         });
+    }
+
+    private void downloadUpdate(UpdateChecker.Result result) {
+        if (result.apkUrl == null || result.apkUrl.isEmpty()) {
+            openUrl(result.downloadUrl);
+            return;
+        }
+        final AlertDialog progress = new AlertDialog.Builder(this)
+                .setTitle("Downloading update")
+                .setMessage("0%")
+                .setCancelable(false)
+                .create();
+        progress.show();
+        new Thread(() -> Updater.download(this, result.apkUrl, new Updater.Listener() {
+            @Override
+            public void onProgress(int percent) {
+                runOnUiThread(() -> progress.setMessage(percent + "%"));
+            }
+
+            @Override
+            public void onDownloaded(java.io.File apk) {
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    Updater.install(MainActivity.this, apk);
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Update failed")
+                            .setMessage(message)
+                            .setPositiveButton("Open release page", (d, w) -> openUrl(result.downloadUrl))
+                            .setNegativeButton("Close", null)
+                            .show();
+                });
+            }
+        }), "update-download").start();
     }
 
     private void openUrl(String url) {

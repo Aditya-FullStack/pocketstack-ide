@@ -8,7 +8,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 `compileSdk 34`, `minSdk 26`, arm64-v8a + armeabi-v7a).
 
 > **Status.** Verified: `./gradlew assembleDebug` builds `app-debug.apk` on AGP 8.2.2 / Gradle 8.5 / JDK 17.
-> Current release: **v2026.12.05** (versionCode `20261205`). Versioning scheme and history live in
+> Current release: **v2026.12.06** (versionCode `20261206`). Versioning scheme and history live in
 > [CHANGELOG.md](CHANGELOG.md).
 > The native runtime binaries (Apache, php-fpm, Node, Python) and `template.apk` are *not*
 > committed: they are large, architecture-specific artefacts you build once.
@@ -59,7 +59,8 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - Apache always binds `0.0.0.0:<port>` so the same site is reachable from the phone and from any
   device on the same Wi-Fi; the console logs the LAN URL
 - Update check against GitHub releases, plus the storage path and version
-- On startup the app checks for a newer release and prompts once, then stays out of the way
+- On startup the app checks for a newer release, then offers **Download & install**: it downloads
+  the release APK, validates it (same package, higher versionCode) and opens the installer
 
 **Look and feel**
 - Light and dark palettes (day/night resources), BETA badge in the toolbar

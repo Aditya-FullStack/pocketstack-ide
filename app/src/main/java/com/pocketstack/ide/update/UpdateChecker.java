@@ -38,16 +38,18 @@ public final class UpdateChecker {
         public final String currentVersion;
         public final String latestVersion;
         public final String downloadUrl;
+        public final String apkUrl;
         public final String notes;
         public final String error;
 
         Result(boolean checked, boolean hasUpdate, String currentVersion, String latestVersion,
-               String downloadUrl, String notes, String error) {
+               String downloadUrl, String apkUrl, String notes, String error) {
             this.checked = checked;
             this.hasUpdate = hasUpdate;
             this.currentVersion = currentVersion;
             this.latestVersion = latestVersion;
             this.downloadUrl = downloadUrl;
+            this.apkUrl = apkUrl;
             this.notes = notes;
             this.error = error;
         }
@@ -70,7 +72,7 @@ public final class UpdateChecker {
                 result = fetch(current);
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                result = new Result(true, false, current, null, null, null,
+                result = new Result(true, false, current, null, null, null, null,
                         "Could not reach GitHub (" + message + ")");
             }
             final Result out = result;
@@ -87,11 +89,11 @@ public final class UpdateChecker {
         try {
             int code = connection.getResponseCode();
             if (code == 404) {
-                return new Result(true, false, current, null, null, null,
+                return new Result(true, false, current, null, null, null, null,
                         "No releases published yet for " + OWNER + "/" + REPO);
             }
             if (code != 200) {
-                return new Result(true, false, current, null, null, null,
+                return new Result(true, false, current, null, null, null, null,
                         "GitHub returned HTTP " + code);
             }
             String body = read(connection.getInputStream());
@@ -99,8 +101,23 @@ public final class UpdateChecker {
             String tag = json.optString("tag_name", "").replaceFirst("^v", "");
             String url = json.optString("html_url", "");
             String notes = json.optString("body", "");
+            String apk = null;
+            org.json.JSONArray assets = json.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject asset = assets.optJSONObject(i);
+                    if (asset == null) {
+                        continue;
+                    }
+                    String name = asset.optString("name", "");
+                    if (name.toLowerCase().endsWith(".apk")) {
+                        apk = asset.optString("browser_download_url", null);
+                        break;
+                    }
+                }
+            }
             boolean newer = !tag.isEmpty() && isNewer(tag, current);
-            return new Result(true, newer, current, tag, url, notes, null);
+            return new Result(true, newer, current, tag, url, apk, notes, null);
         } finally {
             connection.disconnect();
         }

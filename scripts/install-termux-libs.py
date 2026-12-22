@@ -213,8 +213,14 @@ def main():
             if entry.startswith('python3.') and os.path.isdir(os.path.join(libdir, entry)):
                 os.makedirs(args.assets, exist_ok=True)
                 target = os.path.join(args.assets, 'python_stdlib.zip')
-                subprocess.run(['zip', '-qr', target, entry, '-x', '*/test/*', '*/__pycache__/*',
-                                '*/site-packages/*'], cwd=libdir, check=True)
+                root = os.path.join(libdir, entry)
+                with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
+                    for base, dirs, files in os.walk(root):
+                        dirs[:] = [d for d in dirs
+                                   if d not in ('test', 'tests', '__pycache__', 'site-packages')]
+                        for name in files:
+                            full = os.path.join(base, name)
+                            z.write(full, os.path.join(entry, os.path.relpath(full, root)))
                 print(f"  python stdlib -> {target} ({entry})")
                 break
 
