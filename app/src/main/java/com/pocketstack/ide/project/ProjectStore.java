@@ -69,6 +69,10 @@ public final class ProjectStore {
         return false;
     }
 
+    /** Folders under PocketStack/ that belong to the app, not to the user. */
+    private static final java.util.Set<String> RESERVED =
+            new java.util.HashSet<>(Arrays.asList("cache", "config", "php", "trash"));
+
     public static List<Project> list(Context ctx) {
         List<Project> out = new ArrayList<>();
         File root = projectsRoot(ctx);
@@ -79,6 +83,14 @@ public final class ProjectStore {
         Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         for (File child : children) {
             if (!child.isDirectory()) {
+                continue;
+            }
+            String name = child.getName();
+            if (RESERVED.contains(name.toLowerCase(java.util.Locale.US)) || name.startsWith(".")) {
+                continue;
+            }
+            // A real project always has project.json; anything else is not a project folder.
+            if (!new File(child, CONFIG).isFile()) {
                 continue;
             }
             out.add(load(child));
