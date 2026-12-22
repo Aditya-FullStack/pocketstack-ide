@@ -8,7 +8,7 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.21 — not built yet
+## 2026.12.21 — current
 
 **PHP runtime selection**
 
