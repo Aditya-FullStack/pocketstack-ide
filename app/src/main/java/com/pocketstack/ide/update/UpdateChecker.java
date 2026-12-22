@@ -109,10 +109,14 @@ public final class UpdateChecker {
                     if (asset == null) {
                         continue;
                     }
-                    String name = asset.optString("name", "");
-                    if (name.toLowerCase().endsWith(".apk")) {
-                        apk = asset.optString("browser_download_url", null);
-                        break;
+                    String name = asset.optString("name", "").toLowerCase();
+                    if (!name.endsWith(".apk")) {
+                        continue;
+                    }
+                    String assetUrl = asset.optString("browser_download_url", null);
+                    // Prefer the asset built for this device's ABI, else fall back to any APK.
+                    if (name.contains(primaryAbi()) || apk == null) {
+                        apk = assetUrl;
                     }
                 }
             }
@@ -121,6 +125,11 @@ public final class UpdateChecker {
         } finally {
             connection.disconnect();
         }
+    }
+
+    private static String primaryAbi() {
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        return abis.length > 0 ? abis[0] : "arm64-v8a";
     }
 
     private static String read(InputStream in) throws Exception {

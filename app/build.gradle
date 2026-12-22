@@ -15,11 +15,7 @@ android {
         // Bump the release number every build; never reuse or delete an old release.
         versionCode 20261206
         versionName "2026.12.06"
-        ndk {
-            // 64-bit is required by Play since 2019; 32-bit is kept for older devices.
-            // Binaries go in app/src/main/jniLibs/<abi>/ as lib*.so - see docs/SETUP_BINARIES.md.
-            abiFilters 'arm64-v8a', 'armeabi-v7a'
-        }
+        // ABIs are declared by the splits block below (ndk abiFilters conflicts with it).
     }
 
     // Every APK this project produces - debug and release - carries the same "NJ" signature,
@@ -49,6 +45,17 @@ android {
         }
     }
 
+    // Per-ABI APKs: the runtimes make a universal APK ~100 MB, which is too heavy to
+    // download and to upload as a release asset. Each split is ~half that.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk false
+        }
+    }
+
     // Lint runs out of heap in constrained CI containers; failures there must not block a build.
     lint {
         checkReleaseBuilds false
@@ -70,6 +77,14 @@ android {
 
     androidResources {
         noCompress 'zip', 'apk'
+    }
+}
+
+// Keep the same versionCode on every split so the updater's comparison stays simple.
+android.applicationVariants.all { variant ->
+    variant.outputs.each { output ->
+        output.versionCodeOverride = variant.versionCode
+        output.versionNameOverride = variant.versionName
     }
 }
 
