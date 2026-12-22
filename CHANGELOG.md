@@ -8,7 +8,17 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.19 — current
+## 2026.12.20 — current
+
+**Account**
+
+- Signed in, the account screen shows **Welcome Back ! <name>** with the owner attribute and a
+  **Log out** button; the login form is hidden until you log out.
+- The account carries an **owner** attribute (`AuthStore.DEFAULT_OWNER = "NJ"` for the built-in
+  account). New projects store it in `project.json` as `owner`, ready for publishing public
+  projects and for cloud backup attribution later.
+
+## 2026.12.19
 
 **Account**
 

@@ -20,15 +20,22 @@ public class Project {
     public String name;
     public String type;
     public String entryFile;
+    /** Account that created the project; used when projects are published later. */
+    public String owner;
     /** Port the app runtime itself listens on (php-fpm / node / python). Apache always uses 8080. */
     public int port;
     public File dir;
 
     public Project(File dir, String name, String type, String entryFile, int port) {
+        this(dir, name, type, entryFile, "", port);
+    }
+
+    public Project(File dir, String name, String type, String entryFile, String owner, int port) {
         this.dir = dir;
         this.name = name;
         this.type = type;
         this.entryFile = entryFile;
+        this.owner = owner;
         this.port = port;
     }
 
@@ -72,6 +79,7 @@ public class Project {
             o.put("name", name);
             o.put("type", type);
             o.put("entryFile", entryFile);
+            o.put("owner", owner == null ? "" : owner);
             o.put("port", port);
         } catch (JSONException ignored) {
             // Never thrown for plain strings/ints.
@@ -86,6 +94,7 @@ public class Project {
                 o.optString("name", dir.getName()),
                 type,
                 o.optString("entryFile", defaultEntryFor(type)),
+                o.optString("owner", ""),
                 o.optInt("port", defaultPortFor(type)));
     }
 }

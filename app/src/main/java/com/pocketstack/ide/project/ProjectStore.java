@@ -121,8 +121,11 @@ public final class ProjectStore {
             throw new IOException("Could not create project directory: " + dir
                     + " - check storage access");
         }
+        String owner = com.pocketstack.ide.auth.AuthStore.currentOwner(ctx);
         Project p = new Project(dir, display, type,
-                Project.defaultEntryFor(type), Project.defaultPortFor(type));
+                Project.defaultEntryFor(type),
+                owner == null ? com.pocketstack.ide.auth.AuthStore.DEFAULT_OWNER : owner,
+                Project.defaultPortFor(type));
         Templates.scaffold(ctx, p);
         save(p);
         return p;

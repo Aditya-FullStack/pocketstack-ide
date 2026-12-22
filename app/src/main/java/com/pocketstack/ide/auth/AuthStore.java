@@ -25,6 +25,10 @@ public final class AuthStore {
 
     private static final String PREFS = "auth";
     private static final String KEY_USER = "signed_in_user";
+    private static final String KEY_OWNER = "signed_in_owner";
+
+    /** Owner attribute of the built-in account; later used to attribute published projects. */
+    public static final String DEFAULT_OWNER = "NJ";
 
     private AuthStore() {
     }
@@ -53,11 +57,31 @@ public final class AuthStore {
     }
 
     public static void signIn(Context ctx, String username) {
-        prefs(ctx).edit().putString(KEY_USER, username).apply();
+        prefs(ctx).edit()
+                .putString(KEY_USER, username)
+                .putString(KEY_OWNER, ownerFor(username))
+                .apply();
+    }
+
+    /** Owner of an account: the embedded default owner for the built-in account. */
+    public static String ownerFor(String username) {
+        if (username == null) {
+            return DEFAULT_OWNER;
+        }
+        return username.trim().equalsIgnoreCase(DEFAULT_OWNER) ? DEFAULT_OWNER : username.trim();
+    }
+
+    public static String currentOwner(Context ctx) {
+        String owner = prefs(ctx).getString(KEY_OWNER, null);
+        if (owner != null) {
+            return owner;
+        }
+        String user = currentUser(ctx);
+        return user == null ? null : ownerFor(user);
     }
 
     public static void signOut(Context ctx) {
-        prefs(ctx).edit().remove(KEY_USER).apply();
+        prefs(ctx).edit().remove(KEY_USER).remove(KEY_OWNER).apply();
     }
 
     public static String currentUser(Context ctx) {
