@@ -75,6 +75,11 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         RuntimeManager.get(this).addSink(this);
         console.setText(RuntimeManager.get(this).snapshot());
 
+        android.widget.TextView urlLabel = findViewById(R.id.url_label);
+        if (urlLabel != null) {
+            urlLabel.setText("0.0.0.0:" + Settings.apachePort(this));
+        }
+
         findViewById(R.id.btn_reload).setOnClickListener(v -> reload());
         findViewById(R.id.btn_stop).setOnClickListener(v -> {
             RuntimeManager.get(this).stop();
@@ -115,15 +120,16 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     }
 
     private void loadPreview() {
-        final String url = "http://127.0.0.1:" + HttpdConfigWriter.APACHE_PORT + "/";
+        final int port = Settings.apachePort(this);
+        final String url = "http://127.0.0.1:" + port + "/";
         append("loading " + url);
         new Thread(() -> {
-            boolean up = RuntimeManager.waitForPort(HttpdConfigWriter.APACHE_PORT, 10000);
+            boolean up = RuntimeManager.waitForPort(port, 10000);
             runOnUiThread(() -> {
                 if (up) {
                     webView.loadUrl(url);
                 } else {
-                    append("port " + HttpdConfigWriter.APACHE_PORT + " never opened");
+                    append("port " + port + " never opened");
                 }
             });
         }, "preview-poll").start();

@@ -80,6 +80,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
         }
     }
 
+    public Project getAt(int position) {
+        if (position < 0 || position >= items.size()) {
+            return null;
+        }
+        return items.get(position);
+    }
+
     @Override
     public int getItemCount() {
         return items.size();

@@ -2,13 +2,15 @@ package com.pocketstack.ide;
 
 import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -20,6 +22,8 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.view.GravityCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -28,14 +32,16 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.io.IOException;
 import java.util.List;
 
-/** Project list. First launch asks for storage access and creates /sdcard/PocketStack. */
+/** Project list. Storage permission, update check, settings, swipe-to-delete. */
 public class MainActivity extends AppCompatActivity implements ProjectAdapter.Listener {
 
     private static final int REQ_LEGACY_STORAGE = 41;
+    private static boolean updatePromptShown;
 
     private ProjectAdapter adapter;
     private TextView emptyState;
     private Toolbar toolbar;
+    private RecyclerView list;
     private boolean askedForStorage;
 
     @Override
@@ -45,17 +51,65 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+        }
+        View title = getLayoutInflater().inflate(R.layout.toolbar_title, toolbar, false);
+        toolbar.addView(title, new Toolbar.LayoutParams(GravityCompat.START));
+        animateBadge(title);
+
         emptyState = findViewById(R.id.empty_state);
 
-        RecyclerView list = findViewById(R.id.project_list);
+        list = findViewById(R.id.project_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ProjectAdapter(this);
         list.setAdapter(adapter);
+        attachSwipeToDelete();
 
         FloatingActionButton fab = findViewById(R.id.fab_new);
-        fab.setOnClickListener(v -> showNewProjectDialog());
+        fab.setOnClickListener(v -> {
+            v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80).withEndAction(() -> {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                showNewProjectDialog();
+            }).start();
+        });
+        fab.setScaleX(0f);
+        fab.setScaleY(0f);
+        fab.animate().scaleX(1f).scaleY(1f).setDuration(280)
+                .setInterpolator(new OvershootInterpolator(1.4f)).start();
 
         askForStorageIfNeeded();
+        checkForUpdatesOnStart();
+    }
+
+    private void animateBadge(View titleView) {
+        View badge = titleView.findViewById(R.id.title_badge);
+        badge.setAlpha(0f);
+        badge.setScaleX(0.6f);
+        badge.setScaleY(0.6f);
+        badge.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(220)
+                .setDuration(320).setInterpolator(new OvershootInterpolator(1.6f)).start();
+    }
+
+    private void attachSwipeToDelete() {
+        ItemTouchHelper helper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
+                0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder a,
+                                  @NonNull RecyclerView.ViewHolder b) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+                Project p = adapter.getAt(holder.getBindingAdapterPosition());
+                if (p == null) {
+                    return;
+                }
+                confirmDelete(p);
+            }
+        });
+        helper.attachToRecyclerView(list);
     }
 
     // ---- storage permission ----------------------------------------------
@@ -92,8 +146,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             return;
         }
         try {
-            Intent intent = new Intent(Storage.settingsAction(), Storage.settingsUri(this));
-            startActivity(intent);
+            startActivity(new Intent(Storage.settingsAction(), Storage.settingsUri(this)));
         } catch (Exception first) {
             try {
                 startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
@@ -120,6 +173,58 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         refresh();
     }
 
+    // ---- update check -----------------------------------------------------
+
+    private void checkForUpdatesOnStart() {
+        if (updatePromptShown) {
+            return;
+        }
+        UpdateChecker.check(this, result -> {
+            if (!result.hasUpdate) {
+                return;
+            }
+            updatePromptShown = true;
+            new AlertDialog.Builder(this)
+                    .setTitle("Update available")
+                    .setMessage("PocketStack v" + result.latestVersion + " is out. You are on v"
+                            + result.currentVersion + ".\n\n"
+                            + (result.notes == null || result.notes.trim().isEmpty()
+                            ? "Open the release page to download it."
+                            : result.notes.trim()))
+                    .setPositiveButton("Open release", (d, w) -> openUrl(result.downloadUrl))
+                    .setNegativeButton("Later", null)
+                    .show();
+        });
+    }
+
+    private void openUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ignored) {
+            Toast.makeText(this, "No browser installed", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---- menu -------------------------------------------------------------
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
     // ---- list -------------------------------------------------------------
 
     @Override
@@ -136,6 +241,9 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         List<Project> projects = ProjectStore.list(this);
         adapter.submit(projects);
         emptyState.setVisibility(projects.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!projects.isEmpty()) {
+            list.scheduleLayoutAnimation();
+        }
     }
 
     // ---- create / rename / delete ----------------------------------------
@@ -267,7 +375,8 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     ProjectStore.delete(p);
                     refresh();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Cancel", (d, w) -> refresh())
+                .setOnCancelListener(d -> refresh())
                 .show();
     }
 }

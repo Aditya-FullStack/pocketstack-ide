@@ -1,0 +1,100 @@
+package com.pocketstack.ide;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.appcompat.app.AppCompatDelegate;
+
+/** App-wide preferences: theme mode and the two runtime ports. */
+public final class Settings {
+
+    public static final int DEFAULT_APACHE_PORT = 8080;
+    public static final int DEFAULT_PHP_PORT = 9000;
+
+    public static final int THEME_SYSTEM = 0;
+    public static final int THEME_LIGHT = 1;
+    public static final int THEME_DARK = 2;
+
+    private static final String PREFS = "pocketstack_settings";
+    private static final String KEY_THEME = "theme_mode";
+    private static final String KEY_APACHE_PORT = "apache_port";
+    private static final String KEY_PHP_PORT = "php_port";
+
+    private Settings() {
+    }
+
+    public static SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    // ---- theme ------------------------------------------------------------
+
+    public static int themeMode(Context ctx) {
+        return prefs(ctx).getInt(KEY_THEME, THEME_SYSTEM);
+    }
+
+    public static void setThemeMode(Context ctx, int mode) {
+        prefs(ctx).edit().putInt(KEY_THEME, mode).apply();
+        applyTheme(mode);
+    }
+
+    public static void applyTheme(Context ctx) {
+        applyTheme(themeMode(ctx));
+    }
+
+    public static void applyTheme(int mode) {
+        switch (mode) {
+            case THEME_LIGHT:
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+                break;
+            case THEME_DARK:
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                break;
+            default:
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                break;
+        }
+    }
+
+    public static boolean isDark(Context ctx) {
+        int mode = themeMode(ctx);
+        if (mode == THEME_DARK) {
+            return true;
+        }
+        if (mode == THEME_LIGHT) {
+            return false;
+        }
+        int nightMode = ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    // ---- ports ------------------------------------------------------------
+
+    public static int apachePort(Context ctx) {
+        return prefs(ctx).getInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT);
+    }
+
+    public static void setApachePort(Context ctx, int port) {
+        prefs(ctx).edit().putInt(KEY_APACHE_PORT, port).apply();
+    }
+
+    public static int phpPort(Context ctx) {
+        return prefs(ctx).getInt(KEY_PHP_PORT, DEFAULT_PHP_PORT);
+    }
+
+    public static void setPhpPort(Context ctx, int port) {
+        prefs(ctx).edit().putInt(KEY_PHP_PORT, port).apply();
+    }
+
+    public static boolean isValidPort(int port) {
+        return port >= 1024 && port <= 65535;
+    }
+
+    public static void resetPorts(Context ctx) {
+        prefs(ctx).edit()
+                .putInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT)
+                .putInt(KEY_PHP_PORT, DEFAULT_PHP_PORT)
+                .apply();
+    }
+}

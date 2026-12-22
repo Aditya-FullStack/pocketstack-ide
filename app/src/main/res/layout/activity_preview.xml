@@ -15,11 +15,12 @@
         android:paddingVertical="4dp">
 
         <TextView
+            android:id="@+id/url_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:paddingHorizontal="8dp"
-            android:text="127.0.0.1:8080"
+            android:text="0.0.0.0:8080"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 

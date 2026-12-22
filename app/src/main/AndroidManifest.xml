@@ -17,6 +17,7 @@
         android:maxSdkVersion="28" />
 
     <application
+        android:name=".PocketStackApp"
         android:allowBackup="true"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
@@ -42,6 +43,11 @@
             android:name=".EditorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Settings" />
 
         <activity
             android:name=".PreviewActivity"

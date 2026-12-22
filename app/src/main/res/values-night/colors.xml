@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E1116</color>
+    <color name="surface">#1A1F27</color>
+    <color name="surface_alt">#232A34</color>
+    <color name="accent">#3B82F6</color>
+    <color name="text_primary">#E9EDF3</color>
+    <color name="text_secondary">#9AA6B5</color>
+    <color name="chip_text">#C8D6E5</color>
+    <color name="symbol_text">#8FD3FF</color>
+    <color name="console_bg">#08090B</color>
+    <color name="console_text">#7CE38B</color>
+    <color name="divider">#2C3440</color>
+    <color name="badge_bg">#222B36</color>
+    <color name="beta_bg">#FFB020</color>
+    <color name="danger">#FF7B72</color>
+</resources>

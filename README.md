@@ -1,4 +1,4 @@
-# PocketStack
+# PocketStack <sup>BETA</sup>
 
 A HopWeb-style mobile IDE for Android: write HTML/CSS/JS, PHP, Node.js or Python on the phone,
 run it against a local Apache instance, preview it in a WebView, and export a standalone,
@@ -30,6 +30,19 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - Status bar: line, column, language, line count, font size, wrap state; unsaved changes marked with a dot
 - Quick-symbol bar docked above the keyboard (`Tab`, `<`, `>`, `"`, `{`, `$`, …)
 
+**Settings (gear icon on the project list)**
+- Theme: System / Light / Dark, applied instantly and remembered
+- **Apache port** and **PHP (php-fpm) port**, editable and validated (1024-65535, must differ)
+- Apache always binds `0.0.0.0:<port>` so the same site is reachable from the phone and from any
+  device on the same Wi-Fi; the console logs the LAN URL
+- Update check against GitHub releases, plus the storage path and version
+- On startup the app checks for a newer release and prompts once, then stays out of the way
+
+**Look and feel**
+- Light and dark palettes (day/night resources), BETA badge in the toolbar
+- List items animate in, the FAB springs in, screens slide in, rows have ripples
+- Swipe a project card left or right to delete it
+
 **Run and export**
 - Apache on `127.0.0.1:8080`, reverse-proxying PHP (9000), Node (3000) and Python (5000)
 - WebView preview with a live console drawer (Apache, runtimes, JS console)
@@ -41,6 +54,8 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 |---|---|
 | `MainActivity` + `ProjectAdapter` | Project list, storage permission gate, create from template, rename, delete |
 | `Storage` | `/sdcard/PocketStack` resolution with a permission-aware fallback |
+| `Settings` / `SettingsActivity` | Theme mode, Apache port, PHP port, update check |
+| `UpdateChecker` | GitHub releases lookup, semver compare, graceful failure |
 | `EditorActivity` + `CodeEditorView` | Dark editor, line-number gutter, regex syntax highlighting, file strip, quick-symbol bar |
 | `RuntimeManager` | Starts/stops Apache + php-fpm / Node / Python, streams stdout/stderr into a ring-buffer log |
 | `HttpdConfigWriter` | Generates a fresh `httpd.conf`, `php-fpm.conf` and `php.ini` for every run |

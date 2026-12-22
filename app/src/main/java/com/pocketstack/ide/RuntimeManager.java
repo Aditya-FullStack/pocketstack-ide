@@ -134,10 +134,11 @@ public final class RuntimeManager {
                     "-y", fpmConf.getAbsolutePath(),
                     "-c", ini.getAbsolutePath(),
                     "-F");
-            if (!waitForPort(HttpdConfigWriter.PHP_FPM_PORT, 8000)) {
-                throw new IOException("php-fpm did not open port " + HttpdConfigWriter.PHP_FPM_PORT);
+            int phpPort = Settings.phpPort(app);
+            if (!waitForPort(phpPort, 8000)) {
+                throw new IOException("php-fpm did not open port " + phpPort);
             }
-            log("php-fpm ready on " + HttpdConfigWriter.PHP_FPM_PORT);
+            log("php-fpm ready on 127.0.0.1:" + phpPort);
         } else if (Project.TYPE_NODE.equals(p.type)) {
             launch("node", p.dir,
                     new File(libDir, "libnode.so").getAbsolutePath(),
@@ -165,13 +166,17 @@ public final class RuntimeManager {
                 "-f", conf.getAbsolutePath(),
                 "-DFOREGROUND");
 
-        if (!waitForPort(HttpdConfigWriter.APACHE_PORT, 15000)) {
+        int apachePort = Settings.apachePort(app);
+        if (!waitForPort(apachePort, 15000)) {
             running.set(false);
             stop();
-            throw new IOException("Apache did not open 127.0.0.1:" + HttpdConfigWriter.APACHE_PORT
-                    + " - see the console drawer");
+            throw new IOException("Apache did not open port " + apachePort + " - see the console drawer");
         }
-        log("Apache ready at http://127.0.0.1:" + HttpdConfigWriter.APACHE_PORT + "/");
+        log("Apache ready at http://127.0.0.1:" + apachePort + "/");
+        String lan = localIpv4();
+        if (lan != null) {
+            log("Apache also reachable on your network at http://" + lan + ":" + apachePort + "/");
+        }
     }
 
     private void launch(String label, File workDir, String... command) throws IOException {
@@ -266,6 +271,30 @@ public final class RuntimeManager {
             }
         }
         return false;
+    }
+
+    /** Best-effort LAN address so the console can show a URL other devices can open. */
+    private static String localIpv4() {
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> interfaces =
+                    java.net.NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                java.net.NetworkInterface nif = interfaces.nextElement();
+                if (!nif.isUp() || nif.isLoopback()) {
+                    continue;
+                }
+                java.util.Enumeration<java.net.InetAddress> addresses = nif.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    java.net.InetAddress address = addresses.nextElement();
+                    if (address instanceof java.net.Inet4Address && !address.isLoopbackAddress()) {
+                        return address.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // No network - the loopback URL is enough.
+        }
+        return null;
     }
 
     /** Reads the tail of Apache's error log for the console drawer. */
