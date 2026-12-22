@@ -98,8 +98,9 @@ public class RuntimeHealthActivity extends AppCompatActivity {
                 ? "All runtimes present"
                 : missing + " runtime librar" + (missing == 1 ? "y" : "ies") + " missing");
         content.addView(note("The app installs and runs without them, but Run/Preview only works "
-                + "for a project type whose binary is present. Drop the files into "
-                + "app/src/main/jniLibs/arm64-v8a/ (they must be named lib*.so) and rebuild."));
+                + "for a project type whose binary is present.\n\nFastest path: run "
+                + "scripts/fetch-libs.sh in the repo (it pulls the Termux packages and renames them "
+                + "into app/src/main/jniLibs/<abi>/ as lib*.so), then rebuild."));
 
         addSection(content, "Where to get them");
         for (String[] source : SOURCES) {

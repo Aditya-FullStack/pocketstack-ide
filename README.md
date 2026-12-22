@@ -8,7 +8,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 `compileSdk 34`, `minSdk 26`, arm64-v8a + armeabi-v7a).
 
 > **Status.** Verified: `./gradlew assembleDebug` builds `app-debug.apk` on AGP 8.2.2 / Gradle 8.5 / JDK 17.
-> Current release: **v2026.12.02** (versionCode `20261202`). Versioning scheme and history live in
+> Current release: **v2026.12.03** (versionCode `20261203`). Versioning scheme and history live in
 > [CHANGELOG.md](CHANGELOG.md).
 > The native runtime binaries (Apache, php-fpm, Node, Python) and `template.apk` are *not*
 > committed: they are large, architecture-specific artefacts you build once.
@@ -90,6 +90,15 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 | `HttpdConfigWriter` | Generates a fresh `httpd.conf`, `php-fpm.conf` and `php.ini` for every run |
 | `PreviewActivity` | Full-screen WebView on `127.0.0.1:8080` with a collapsible live console |
 | `ApkExporter` + `AxmlStringPatcher` | Injects the project into `template.apk`, renames package/label/version in the binary manifest, signs with `apksig` |
+
+## Native runtimes in one command
+
+```bash
+./scripts/fetch-libs.sh          # Apache, PHP, Node, Python -> jniLibs (aarch64 + arm)
+./gradlew assembleDebug
+```
+
+See [docs/LIBRARIES.md](docs/LIBRARIES.md) for what each package gives you and the licences.
 
 ## Build
 

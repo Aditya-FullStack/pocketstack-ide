@@ -8,7 +8,25 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.02 — current
+## 2026.12.03 — current
+
+**Library fetching**
+
+- New `scripts/fetch-libs.sh`: downloads the Termux packages for Apache (+APR, APR-util, PCRE2,
+  Expat), php-fpm, Node.js and CPython for `aarch64` and `arm`, extracts the binaries and drops
+  them into `app/src/main/jniLibs/<abi>/` as `lib*.so`, plus `assets/python_stdlib.zip`.
+  Handles versioned sonames with `patchelf` when it is installed.
+- `docs/LIBRARIES.md` explains why the runtimes cannot be bundled in this repo and what each
+  source gives you.
+
+**Notes**
+
+- Apache/PHP/Python binaries are still *not* committed: the build that produced this release could
+  not reach `packages.termux.dev` (egress allowlist), and Node's only downloadable Android build
+  (`nodejs-mobile`) is a JNI library with no entry point, so it cannot be `exec`'d the way the
+  runtime manager starts processes.
+
+## 2026.12.02
 
 **Signing**
 
