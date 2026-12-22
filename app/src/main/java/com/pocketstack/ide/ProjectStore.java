@@ -1,0 +1,188 @@
+package com.pocketstack.ide;
+
+import android.content.Context;
+import android.util.Log;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Project folders live in app-specific external storage so no storage permission is needed
+ * on Android 11+.
+ */
+public final class ProjectStore {
+
+    private static final String TAG = "ProjectStore";
+    public static final String CONFIG = "project.json";
+
+    private ProjectStore() {
+    }
+
+    public static File projectsRoot(Context ctx) {
+        File root = new File(ctx.getExternalFilesDir(null), "Projects");
+        if (!root.exists() && !root.mkdirs()) {
+            Log.w(TAG, "Could not create projects root: " + root);
+        }
+        return root;
+    }
+
+    public static List<Project> list(Context ctx) {
+        List<Project> out = new ArrayList<>();
+        File root = projectsRoot(ctx);
+        File[] children = root.listFiles();
+        if (children == null) {
+            return out;
+        }
+        Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (File child : children) {
+            if (!child.isDirectory()) {
+                continue;
+            }
+            out.add(load(child));
+        }
+        return out;
+    }
+
+    public static Project load(File dir) {
+        File cfg = new File(dir, CONFIG);
+        if (!cfg.isFile()) {
+            return new Project(dir, dir.getName(), Project.TYPE_HTML,
+                    Project.defaultEntryFor(Project.TYPE_HTML), 8080);
+        }
+        try (FileInputStream in = new FileInputStream(cfg)) {
+            byte[] buf = new byte[(int) cfg.length()];
+            int read = in.read(buf);
+            String text = new String(buf, 0, Math.max(read, 0), StandardCharsets.UTF_8);
+            return Project.fromJson(dir, new JSONObject(text));
+        } catch (Exception e) {
+            Log.w(TAG, "Bad project.json in " + dir, e);
+            return new Project(dir, dir.getName(), Project.TYPE_HTML,
+                    Project.defaultEntryFor(Project.TYPE_HTML), 8080);
+        }
+    }
+
+    public static void save(Project p) throws IOException {
+        String json;
+        try {
+            json = p.toJson().toString(2);
+        } catch (org.json.JSONException e) {
+            json = p.toJson().toString();
+        }
+        writeText(new File(p.dir, CONFIG), json);
+    }
+
+    public static Project create(Context ctx, String name, String type) throws IOException {
+        String safe = sanitize(name);
+        File dir = new File(projectsRoot(ctx), safe);
+        int n = 2;
+        while (dir.exists()) {
+            dir = new File(projectsRoot(ctx), safe + "-" + n);
+            n++;
+        }
+        if (!dir.mkdirs()) {
+            throw new IOException("Could not create project directory: " + dir);
+        }
+        Project p = new Project(dir, dir.getName(), type,
+                Project.defaultEntryFor(type), Project.defaultPortFor(type));
+        Templates.scaffold(p);
+        save(p);
+        return p;
+    }
+
+    public static void delete(Project p) {
+        deleteRecursive(p.dir);
+    }
+
+    public static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) {
+            return;
+        }
+        File[] kids = f.listFiles();
+        if (kids != null) {
+            for (File k : kids) {
+                deleteRecursive(k);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    /** Every regular file in the project, relative paths, sorted, config excluded. */
+    public static List<String> files(Project p) {
+        List<String> out = new ArrayList<>();
+        collect(p.dir, p.dir, out);
+        Collections.sort(out);
+        return out;
+    }
+
+    private static void collect(File root, File at, List<String> out) {
+        File[] kids = at.listFiles();
+        if (kids == null) {
+            return;
+        }
+        for (File k : kids) {
+            if (k.isDirectory()) {
+                collect(root, k, out);
+            } else {
+                String rel = root.toURI().relativize(k.toURI()).getPath();
+                if (!CONFIG.equals(rel)) {
+                    out.add(rel);
+                }
+            }
+        }
+    }
+
+    public static String readText(File f) throws IOException {
+        if (!f.isFile()) {
+            return "";
+        }
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] buf = new byte[(int) f.length()];
+            int read = in.read(buf);
+            return new String(buf, 0, Math.max(read, 0), StandardCharsets.UTF_8);
+        }
+    }
+
+    public static void writeText(File f, String text) throws IOException {
+        File parent = f.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Could not create " + parent);
+        }
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    public static void copyStream(InputStream in, File dst) throws IOException {
+        File parent = dst.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Could not create " + parent);
+        }
+        try (FileOutputStream out = new FileOutputStream(dst)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+        }
+    }
+
+    static String sanitize(String name) {
+        String s = name == null ? "" : name.trim().replaceAll("[^A-Za-z0-9._-]", "-");
+        s = s.replaceAll("-{2,}", "-");
+        if (s.isEmpty()) {
+            s = "project";
+        }
+        return s;
+    }
+}

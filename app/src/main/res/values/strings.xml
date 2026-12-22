@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PocketStack</string>
+    <string name="new_project">New project</string>
+    <string name="run">Run</string>
+    <string name="save">Save</string>
+    <string name="export_apk">Export APK</string>
+    <string name="reload">Reload</string>
+    <string name="stop_server">Stop</string>
+    <string name="console">Console</string>
+    <string name="clear">Clear</string>
+    <string name="new_file">New file</string>
+</resources>

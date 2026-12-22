@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.pocketstack.ide'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.pocketstack.ide"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        ndk {
+            // Only ARM64 binaries are bundled (see docs/SETUP_BINARIES.md).
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // extractNativeLibs must stay true: Apache / PHP / Node / Python are shipped as
+    // lib*.so inside jniLibs so Android extracts them with the executable bit set.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    androidResources {
+        noCompress 'zip', 'apk'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'com.google.android.material:material:1.11.0'
+    // On-device APK signing (v1 + v2 schemes).
+    implementation 'com.android.tools.build:apksig:8.2.2'
+}
