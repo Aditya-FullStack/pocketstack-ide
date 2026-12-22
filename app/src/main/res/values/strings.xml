@@ -10,4 +10,16 @@
     <string name="console">Console</string>
     <string name="clear">Clear</string>
     <string name="new_file">New file</string>
+    <string name="rename_file">Rename file</string>
+    <string name="delete_file">Delete file</string>
+    <string name="find_replace">Find and replace</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="wrap">Word wrap</string>
+    <string name="font_bigger">Bigger text</string>
+    <string name="font_smaller">Smaller text</string>
+    <string name="empty_projects">No projects yet.\nTap + to create your first one.</string>
+    <string name="find_hint">Find</string>
+    <string name="replace_hint">Replace with</string>
+    <string name="close">Close</string>
 </resources>

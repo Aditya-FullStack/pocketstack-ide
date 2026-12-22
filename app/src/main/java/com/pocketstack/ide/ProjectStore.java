@@ -28,12 +28,34 @@ public final class ProjectStore {
     private ProjectStore() {
     }
 
+    /** {@code /sdcard/PocketStack} when storage access is granted, app storage otherwise. */
     public static File projectsRoot(Context ctx) {
-        File root = new File(ctx.getExternalFilesDir(null), "Projects");
+        File root = Storage.ensureRoot(ctx);
         if (!root.exists() && !root.mkdirs()) {
             Log.w(TAG, "Could not create projects root: " + root);
         }
         return root;
+    }
+
+    /** True when another project already uses this display name (case-insensitive). */
+    public static boolean nameExists(Context ctx, String name) {
+        return nameExists(ctx, name, null);
+    }
+
+    public static boolean nameExists(Context ctx, String name, Project except) {
+        if (name == null || name.trim().isEmpty()) {
+            return false;
+        }
+        String wanted = name.trim();
+        for (Project p : list(ctx)) {
+            if (except != null && p.dir.equals(except.dir)) {
+                continue;
+            }
+            if (p.name.equalsIgnoreCase(wanted)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static List<Project> list(Context ctx) {
@@ -82,21 +104,41 @@ public final class ProjectStore {
     }
 
     public static Project create(Context ctx, String name, String type) throws IOException {
-        String safe = sanitize(name);
-        File dir = new File(projectsRoot(ctx), safe);
-        int n = 2;
-        while (dir.exists()) {
-            dir = new File(projectsRoot(ctx), safe + "-" + n);
-            n++;
+        String display = name == null ? "" : name.trim();
+        if (display.isEmpty()) {
+            throw new IOException("Give the project a name");
+        }
+        if (nameExists(ctx, display)) {
+            throw new IOException("A project called \"" + display + "\" already exists - pick another name");
+        }
+        File dir = new File(projectsRoot(ctx), sanitize(display));
+        if (dir.exists()) {
+            throw new IOException("A project folder called \"" + dir.getName() + "\" already exists");
         }
         if (!dir.mkdirs()) {
-            throw new IOException("Could not create project directory: " + dir);
+            throw new IOException("Could not create project directory: " + dir
+                    + " - check storage access");
         }
-        Project p = new Project(dir, dir.getName(), type,
+        Project p = new Project(dir, display, type,
                 Project.defaultEntryFor(type), Project.defaultPortFor(type));
         Templates.scaffold(p);
         save(p);
         return p;
+    }
+
+    /** Moves a file inside the project; refuses to overwrite an existing file. */
+    public static void renameFile(Project p, File from, String newRelativePath) throws IOException {
+        File to = new File(p.dir, newRelativePath);
+        if (to.exists()) {
+            throw new IOException("\"" + newRelativePath + "\" already exists");
+        }
+        File parent = to.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Could not create " + parent.getName());
+        }
+        if (!from.renameTo(to)) {
+            throw new IOException("Could not rename " + from.getName());
+        }
     }
 
     public static void delete(Project p) {

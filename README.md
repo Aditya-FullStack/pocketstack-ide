@@ -13,11 +13,34 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 > See [docs/SETUP_BINARIES.md](docs/SETUP_BINARIES.md) and the honest risk list in
 > [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 
+## Features
+
+**Projects**
+- One folder per project in **`/sdcard/PocketStack`** — visible in any file manager, USB, or `adb pull`
+- Storage access is requested on first launch (`MANAGE_EXTERNAL_STORAGE` on Android 11+); if you decline,
+  the app falls back to `Android/data/com.pocketstack.ide/files/PocketStack` and keeps working
+- **Project names are unique** — creating or renaming to an existing name is rejected inline, not silently suffixed
+- Templates for HTML/CSS/JS, PHP, Node.js and Python; rename and delete from a long-press menu
+
+**Editor**
+- Line-number gutter, syntax highlighting for HTML/CSS/JS/PHP/Python/JSON, `.htaccess`
+- **Find and replace**: match count, previous/next with wrap-around, replace one, replace all, all matches highlighted
+- Undo / redo, word wrap toggle, font size +/-, both remembered between sessions
+- File strip with the active file highlighted, long-press a chip to rename or delete
+- Status bar: line, column, language, line count, font size, wrap state; unsaved changes marked with a dot
+- Quick-symbol bar docked above the keyboard (`Tab`, `<`, `>`, `"`, `{`, `$`, …)
+
+**Run and export**
+- Apache on `127.0.0.1:8080`, reverse-proxying PHP (9000), Node (3000) and Python (5000)
+- WebView preview with a live console drawer (Apache, runtimes, JS console)
+- On-device APK export with `apksig` v1+v2 signing and installer hand-off
+
 ## What is in the box
 
 | Screen / class | Job |
 |---|---|
-| `MainActivity` + `ProjectAdapter` | Project list, create from template, rename, delete |
+| `MainActivity` + `ProjectAdapter` | Project list, storage permission gate, create from template, rename, delete |
+| `Storage` | `/sdcard/PocketStack` resolution with a permission-aware fallback |
 | `EditorActivity` + `CodeEditorView` | Dark editor, line-number gutter, regex syntax highlighting, file strip, quick-symbol bar |
 | `RuntimeManager` | Starts/stops Apache + php-fpm / Node / Python, streams stdout/stderr into a ring-buffer log |
 | `HttpdConfigWriter` | Generates a fresh `httpd.conf`, `php-fpm.conf` and `php.ini` for every run |

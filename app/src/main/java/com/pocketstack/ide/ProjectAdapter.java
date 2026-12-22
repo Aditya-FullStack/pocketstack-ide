@@ -1,5 +1,6 @@
 package com.pocketstack.ide;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,12 +44,40 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     public void onBindViewHolder(@NonNull VH holder, int position) {
         Project p = items.get(position);
         holder.name.setText(p.name);
-        holder.meta.setText(p.type.toUpperCase() + "  -  " + p.entryFile + "  -  port " + p.port);
+        holder.meta.setText(p.entryFile + "   -   port " + p.port);
+        holder.badge.setText(badgeFor(p.type));
+        holder.badge.setTextColor(colorFor(p.type));
         holder.itemView.setOnClickListener(v -> listener.onOpen(p));
         holder.itemView.setOnLongClickListener(v -> {
             listener.onLongPress(p);
             return true;
         });
+    }
+
+    private static String badgeFor(String type) {
+        switch (type) {
+            case Project.TYPE_PHP:
+                return "PHP";
+            case Project.TYPE_NODE:
+                return "NODE";
+            case Project.TYPE_PYTHON:
+                return "PY";
+            default:
+                return "WEB";
+        }
+    }
+
+    private static int colorFor(String type) {
+        switch (type) {
+            case Project.TYPE_PHP:
+                return Color.parseColor("#8B9DFF");
+            case Project.TYPE_NODE:
+                return Color.parseColor("#7CE38B");
+            case Project.TYPE_PYTHON:
+                return Color.parseColor("#FFD166");
+            default:
+                return Color.parseColor("#8FD3FF");
+        }
     }
 
     @Override
@@ -59,11 +88,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     static class VH extends RecyclerView.ViewHolder {
         final TextView name;
         final TextView meta;
+        final TextView badge;
 
         VH(@NonNull View itemView) {
             super(itemView);
             name = itemView.findViewById(R.id.project_name);
             meta = itemView.findViewById(R.id.project_meta);
+            badge = itemView.findViewById(R.id.project_badge);
         }
     }
 }

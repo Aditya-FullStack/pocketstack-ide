@@ -1,20 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item
-        android:id="@+id/action_new_file"
-        android:title="@string/new_file"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_save"
-        android:title="@string/save"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_run"
-        android:title="@string/run"
-        app:showAsAction="always" />
-    <item
-        android:id="@+id/action_export"
-        android:title="@string/export_apk"
-        app:showAsAction="always" />
+    <item android:id="@+id/action_save" android:title="@string/save" app:showAsAction="never" />
+    <item android:id="@+id/action_find" android:title="@string/find_replace" app:showAsAction="always" />
+    <item android:id="@+id/action_undo" android:title="@string/undo" app:showAsAction="never" />
+    <item android:id="@+id/action_redo" android:title="@string/redo" app:showAsAction="never" />
+    <item android:id="@+id/action_new_file" android:title="@string/new_file" app:showAsAction="never" />
+    <item android:id="@+id/action_rename_file" android:title="@string/rename_file" app:showAsAction="never" />
+    <item android:id="@+id/action_delete_file" android:title="@string/delete_file" app:showAsAction="never" />
+    <item android:id="@+id/action_wrap" android:title="@string/wrap" app:showAsAction="never" />
+    <item android:id="@+id/action_font_bigger" android:title="@string/font_bigger" app:showAsAction="never" />
+    <item android:id="@+id/action_font_smaller" android:title="@string/font_smaller" app:showAsAction="never" />
+    <item android:id="@+id/action_run" android:title="@string/run" app:showAsAction="always" />
+    <item android:id="@+id/action_export" android:title="@string/export_apk" app:showAsAction="always" />
 </menu>

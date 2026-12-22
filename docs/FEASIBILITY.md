@@ -24,8 +24,11 @@ genuinely hard.
    `cacheDir` or external app storage are blocked by SELinux. This single rule dictates the
    `lib*.so` trick, the module loading order, and the rule that PHP extensions must be
    statically linked.
-2. **Scoped storage (Android 11).** Solved by using app-specific external storage for projects
-   and `MediaStore` for the exported APK; the app never asks for `MANAGE_EXTERNAL_STORAGE`.
+2. **Scoped storage (Android 11).** The app now asks for `MANAGE_EXTERNAL_STORAGE` so projects can
+   live in a real folder, `/sdcard/PocketStack`. Two consequences worth stating plainly: Google Play
+   only grants that permission to file managers, backup tools and similar apps — an IDE usually has
+   to justify it or ship outside Play; and if the user declines, the app must still work, which is why
+   `Storage.ensureRoot()` silently falls back to `Android/data/<pkg>/files/PocketStack`.
 3. **`extractNativeLibs`.** Since AGP 4.2 the default is `false` (libs stay in the APK and are
    mapped directly). That default breaks this app, so both the manifest flag and
    `useLegacyPackaging = true` are pinned.
