@@ -10,11 +10,15 @@ android {
         applicationId "com.pocketstack.ide"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0.0"
+        // Versioning scheme: versionName = <year>.<month>.<two-digit release number>
+        //                    versionCode = <year><month><two-digit release number>
+        // Bump the release number every build; never reuse or delete an old release.
+        versionCode 20261201
+        versionName "2026.12.01"
         ndk {
-            // Only ARM64 binaries are bundled (see docs/SETUP_BINARIES.md).
-            abiFilters 'arm64-v8a'
+            // 64-bit is required by Play since 2019; 32-bit is kept for older devices.
+            // Binaries go in app/src/main/jniLibs/<abi>/ as lib*.so - see docs/SETUP_BINARIES.md.
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
         }
     }
 

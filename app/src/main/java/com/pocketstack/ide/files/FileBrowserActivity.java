@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -28,6 +29,7 @@ import com.pocketstack.ide.preview.PreviewActivity;
 import com.pocketstack.ide.project.Project;
 import com.pocketstack.ide.project.ProjectStore;
 import com.pocketstack.ide.runtime.RuntimeManager;
+import com.pocketstack.ide.runtime.RuntimeService;
 import com.pocketstack.ide.settings.Settings;
 
 import java.io.File;
@@ -55,6 +57,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     private View serverCard;
     private ImageView serverIcon;
     private EditText searchInput;
+    private TextView emptyState;
+    private int sortMode;
     private ActivityResultLauncher<String[]> importLauncher;
 
     public static Intent intent(android.content.Context ctx, File projectDir) {
@@ -81,6 +85,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         serverCard = findViewById(R.id.card_server);
         serverIcon = findViewById(R.id.server_icon);
         searchInput = findViewById(R.id.search_input);
+        emptyState = findViewById(R.id.empty_state);
 
         title.setText(project.name);
         findViewById(R.id.btn_close).setOnClickListener(v -> finish());
@@ -90,7 +95,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         adapter = new FileAdapter(this);
         list.setAdapter(adapter);
 
-        serverCard.setOnClickListener(v -> toggleServer());
+        serverCard.setOnClickListener(v -> previewSite());
+        findViewById(R.id.btn_more).setOnClickListener(this::showOverflow);
         findViewById(R.id.card_publish).setOnClickListener(v -> publish());
 
         findViewById(R.id.btn_search).setOnClickListener(v -> toggleSearch());
@@ -142,6 +148,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                     }
                     return a.getName().compareToIgnoreCase(b.getName());
                 });
+                sortFiles(children);
                 for (File child : children) {
                     if (!ProjectStore.CONFIG.equals(child.getName())) {
                         entries.add(new FileEntry(child));
@@ -154,9 +161,132 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
             pathLabel.setText("Search: " + query);
         }
         adapter.submit(entries);
+        emptyState.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.section_title))
                 .setText(query.isEmpty() ? "Website" : entries.size() + " result"
                         + (entries.size() == 1 ? "" : "s"));
+    }
+
+    /** 0 = name, 1 = newest first, 2 = size. */
+    private void sortFiles(File[] files) {
+        Arrays.sort(files, (a, b) -> {
+            if (a.isDirectory() != b.isDirectory()) {
+                return a.isDirectory() ? -1 : 1;
+            }
+            switch (sortMode) {
+                case 1:
+                    return Long.compare(b.lastModified(), a.lastModified());
+                case 2:
+                    return Long.compare(b.length(), a.length());
+                default:
+                    return a.getName().compareToIgnoreCase(b.getName());
+            }
+        });
+    }
+
+    private void showOverflow(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, "Project settings");
+        menu.getMenu().add(0, 2, 1, "Runtime health");
+        menu.getMenu().add(0, 3, 2, RuntimeManager.get(this).isRunning()
+                ? "Stop server" : "Start server");
+        menu.getMenu().add(0, 4, 3, "Sort: name");
+        menu.getMenu().add(0, 5, 4, "Sort: newest");
+        menu.getMenu().add(0, 6, 5, "Sort: size");
+        menu.getMenu().add(0, 7, 6, "Refresh");
+        menu.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1:
+                    projectSettings();
+                    return true;
+                case 2:
+                    startActivity(new Intent(this, RuntimeHealthActivity.class));
+                    return true;
+                case 3:
+                    toggleServer();
+                    return true;
+                case 4:
+                    sortMode = 0;
+                    loadListing();
+                    return true;
+                case 5:
+                    sortMode = 1;
+                    loadListing();
+                    return true;
+                case 6:
+                    sortMode = 2;
+                    loadListing();
+                    return true;
+                default:
+                    loadListing();
+                    return true;
+            }
+        });
+        menu.show();
+    }
+
+    /** Entry file + port for this project. */
+    private void projectSettings() {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        wrap.setPadding(pad, dp(8), pad, 0);
+
+        EditText nameField = new EditText(this);
+        nameField.setText(project.name);
+        nameField.setHint("Project name");
+        wrap.addView(nameField);
+
+        EditText entryField = new EditText(this);
+        entryField.setText(project.entryFile);
+        entryField.setHint("Entry file, e.g. index.php");
+        wrap.addView(entryField);
+
+        EditText portField = new EditText(this);
+        portField.setText(String.valueOf(project.port));
+        portField.setHint("App port (Node/Python only)");
+        portField.setInputType(InputType.TYPE_CLASS_NUMBER);
+        wrap.addView(portField);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Project settings")
+                .setView(wrap)
+                .setPositiveButton("Save", (d, w) -> {
+                    String newName = nameField.getText().toString().trim();
+                    if (newName.isEmpty()) {
+                        return;
+                    }
+                    if (ProjectStore.nameExists(this, newName, project)) {
+                        Toast.makeText(this, "Another project already uses that name", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    project.name = newName;
+                    String entry = entryField.getText().toString().trim();
+                    if (!entry.isEmpty()) {
+                        project.entryFile = entry;
+                    }
+                    try {
+                        int port = Integer.parseInt(portField.getText().toString().trim());
+                        if (Settings.isValidPort(port)) {
+                            project.port = port;
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Keep the previous port.
+                    }
+                    try {
+                        ProjectStore.save(project);
+                        title.setText(project.name);
+                        Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Save failed", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     private void collectMatches(File dir, String query, List<FileEntry> out, int depth) {
@@ -365,19 +495,49 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
 
     // ---- server / publish -------------------------------------------------
 
+    /** One tap: start the server (if needed) and open the preview. */
+    private void previewSite() {
+        if (RuntimeManager.get(this).isRunning()) {
+            startActivity(PreviewActivity.intent(this, project.dir, false));
+            return;
+        }
+        serverText.setText("Preview Site\nStarting...");
+        new Thread(() -> {
+            String error = null;
+            try {
+                RuntimeManager.get(this).start(project);
+                RuntimeService.start(this);
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String err = error;
+            runOnUiThread(() -> {
+                updateServerCard();
+                if (err != null) {
+                    Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+                    startActivity(PreviewActivity.intent(this, project.dir, true));
+                } else {
+                    startActivity(PreviewActivity.intent(this, project.dir, false));
+                }
+            });
+        }, "preview-site").start();
+    }
+
     private void toggleServer() {
         RuntimeManager runtime = RuntimeManager.get(this);
         if (runtime.isRunning()) {
             runtime.stop();
+            RuntimeService.stop(this);
             updateServerCard();
             Toast.makeText(this, "Server stopped", Toast.LENGTH_SHORT).show();
             return;
         }
-        serverText.setText("Starting\n...");
+        serverText.setText("Preview Site\nStarting...");
         new Thread(() -> {
             String error = null;
             try {
                 runtime.start(project);
+                RuntimeService.start(this);
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.toString() : e.getMessage();
             }
@@ -396,8 +556,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         serverCard.setBackgroundResource(running ? R.drawable.bg_status_ok : R.drawable.bg_status_idle);
         serverIcon.setImageResource(running ? R.drawable.ic_check : R.drawable.ic_play);
         serverText.setText(running
-                ? "Apache ready\n0.0.0.0:" + Settings.apachePort(this)
-                : "Apache stopped\nTap to start");
+                ? "Preview Site\nRunning on " + Settings.apachePort(this)
+                : "Preview Site\nTap to start");
         serverText.setTextColor(running ? 0xFFFFFFFF : getColor(R.color.text_primary));
         serverIcon.setColorFilter(running ? 0xFFFFFFFF : getColor(R.color.text_secondary));
     }

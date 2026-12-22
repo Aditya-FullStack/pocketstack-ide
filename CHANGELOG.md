@@ -1,0 +1,40 @@
+# Changelog
+
+Every release keeps its tag and its notes. **Old releases are never deleted** — if a release is
+wrong, publish a new one that supersedes it.
+
+Version scheme: `versionName = <year>.<month>.<two-digit release>` and
+`versionCode = <year><month><two-digit release>` (e.g. `2026.12.01` / `20261201`). The release
+number increases on every published build, so `versionCode` always grows and Android accepts the
+update.
+
+## 2026.12.01 — current
+
+**New**
+
+- **Preview Site** replaces the "Apache" card: one tap starts the server *and* opens the preview.
+  It shows `Running on <port>` once up, and stops from the same card.
+- The server now runs in a **foreground service** (`RuntimeService`), so it keeps serving while
+  the app is in the background, with an ongoing notification and a **Stop server** action.
+- **Runtime health** screen: lists every required `lib*.so` and bundled asset with a
+  present/missing badge, plus links to where each library comes from.
+- **Project settings** dialog: rename, change the entry file, change the app port.
+- **Duplicate project** from the long-press menu.
+- File browser: sort by name / newest / size, refresh, empty-folder hint.
+- **armeabi-v7a (32-bit)** support alongside arm64-v8a.
+
+**Fixed**
+
+- The status card no longer clips its second line (`92dp` fixed height → `wrap_content`).
+- The project list shows "static site" / "Apache + php-fpm" instead of a meaningless port for
+  HTML and PHP projects.
+- Preview "Reload" restarts the server when it has stopped instead of silently failing.
+- Stopping the server from the preview also stops the foreground service.
+- Storage access is a hard gate: no "Not now" path, project creation is blocked until granted.
+- Removed the storage-path subtitle that crowded the toolbar, and the redundant hints under the
+  port settings.
+
+## 2026.11.28 — first internal build
+
+- Project manager, file browser, tabbed zoomable editor, find & replace, light/dark theme,
+  settings (ports, theme), update checker, APK export with `apksig`, bundled eruda console.

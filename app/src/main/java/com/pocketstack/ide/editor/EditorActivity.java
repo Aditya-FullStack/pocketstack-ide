@@ -25,6 +25,7 @@ import com.pocketstack.ide.preview.PreviewActivity;
 import com.pocketstack.ide.project.Project;
 import com.pocketstack.ide.project.ProjectStore;
 import com.pocketstack.ide.runtime.RuntimeManager;
+import com.pocketstack.ide.runtime.RuntimeService;
 
 import java.io.File;
 import java.io.IOException;
@@ -640,6 +641,7 @@ public class EditorActivity extends AppCompatActivity {
             String error = null;
             try {
                 RuntimeManager.get(this).start(project);
+                RuntimeService.start(this);
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.toString() : e.getMessage();
             }

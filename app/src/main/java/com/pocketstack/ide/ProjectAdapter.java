@@ -47,7 +47,7 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     public void onBindViewHolder(@NonNull VH holder, int position) {
         Project p = items.get(position);
         holder.name.setText(p.name);
-        holder.meta.setText(p.entryFile + "   -   port " + p.port);
+        holder.meta.setText(p.entryFile + "   -   " + portLabel(p));
         holder.badge.setText(badgeFor(p.type));
         holder.badge.setTextColor(colorFor(p.type));
         holder.itemView.setOnClickListener(v -> listener.onOpen(p));
@@ -55,6 +55,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
             listener.onLongPress(p);
             return true;
         });
+    }
+
+    private static String portLabel(Project p) {
+        if (Project.TYPE_NODE.equals(p.type) || Project.TYPE_PYTHON.equals(p.type)) {
+            return "port " + p.port;
+        }
+        return Project.TYPE_PHP.equals(p.type) ? "Apache + php-fpm" : "static site";
     }
 
     private static String badgeFor(String type) {

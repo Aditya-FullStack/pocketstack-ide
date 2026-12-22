@@ -333,7 +333,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
     @Override
     public void onLongPress(Project p) {
-        String[] actions = {"Open project", "Run and preview", "Rename", "Delete"};
+        String[] actions = {"Open project", "Run and preview", "Rename", "Duplicate", "Delete"};
         new AlertDialog.Builder(this)
                 .setTitle(p.name)
                 .setItems(actions, (d, which) -> {
@@ -346,6 +346,9 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                             break;
                         case 2:
                             promptRename(p);
+                            break;
+                        case 3:
+                            duplicate(p);
                             break;
                         default:
                             confirmDelete(p);
@@ -393,6 +396,45 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     }
                 }));
         dialog.show();
+    }
+
+    private void duplicate(Project p) {
+        try {
+            String copyName = p.name + " copy";
+            int n = 2;
+            while (ProjectStore.nameExists(this, copyName)) {
+                copyName = p.name + " copy " + n;
+                n++;
+            }
+            Project copy = ProjectStore.create(this, copyName, p.type);
+            copyFiles(p.dir, copy.dir);
+            copy.entryFile = p.entryFile;
+            copy.port = p.port;
+            ProjectStore.save(copy);
+            refresh();
+            Toast.makeText(this, "Duplicated as " + copyName, Toast.LENGTH_SHORT).show();
+        } catch (IOException e) {
+            Toast.makeText(this, "Duplicate failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void copyFiles(java.io.File from, java.io.File to) throws IOException {
+        java.io.File[] children = from.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (java.io.File child : children) {
+            java.io.File target = new java.io.File(to, child.getName());
+            if (child.isDirectory()) {
+                if (target.mkdirs()) {
+                    copyFiles(child, target);
+                }
+            } else if (!ProjectStore.CONFIG.equals(child.getName())) {
+                try (java.io.InputStream in = new java.io.FileInputStream(child)) {
+                    ProjectStore.copyStream(in, target);
+                }
+            }
+        }
     }
 
     private void confirmDelete(Project p) {

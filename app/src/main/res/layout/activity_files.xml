@@ -46,7 +46,8 @@
         <LinearLayout
             android:id="@+id/card_server"
             android:layout_width="0dp"
-            android:layout_height="92dp"
+            android:layout_height="wrap_content"
+            android:minHeight="96dp"
             android:layout_weight="1"
             android:background="@drawable/bg_status_idle"
             android:clickable="true"
@@ -60,8 +61,8 @@
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_check"
-                app:tint="#FFFFFF" />
+                android:src="@drawable/ic_play"
+                app:tint="@color/text_secondary" />
 
             <TextView
                 android:id="@+id/server_text"
@@ -69,15 +70,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:text="Apache\nstopped"
-                android:textColor="#FFFFFF"
+                android:lineSpacingExtra="2dp"
+                android:text="Preview Site\nTap to start"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/card_publish"
             android:layout_width="0dp"
-            android:layout_height="92dp"
+            android:layout_height="wrap_content"
+            android:minHeight="96dp"
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:background="@drawable/bg_publish"
@@ -163,6 +166,16 @@
             android:padding="6dp"
             android:src="@drawable/ic_import"
             app:tint="@color/text_primary" />
+
+        <ImageView
+            android:id="@+id/btn_more"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="More"
+            android:padding="6dp"
+            android:src="@drawable/ic_dots"
+            app:tint="@color/text_primary" />
     </LinearLayout>
 
     <EditText
@@ -188,6 +201,17 @@
         android:paddingVertical="6dp"
         android:textColor="@color/text_secondary"
         android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/empty_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="This folder is empty.\nUse + to create a file."
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/file_list"

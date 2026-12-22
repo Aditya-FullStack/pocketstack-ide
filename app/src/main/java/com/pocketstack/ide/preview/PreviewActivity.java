@@ -4,6 +4,7 @@ import com.pocketstack.ide.R;
 import com.pocketstack.ide.project.Project;
 import com.pocketstack.ide.project.ProjectStore;
 import com.pocketstack.ide.runtime.RuntimeManager;
+import com.pocketstack.ide.runtime.RuntimeService;
 import com.pocketstack.ide.settings.Settings;
 
 import android.annotation.SuppressLint;
@@ -94,6 +95,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         findViewById(R.id.btn_reload).setOnClickListener(v -> reload());
         findViewById(R.id.btn_stop).setOnClickListener(v -> {
             RuntimeManager.get(this).stop();
+            RuntimeService.stop(this);
             append("server stopped");
         });
         findViewById(R.id.btn_console).setOnClickListener(v -> toggleConsole());
@@ -118,6 +120,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         new Thread(() -> {
             try {
                 RuntimeManager.get(this).start(project);
+                RuntimeService.start(this);
                 runOnUiThread(this::loadPreview);
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
@@ -147,6 +150,11 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     }
 
     private void reload() {
+        if (!RuntimeManager.get(this).isRunning()) {
+            append("server is not running - restarting");
+            startRuntime();
+            return;
+        }
         String current = webView.getUrl();
         if (current == null) {
             loadPreview();

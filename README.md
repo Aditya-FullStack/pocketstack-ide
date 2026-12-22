@@ -5,9 +5,11 @@ run it against a local Apache instance, preview it in a WebView, and export a st
 signed APK without leaving the device.
 
 This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.2,
-`compileSdk 34`, `minSdk 26`, arm64-v8a).
+`compileSdk 34`, `minSdk 26`, arm64-v8a + armeabi-v7a).
 
-> **Status.** Verified: `./gradlew assembleDebug` builds `app-debug.apk` (5.8 MB) on AGP 8.2.2 / Gradle 8.5 / JDK 17.
+> **Status.** Verified: `./gradlew assembleDebug` builds `app-debug.apk` on AGP 8.2.2 / Gradle 8.5 / JDK 17.
+> Current release: **v2026.12.01** (versionCode `20261201`). Versioning scheme and history live in
+> [CHANGELOG.md](CHANGELOG.md).
 > The native runtime binaries (Apache, php-fpm, Node, Python) and `template.apk` are *not*
 > committed: they are large, architecture-specific artefacts you build once.
 > See [docs/SETUP_BINARIES.md](docs/SETUP_BINARIES.md) and the honest risk list in
@@ -20,7 +22,14 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
   `.update`, `.storage`) — see [docs/MODULES.md](docs/MODULES.md)
 
 **File browser (the screen you land on)**
-- Server status card (tap to start/stop Apache, shows `0.0.0.0:<port>`) and a Publish card
+- **Preview Site** card: one tap starts the server and opens the preview; shows `Running on <port>`
+  when up, tap again to stop
+- Server runs in a **foreground service** — it keeps serving when you leave the app, with a
+  notification and a Stop action
+- **Runtime health** (⋮ menu): every required `lib*.so` and asset with present/missing status,
+  plus links to where each library comes from — see [docs/LIBRARIES.md](docs/LIBRARIES.md)
+- **Project settings**: rename, entry file, app port; **Duplicate project** from the list
+- Sort by name / newest / size, refresh, and a Publish card
 - File list with folder/file icons, timestamps and sizes, tap to open, long-press to rename,
   delete or copy the path
 - Search across the project, new file/folder, import from the device, share the project path
@@ -121,6 +130,8 @@ Every binary is shipped as a `lib*.so` inside `jniLibs/arm64-v8a` so Android ext
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — component-by-component walkthrough
 - [docs/SETUP_BINARIES.md](docs/SETUP_BINARIES.md) — building and placing the `.so` binaries, modules, `template.apk`
+- [docs/LIBRARIES.md](docs/LIBRARIES.md) — where to get every native library, with licences
+- [CHANGELOG.md](CHANGELOG.md) — release notes; old releases are never deleted
 - [docs/MODULES.md](docs/MODULES.md) — package map and how to split into Gradle modules
 - [docs/BUILD_AND_APKTOOL.md](docs/BUILD_AND_APKTOOL.md) — compiling with Gradle, signing, and what apktool can/cannot do
 - [docs/FEASIBILITY.md](docs/FEASIBILITY.md) — analysis: what in the original brief works, what had to change, and why
