@@ -138,5 +138,6 @@ Every binary is shipped as a `lib*.so` inside `jniLibs/arm64-v8a` so Android ext
 
 ## Licence
 
-App code: MIT. Bundled Apache/PHP/Node/Python binaries keep their own licences — you are
-responsible for complying with them when you redistribute a built APK.
+Apache License 2.0 — see [LICENSE](LICENSE). Bundled Apache/PHP/Node/Python binaries keep their
+own licences (Apache 2.0, PHP 3.01, MIT, PSF); see [docs/LIBRARIES.md](docs/LIBRARIES.md) for the
+full table, and ship their notices when you redistribute a built APK.
