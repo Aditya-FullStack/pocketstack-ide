@@ -6,10 +6,11 @@ source for each.
 
 ## Quick check inside the app
 
-Open a project → **⋮ → Runtime health**. It lists every expected file, marks it present or
-missing, and links to the sources below.
+Easiest: `./scripts/fetch-libs.sh` in the repo — it does the Termux step below for both ABIs and
+places everything correctly. Otherwise, open a project → **⋮ → Runtime health**, which lists every
+expected file, marks it present or missing, and links to the sources below.
 
-## Sources, in order of least effort
+## Sources
 
 ### 1. Termux packages (prebuilt, fastest path)
 
@@ -28,19 +29,7 @@ cp out/data/data/com.termux/files/usr/bin/httpd app/src/main/jniLibs/arm64-v8a/l
   paths and `TERMUX_PREFIX`. Either patch that prefix or always pass absolute paths in the
   generated config — `HttpdConfigWriter` already writes absolute paths everywhere.
 
-### 2. Build with the Android NDK (most control)
-
-- Apache httpd: https://httpd.apache.org/download.cgi
-- APR / APR-util: https://apr.apache.org/download.cgi
-- PCRE2: https://github.com/PCRE2Project/pcre2
-- Expat: https://github.com/libexpat/libexpat
-- PHP: https://www.php.net/downloads (build `sapi/fpm`)
-- CPython: https://github.com/python/cpython (see `Android/README.rst`)
-- Node.js: https://github.com/nodejs-mobile/nodejs-mobile
-
-Full configure lines, file names and strip steps: `docs/SETUP_BINARIES.md`.
-
-### 3. Ready-made builds
+### 2. Ready-made builds
 
 - Node for Android: https://github.com/nodejs-mobile/nodejs-mobile/releases
 - Python standalone builds (desktop ABIs; useful for the stdlib zip):

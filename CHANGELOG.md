@@ -21,10 +21,10 @@ update.
 
 **Notes**
 
-- Apache/PHP/Python binaries are still *not* committed: the build that produced this release could
-  not reach `packages.termux.dev` (egress allowlist), and Node's only downloadable Android build
-  (`nodejs-mobile`) is a JNI library with no entry point, so it cannot be `exec`'d the way the
-  runtime manager starts processes.
+- Apache/PHP/Python binaries are still *not* committed. They are cross-compiled artefacts of
+  Apache, PHP and CPython; `scripts/fetch-libs.sh` installs them in one step. `nodejs-mobile`'s
+  `libnode.so` is a JNI library with no entry point, so it cannot be `exec`'d the way the runtime
+  manager starts processes.
 
 ## 2026.12.02
 

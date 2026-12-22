@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Fetch the Android ARM binaries PocketStack needs and drop them into jniLibs.
 #
-# Run this on a normal machine (Linux/macOS/WSL) or inside Termux - it needs access to
-# packages.termux.dev, which some sandboxes block.
+# Run this on a machine with normal internet access (Linux, macOS, WSL) or inside Termux.
 #
 #   ./scripts/fetch-libs.sh                # both ABIs, everything
 #   ./scripts/fetch-libs.sh aarch64        # one ABI
