@@ -165,6 +165,7 @@ public final class RuntimeManager {
 
         File conf = HttpdConfigWriter.writeHttpdConf(app, p);
         log("httpd.conf written to " + conf.getAbsolutePath());
+        logConfigTest(new File(libDir, "libhttpd.so"), conf);
         launch("apache", HttpdConfigWriter.apacheRoot(app),
                 new File(libDir, "libhttpd.so").getAbsolutePath(),
                 "-f", conf.getAbsolutePath(),
@@ -173,6 +174,20 @@ public final class RuntimeManager {
         int apachePort = Settings.apachePort(app);
         if (!waitForPort(apachePort, 15000)) {
             running.set(false);
+            log("--- httpd.conf ---");
+            try {
+                String confText = ProjectStore.readText(
+                        new File(HttpdConfigWriter.apacheRoot(app), "httpd.conf"));
+                int printed = 0;
+                for (String line : confText.split("\n")) {
+                    if (printed++ > 45) {
+                        break;
+                    }
+                    log("  " + line);
+                }
+            } catch (Exception ignored) {
+                // Nothing to print.
+            }
             String tail = readErrorLogTail(25);
             if (!tail.isEmpty()) {
                 log("--- apache error log ---");
@@ -187,6 +202,28 @@ public final class RuntimeManager {
         String lan = localIpv4();
         if (lan != null) {
             log("Apache also reachable on your network at http://" + lan + ":" + apachePort + "/");
+        }
+    }
+
+    /** Runs "httpd -t" so a broken config is reported before the server tries to start. */
+    private void logConfigTest(File binary, File conf) {
+        try {
+            ProcessBuilder pb = new ProcessBuilder(binary.getAbsolutePath(),
+                    "-f", conf.getAbsolutePath(), "-t");
+            pb.redirectErrorStream(true);
+            pb.environment().put("LD_LIBRARY_PATH", app.getApplicationInfo().nativeLibraryDir);
+            Process proc = pb.start();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    log("[httpd -t] " + line);
+                }
+            }
+            int code = proc.waitFor();
+            log("[httpd -t] exit " + code);
+        } catch (Exception e) {
+            log("[httpd -t] could not run: " + e.getMessage());
         }
     }
 

@@ -214,6 +214,17 @@ def main():
                 os.makedirs(args.assets, exist_ok=True)
                 target = os.path.join(args.assets, 'python_stdlib.zip')
                 root = os.path.join(libdir, entry)
+                # Extension modules in lib-dynload link against versioned sonames
+                # (libz.so.1, libbz2.so.1.0, ...). Rewrite them to the names we ship,
+                # otherwise importing them fails at runtime.
+                patched = 0
+                for base, dirs, files in os.walk(root):
+                    for name in files:
+                        if name.endswith('.so'):
+                            if patch_elf(os.path.join(base, name)):
+                                patched += 1
+                print(f"  patched {patched} python extension modules")
+
                 with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
                     for base, dirs, files in os.walk(root):
                         dirs[:] = [d for d in dirs

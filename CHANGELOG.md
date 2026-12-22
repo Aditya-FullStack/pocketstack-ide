@@ -8,7 +8,19 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.08 — current
+## 2026.12.09 — current
+
+**Fixes**
+
+- **Python extension modules**: `lib/python3.14/lib-dynload/*.so` link against versioned sonames
+  (`libz.so.1`, `libbz2.so.1.0`), while the app ships the unversioned names, so imports failed with
+  `dlopen failed: library "libz.so.1" not found`. The 11 extension modules are now rewritten the
+  same way as the runtime binaries before they are zipped.
+- **Apache diagnostics**: the app runs `httpd -t` before starting and prints the result, and dumps
+  the generated `httpd.conf` plus the error-log tail when the port never opens.
+- Eruda refuses to run on a blank page instead of throwing `ReferenceError`.
+
+## 2026.12.08
 
 **Updater fixes**
 

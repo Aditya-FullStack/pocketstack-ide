@@ -88,6 +88,11 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         }
 
         findViewById(R.id.btn_eruda).setOnClickListener(v -> {
+            String url = webView.getUrl();
+            if (url == null || !url.startsWith("http")) {
+                append("eruda needs a loaded page - press RELOAD first");
+                return;
+            }
             ErudaInjector.toggle(this, webView);
             append("eruda console " + (ErudaInjector.isInjected() ? "on" : "off"));
         });
