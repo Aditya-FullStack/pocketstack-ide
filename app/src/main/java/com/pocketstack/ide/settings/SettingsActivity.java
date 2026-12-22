@@ -7,16 +7,27 @@ import com.pocketstack.ide.update.UpdateChecker;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.MenuItem;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.pocketstack.ide.export.ApkExporter;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.security.KeyStore;
 
 /** Theme, runtime ports, update check and storage information. */
 public class SettingsActivity extends AppCompatActivity {
@@ -25,6 +36,8 @@ public class SettingsActivity extends AppCompatActivity {
     private EditText phpPort;
     private TextView updateStatus;
     private TextView currentVersion;
+    private TextView signingStatus;
+    private ActivityResultLauncher<String[]> keystorePicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,9 +77,100 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
+        signingStatus = findViewById(R.id.signing_status);
+        keystorePicker = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(), this::importKeystore);
+        findViewById(R.id.row_signing).setOnClickListener(v -> keystorePicker.launch(
+                new String[]{"application/octet-stream", "application/x-pkcs12", "*/*"}));
+        updateSigningStatus();
+
         setupThemeGroup();
         setupPorts();
         setupUpdateRow();
+    }
+
+    private void updateSigningStatus() {
+        boolean ready = ApkExporter.hasSigningKey(this);
+        signingStatus.setText(ready
+                ? "Key imported (alias \"" + Settings.signingAlias(this) + "\"). Tap to replace."
+                : "No key imported. Exported APKs cannot be signed until you import a .jks/.keystore.");
+    }
+
+    private void importKeystore(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        try {
+            File dir = new File(getFilesDir(), ApkExporter.KEYSTORE_DIR);
+            if (!dir.exists() && !dir.mkdirs()) {
+                throw new java.io.IOException("Cannot create " + dir);
+            }
+            File target = ApkExporter.keystoreFile(this);
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 FileOutputStream out = new FileOutputStream(target)) {
+                if (in == null) {
+                    throw new java.io.IOException("Cannot read the selected file");
+                }
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, read);
+                }
+            }
+            askKeystoreDetails(target);
+        } catch (Exception e) {
+            Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Alias + passwords, validated against the file before they are stored. */
+    private void askKeystoreDetails(File store) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+
+        EditText alias = new EditText(this);
+        alias.setHint("Key alias");
+        alias.setText(Settings.signingAlias(this));
+        wrap.addView(alias);
+
+        EditText storePass = new EditText(this);
+        storePass.setHint("Keystore password");
+        storePass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        wrap.addView(storePass);
+
+        EditText keyPass = new EditText(this);
+        keyPass.setHint("Key password (blank = same)");
+        keyPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        wrap.addView(keyPass);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Signing key")
+                .setView(wrap)
+                .setPositiveButton("Save", (d, w) -> {
+                    String aliasValue = alias.getText().toString().trim();
+                    String storeValue = storePass.getText().toString();
+                    String keyValue = keyPass.getText().toString().isEmpty()
+                            ? storeValue : keyPass.getText().toString();
+                    try {
+                        KeyStore ks = KeyStore.getInstance("PKCS12");
+                        try (InputStream in = new java.io.FileInputStream(store)) {
+                            ks.load(in, storeValue.toCharArray());
+                        }
+                        if (!ks.containsAlias(aliasValue)) {
+                            throw new java.io.IOException("No alias \"" + aliasValue + "\" in that keystore");
+                        }
+                        Settings.setSigning(this, aliasValue, storeValue, keyValue);
+                        updateSigningStatus();
+                        Toast.makeText(this, "Signing key saved", Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Wrong password or alias: " + e.getMessage(),
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void setupThemeGroup() {

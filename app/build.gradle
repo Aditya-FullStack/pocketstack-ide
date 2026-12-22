@@ -13,8 +13,8 @@ android {
         // Versioning scheme: versionName = <year>.<month>.<two-digit release number>
         //                    versionCode = <year><month><two-digit release number>
         // Bump the release number every build; never reuse or delete an old release.
-        versionCode 20261203
-        versionName "2026.12.03"
+        versionCode 20261204
+        versionName "2026.12.04"
         ndk {
             // 64-bit is required by Play since 2019; 32-bit is kept for older devices.
             // Binaries go in app/src/main/jniLibs/<abi>/ as lib*.so - see docs/SETUP_BINARIES.md.
@@ -36,11 +36,14 @@ android {
 
     buildTypes {
         debug {
+            // Debug builds stay readable so stack traces are useful while developing.
             minifyEnabled false
             signingConfig signingConfigs.nj
         }
         release {
-            minifyEnabled false
+            // R8: shrink + obfuscate + optimise, and drop unused resources.
+            minifyEnabled true
+            shrinkResources true
             signingConfig signingConfigs.nj
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -8,7 +8,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 `compileSdk 34`, `minSdk 26`, arm64-v8a + armeabi-v7a).
 
 > **Status.** Verified: `./gradlew assembleDebug` builds `app-debug.apk` on AGP 8.2.2 / Gradle 8.5 / JDK 17.
-> Current release: **v2026.12.03** (versionCode `20261203`). Versioning scheme and history live in
+> Current release: **v2026.12.04** (versionCode `20261204`). Versioning scheme and history live in
 > [CHANGELOG.md](CHANGELOG.md).
 > The native runtime binaries (Apache, php-fpm, Node, Python) and `template.apk` are *not*
 > committed: they are large, architecture-specific artefacts you build once.
@@ -26,8 +26,6 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
   when up, tap again to stop
 - Server runs in a **foreground service** — it keeps serving when you leave the app, with a
   notification and a Stop action
-- **Runtime health** (⋮ menu): every required `lib*.so` and asset with present/missing status,
-  plus links to where each library comes from — see [docs/LIBRARIES.md](docs/LIBRARIES.md)
 - **Project settings**: rename, entry file, app port; **Duplicate project** from the list
 - Sort by name / newest / size, refresh, and a Publish card
 - File list with folder/file icons, timestamps and sizes, tap to open, long-press to rename,
@@ -74,8 +72,9 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - **Bundled eruda devtools**: the "Eruda" button in the preview injects a full in-page console
   (Elements, Network, Sources) from `assets/eruda.min.js` — works offline
 - On-device APK export with `apksig` v1+v2 signing and installer hand-off
-- Every APK — app builds and exported apps — is signed with the same **NJ** key
-  (`keystore/nj-release.jks`, alias `nj`)
+- Builds are signed with the **NJ** key (`keystore/nj-release.jks`); APKs exported from inside
+  the app use a key you import in Settings → Signing key — no key is bundled in the APK
+- Release builds run **R8**: shrinking, obfuscation, class repackaging, resource shrinking
 
 ## What is in the box
 

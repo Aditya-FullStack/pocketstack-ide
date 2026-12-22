@@ -187,33 +187,29 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     private void showOverflow(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(0, 1, 0, "Project settings");
-        menu.getMenu().add(0, 2, 1, "Runtime health");
-        menu.getMenu().add(0, 3, 2, RuntimeManager.get(this).isRunning()
+        menu.getMenu().add(0, 2, 1, RuntimeManager.get(this).isRunning()
                 ? "Stop server" : "Start server");
-        menu.getMenu().add(0, 4, 3, "Sort: name");
-        menu.getMenu().add(0, 5, 4, "Sort: newest");
-        menu.getMenu().add(0, 6, 5, "Sort: size");
-        menu.getMenu().add(0, 7, 6, "Refresh");
+        menu.getMenu().add(0, 3, 2, "Sort: name");
+        menu.getMenu().add(0, 4, 3, "Sort: newest");
+        menu.getMenu().add(0, 5, 4, "Sort: size");
+        menu.getMenu().add(0, 6, 5, "Refresh");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
                     projectSettings();
                     return true;
                 case 2:
-                    startActivity(new Intent(this, RuntimeHealthActivity.class));
-                    return true;
-                case 3:
                     toggleServer();
                     return true;
-                case 4:
+                case 3:
                     sortMode = 0;
                     loadListing();
                     return true;
-                case 5:
+                case 4:
                     sortMode = 1;
                     loadListing();
                     return true;
-                case 6:
+                case 5:
                     sortMode = 2;
                     loadListing();
                     return true;

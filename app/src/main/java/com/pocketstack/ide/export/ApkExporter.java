@@ -19,6 +19,7 @@ import com.android.apksig.ApkSigner;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -50,10 +51,9 @@ import java.util.zip.ZipOutputStream;
 public final class ApkExporter {
 
     public static final String TEMPLATE_ASSET = "template.apk";
-    /** Same identity as the app's own build: everything PocketStack signs is "NJ". */
-    public static final String KEYSTORE_ASSET = "nj.keystore";
-    private static final String KEYSTORE_PASS = "nj-signing";
-    private static final String KEY_ALIAS = "nj";
+    /** The signing key is never bundled: the user imports one from Settings. */
+    public static final String KEYSTORE_DIR = "signing";
+    public static final String KEYSTORE_FILE = "keystore.p12";
 
     private ApkExporter() {
     }
@@ -140,18 +140,34 @@ public final class ApkExporter {
 
     // ---- step 2: signing --------------------------------------------------
 
+    public static File keystoreFile(Context ctx) {
+        return new File(new File(ctx.getFilesDir(), KEYSTORE_DIR), KEYSTORE_FILE);
+    }
+
+    public static boolean hasSigningKey(Context ctx) {
+        return keystoreFile(ctx).isFile();
+    }
+
     private static void sign(Context ctx, File unsigned, File signed) throws Exception {
+        File store = keystoreFile(ctx);
+        if (!store.isFile()) {
+            throw new IOException("No signing key imported. Open Settings -> Signing key and "
+                    + "import your .jks/.keystore, then export again.");
+        }
+        String storePass = com.pocketstack.ide.settings.Settings.signingStorePass(ctx);
+        String alias = com.pocketstack.ide.settings.Settings.signingAlias(ctx);
+        String keyPass = com.pocketstack.ide.settings.Settings.signingKeyPass(ctx);
         KeyStore ks = KeyStore.getInstance("PKCS12");
-        try (InputStream in = ctx.getAssets().open(KEYSTORE_ASSET)) {
-            ks.load(in, KEYSTORE_PASS.toCharArray());
+        try (InputStream in = new FileInputStream(store)) {
+            ks.load(in, storePass.toCharArray());
         }
-        PrivateKey key = (PrivateKey) ks.getKey(KEY_ALIAS, KEYSTORE_PASS.toCharArray());
+        PrivateKey key = (PrivateKey) ks.getKey(alias, keyPass.toCharArray());
         if (key == null) {
-            throw new IOException("Keystore has no alias " + KEY_ALIAS);
+            throw new IOException("Keystore has no alias " + alias);
         }
-        Certificate[] chain = ks.getCertificateChain(KEY_ALIAS);
+        Certificate[] chain = ks.getCertificateChain(alias);
         if (chain == null || chain.length == 0) {
-            throw new IOException("Keystore has no certificate chain for " + KEY_ALIAS);
+            throw new IOException("Keystore has no certificate chain for " + alias);
         }
         List<X509Certificate> certs = new ArrayList<>();
         for (Certificate c : chain) {

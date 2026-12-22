@@ -172,30 +172,19 @@ cp app/build/outputs/apk/release/app-release-unsigned.apk \
 
 The template's own signature is irrelevant: `ApkExporter` drops `META-INF/` and re-signs.
 
-## 6. Signing key - "NJ"
+## 6. Signing keys
 
-One identity signs everything: `keystore/nj-release.jks` (also copied to
-`app/src/main/assets/nj.keystore` for the on-device exporter).
+Two separate keys, and neither ships inside the app:
 
-```bash
-keytool -genkeypair -keystore keystore/nj-release.jks -storetype PKCS12 \
-  -alias nj -keyalg RSA -keysize 2048 -validity 10950 \
-  -storepass nj-signing -keypass nj-signing \
-  -dname "CN=NJ, OU=NJ, O=NJ, L=India, C=IN"
+**Build signing** - `keystore/nj-release.jks` (alias `nj`, pass `nj-signing`) is used by
+`app/build.gradle` for both build types, so every APK you build carries the same "NJ" identity.
+Override without touching the repo:
+`./gradlew assembleRelease -PnjStore=/path/x.jks -PnjStorePass=... -PnjKeyAlias=... -PnjKeyPass=...`
 
-cp keystore/nj-release.jks app/src/main/assets/nj.keystore
-```
-
-- `app/build.gradle` uses it for **both** build types, so `assembleDebug` and `assembleRelease`
-  produce APKs that upgrade each other.
-- `ApkExporter` signs exported APKs with the same key, so an exported app is upgrade-compatible
-  with the next export of itself.
-- Override without editing files: `./gradlew assembleRelease -PnjStore=/path/other.jks
-  -PnjStorePass=... -PnjKeyAlias=... -PnjKeyPass=...`
-
-Security: the keystore and its password are committed, which is fine for side-loading and wrong
-for Play (where you must keep an upload key private). Rotate the key and drop it from git before
-publishing to a store.
+**Export signing** - APKs the app builds on-device are signed with a key the *user* imports:
+Settings → Signing key → pick a `.jks`/`.keystore`, then enter alias + passwords. The file is
+copied to `filesDir/signing/keystore.p12`; nothing is bundled in `assets/`. Without an imported
+key, export stops with a message telling the user to import one.
 
 ## 7. Verification checklist
 

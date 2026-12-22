@@ -4,11 +4,10 @@ The app is pure Java. Everything that makes PHP/Node/Python run is a cross-compi
 you drop into `app/src/main/jniLibs/<abi>/`. This page is the shopping list, with the realistic
 source for each.
 
-## Quick check inside the app
+## Quick check
 
 Easiest: `./scripts/fetch-libs.sh` in the repo — it does the Termux step below for both ABIs and
-places everything correctly. Otherwise, open a project → **⋮ → Runtime health**, which lists every
-expected file, marks it present or missing, and links to the sources below.
+places everything correctly, then `./gradlew assembleDebug`.
 
 ## Sources
 

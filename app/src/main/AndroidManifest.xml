@@ -67,11 +67,6 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <activity
-            android:name="com.pocketstack.ide.files.RuntimeHealthActivity"
-            android:exported="false"
-            android:label="Runtime health" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

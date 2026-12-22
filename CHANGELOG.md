@@ -8,7 +8,20 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.03 — current
+## 2026.12.04 — current
+
+**Hardening**
+
+- **R8 in release builds**: `minifyEnabled true`, `shrinkResources true`, obfuscation and
+  repackaging (`-repackageclasses 'ps'`). Release APK drops from 4.7 MB to 2.5 MB; the only
+  readable class names left are the manifest entry points, the custom view and the view holders.
+  A `mapping.txt` is produced for every release build.
+- **No keystore inside the app**: `assets/nj.keystore` is gone. Exported APKs are signed with a
+  key the user imports in Settings → Signing key (copied to `filesDir/signing/keystore.p12`).
+  Export explains what to do if no key is imported.
+- **Runtime health screen removed** — it listed the native runtime files and their sources.
+
+## 2026.12.03
 
 **Library fetching**
 

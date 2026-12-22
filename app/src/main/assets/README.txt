@@ -1,9 +1,9 @@
 Bundled assets
 ==============
 
-nj.keystore         The "NJ" signing key used by ApkExporter (PKCS12, storepass/keypass
-                    "nj-signing", alias "nj"). Identical to keystore/nj-release.jks, which the
-                    Gradle build uses too, so every APK carries one signature.
+(no keystore)       Signing keys are never shipped inside the app. The user imports a
+                    .jks/.keystore from Settings -> Signing key; it is copied to
+                    filesDir/signing/keystore.p12 and used by ApkExporter.
 
 template.apk        NOT BUNDLED. The on-device exporter copies this APK, injects the user's
                     project into assets/www/ and re-signs it. Build it from ../template/ -
