@@ -95,8 +95,30 @@ public final class Settings {
         prefs(ctx).edit().putInt(KEY_PHP_PORT, port).apply();
     }
 
+    /** Android (like any Unix) refuses ports below 1024 without root. */
     public static boolean isValidPort(int port) {
         return port >= 1024 && port <= 65535;
+    }
+
+    public static String portProblem(int port) {
+        if (port < 1024) {
+            return "Ports below 1024 are reserved - Android refuses them without root. Use 1024-65535.";
+        }
+        if (port > 65535) {
+            return "Ports stop at 65535.";
+        }
+        return null;
+    }
+
+    /** True when nothing is listening on that port right now. */
+    public static boolean isPortFree(int port) {
+        try (java.net.ServerSocket socket = new java.net.ServerSocket()) {
+            socket.setReuseAddress(true);
+            socket.bind(new java.net.InetSocketAddress("0.0.0.0", port), 1);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // ---- signing key (imported by the user, never bundled) ----------------

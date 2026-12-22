@@ -173,6 +173,11 @@ public final class RuntimeManager {
                 "-DFOREGROUND");
 
         int apachePort = Settings.apachePort(app);
+        if (apachePort < 1024) {
+            log("[apache] port " + apachePort + " is below 1024 - Android only allows 1024-65535");
+        } else if (!Settings.isPortFree(apachePort)) {
+            log("[apache] port " + apachePort + " is already in use by another app");
+        }
         if (!waitForPort(apachePort, 15000)) {
             running.set(false);
             log("--- httpd.conf ---");

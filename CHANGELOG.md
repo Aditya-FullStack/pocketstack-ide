@@ -8,7 +8,14 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.11 — current
+## 2026.12.12 — current
+
+- Port validation is explicit: ports below 1024 are rejected with *"reserved - Android refuses them
+  without root"*, ports above 65535 are refused, and a port already in use is detected before the
+  server starts (Settings shows the reason inline).
+- If Apache cannot bind, the console now says whether the port is privileged or already taken.
+
+## 2026.12.11
 
 **Fixes**
 

@@ -208,6 +208,20 @@ public class SettingsActivity extends AppCompatActivity {
                 phpPort.setError("Apache and PHP cannot share a port");
                 return;
             }
+            String apacheProblem = Settings.portProblem(apache);
+            if (apacheProblem != null) {
+                apachePort.setError(apacheProblem);
+                return;
+            }
+            String phpProblem = Settings.portProblem(php);
+            if (phpProblem != null) {
+                phpPort.setError(phpProblem);
+                return;
+            }
+            if (!Settings.isPortFree(apache)) {
+                apachePort.setError("Port " + apache + " is already in use on this device");
+                return;
+            }
             Settings.setApachePort(this, apache);
             Settings.setPhpPort(this, php);
             Toast.makeText(this, "Saved - restart the server to apply", Toast.LENGTH_SHORT).show();

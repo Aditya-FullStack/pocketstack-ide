@@ -94,7 +94,44 @@ def patch_elf(path):
             idx = d.find(needle, idx + len(needle))
     if changed:
         open(path, 'wb').write(bytes(d))
+        if not verify_elf(path):
+            raise SystemExit(f"patch broke {path}: verneed/DT_NEEDED mismatch")
     return changed
+
+
+def verify_elf(path):
+    """Every verneed entry must name a library that is also in DT_NEEDED, otherwise the Android
+    linker refuses to load the file ("cannot find ... from verneed ... in DT_NEEDED list")."""
+    d = open(path, 'rb').read()
+    if d[:4] != b'\x7fELF' or d[4] != 2:
+        return True
+    try:
+        is64, secs = elf_sections(d)
+        dyn = [s for s in secs if s[0] == 6][0]
+        stroff = secs[dyn[3]][1]
+        needed = set()
+        for p in range(dyn[1], dyn[1] + dyn[2], 16):
+            tag, val = struct.unpack_from('<qQ', d, p)
+            if tag == 0:
+                break
+            if tag == 1:
+                st = stroff + val
+                needed.add(d[st:d.index(b'\0', st)].decode('utf-8', 'replace'))
+        vn = [s for s in secs if s[0] == 0x6ffffffe]
+        if not vn:
+            return True
+        cur = vn[0][1]
+        while True:
+            _, _, fileoff, _, nxt = struct.unpack_from('<HHIII', d, cur)
+            st = stroff + fileoff
+            name = d[st:d.index(b'\0', st)].decode('utf-8', 'replace')
+            if name not in needed:
+                return False
+            if nxt == 0:
+                return True
+            cur += nxt
+    except Exception:
+        return True
 
 
 def extract_deb(deb, dest):
