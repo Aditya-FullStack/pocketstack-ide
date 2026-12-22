@@ -207,7 +207,11 @@ public final class LocalServer {
                     "php-cgi is not bundled".getBytes(StandardCharsets.UTF_8));
             return;
         }
-        ProcessBuilder pb = new ProcessBuilder(phpCgi.getAbsolutePath());
+        ProcessBuilder pb = new ProcessBuilder(phpCgi.getAbsolutePath(),
+                "-q",
+                "-d", "cgi.force_redirect=0",
+                "-d", "cgi.fix_pathinfo=1",
+                "-d", "doc_root=" + project.dir.getAbsolutePath());
         pb.directory(project.dir);
         pb.redirectErrorStream(false);
         Map<String, String> env = pb.environment();
@@ -222,6 +226,19 @@ public final class LocalServer {
         env.put("SERVER_SOFTWARE", "PocketStack");
         env.put("REMOTE_ADDR", "127.0.0.1");
         env.put("REDIRECT_STATUS", "200");
+        env.put("REQUEST_URI", path + (queryString.isEmpty() ? "" : "?" + queryString));
+        env.put("SERVER_NAME", "localhost");
+        env.put("SERVER_PORT", String.valueOf(port));
+        env.put("SERVER_ADDR", "127.0.0.1");
+        env.put("PATH_TRANSLATED", script.getAbsolutePath());
+        env.put("HTTPS", "off");
+        for (Map.Entry<String, String> header : headers.entrySet()) {
+            String key = header.getKey().toUpperCase(Locale.US).replace('-', '_');
+            if (key.equals("CONTENT_TYPE") || key.equals("CONTENT_LENGTH")) {
+                continue;
+            }
+            env.put("HTTP_" + key, header.getValue());
+        }
         if (phpIni != null) {
             env.put("PHPRC", phpIni.getAbsolutePath());
         }
@@ -253,6 +270,9 @@ public final class LocalServer {
                 }
                 stdin.flush();
                 stdin.close();
+            } else {
+                // php-cgi blocks until stdin is closed, even for GET requests.
+                proc.getOutputStream().close();
             }
             byte[] raw = readAll(proc.getInputStream());
             String err = new String(readAll(proc.getErrorStream()), StandardCharsets.UTF_8).trim();
@@ -261,8 +281,13 @@ public final class LocalServer {
             }
             int split = indexOfHeaderEnd(raw);
             if (split < 0) {
+                String output = new String(raw, StandardCharsets.UTF_8);
                 respond(out, 500, "text/plain; charset=utf-8",
-                        ("php-cgi produced no headers\n" + new String(raw, StandardCharsets.UTF_8))
+                        ("php-cgi produced no headers\n\n"
+                                + "script: " + script.getAbsolutePath() + "\n"
+                                + "exit: " + safeExit(proc) + "\n"
+                                + "stdout:\n" + (output.isEmpty() ? "(empty)" : output) + "\n\n"
+                                + "stderr:\n" + (err.isEmpty() ? "(empty)" : err))
                                 .getBytes(StandardCharsets.UTF_8));
                 return;
             }
@@ -337,6 +362,23 @@ public final class LocalServer {
             }
             bout.flush();
             byte[] response = readAll(backend.getInputStream());
+            if (response.length == 0) {
+                logger.log("[server] " + project.type + " returned nothing for " + target
+                        + " (port " + project.port + ")");
+                respond(out, 502, "text/plain; charset=utf-8",
+                        ("The " + project.type + " app closed the connection without answering.\n\n"
+                                + "requested: " + target + "\n"
+                                + "backend: 127.0.0.1:" + project.port + "\n"
+                                + "entry file: " + project.entryFile + "\n\n"
+                                + "Check the server log for the " + project.type + " output.")
+                                .getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            int firstLineEnd = indexOfCrLf(response);
+            logger.log("[server] " + method + " " + target + " -> "
+                    + (firstLineEnd > 0
+                    ? new String(response, 0, firstLineEnd, StandardCharsets.ISO_8859_1)
+                    : response.length + " bytes"));
             out.write(response);
             out.flush();
         } catch (IOException e) {
@@ -481,6 +523,15 @@ public final class LocalServer {
         }
     }
 
+    private static int indexOfCrLf(byte[] data) {
+        for (int i = 0; i + 1 < data.length; i++) {
+            if (data[i] == '\r' && data[i + 1] == '\n') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     private static int indexOfHeaderEnd(byte[] data) {
         for (int i = 0; i + 3 < data.length; i++) {
             if (data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n') {
@@ -515,6 +566,14 @@ public final class LocalServer {
         out.write(head.getBytes(StandardCharsets.ISO_8859_1));
         out.write(body);
         out.flush();
+    }
+
+    private static int safeExit(Process proc) {
+        try {
+            return proc.exitValue();
+        } catch (IllegalThreadStateException e) {
+            return -1;
+        }
     }
 
     private static String reason(int status) {

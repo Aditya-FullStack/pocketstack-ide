@@ -8,7 +8,22 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.16 — current
+## 2026.12.17 — current
+
+**Fixes**
+
+- **Auto-stop on exit**: closing a project's file browser now stops its server and the foreground
+  service, so opening a second project can never inherit the first one's document root (that was
+  the "404 for the HTML project after opening PHP" overlap).
+- **PHP**: `php-cgi` is started with `-q -d cgi.force_redirect=0 -d cgi.fix_pathinfo=1
+  -d doc_root=…`, stdin is always closed (it blocks on GET otherwise), and the CGI environment now
+  carries `REQUEST_URI`, `SERVER_NAME/PORT/ADDR`, `PATH_TRANSLATED` and every `HTTP_*` header.
+  When it still fails, the page shows the script path, exit code, stdout and stderr.
+- **Node/Python**: an empty reply from the backend is no longer a blank page — it becomes a 502
+  page naming the requested path, the backend port, the entry file, and pointing at the server log.
+  Every proxied request is logged with the backend's status line.
+
+## 2026.12.16
 
 **Server**
 

@@ -636,6 +636,16 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     }
 
     @Override
+    protected void onDestroy() {
+        // Leaving the project stops its server, so the next project never inherits it.
+        if (isFinishing()) {
+            RuntimeManager.get(this).stop();
+            RuntimeService.stop(this);
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onBackPressed() {
         if (currentDir != null && !currentDir.equals(project.dir)) {
             currentDir = currentDir.getParentFile();
