@@ -40,12 +40,46 @@ public final class ProjectStore {
         return root;
     }
 
+    /** Projects live in PocketStack/projects; cache and config sit next to it. */
     public static File projectsRoot(Context ctx) {
-        File root = Storage.ensureRoot(ctx);
+        File root = new File(Storage.ensureRoot(ctx), "projects");
         if (!root.exists() && !root.mkdirs()) {
             Log.w(TAG, "Could not create projects root: " + root);
         }
+        migrateOldLayout(ctx, Storage.ensureRoot(ctx), root);
         return root;
+    }
+
+    /** One-time move of project folders that used to sit directly in PocketStack/. */
+    private static void migrateOldLayout(Context ctx, File storageRoot, File projectsRoot) {
+        if (ctx.getSharedPreferences("layout", Context.MODE_PRIVATE)
+                .getBoolean("projects_moved", false)) {
+            return;
+        }
+        File[] children = storageRoot.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (!child.isDirectory() || child.equals(projectsRoot)) {
+                    continue;
+                }
+                String name = child.getName().toLowerCase(java.util.Locale.US);
+                if (RESERVED.contains(name) || name.startsWith(".")) {
+                    continue;
+                }
+                if (!new File(child, CONFIG).isFile()) {
+                    continue;
+                }
+                File target = new File(projectsRoot, child.getName());
+                if (target.exists()) {
+                    continue;
+                }
+                if (!child.renameTo(target)) {
+                    Log.w(TAG, "Could not move project " + child + " to " + target);
+                }
+            }
+        }
+        ctx.getSharedPreferences("layout", Context.MODE_PRIVATE).edit()
+                .putBoolean("projects_moved", true).apply();
     }
 
     /** True when another project already uses this display name (case-insensitive). */
@@ -71,7 +105,7 @@ public final class ProjectStore {
 
     /** Folders under PocketStack/ that belong to the app, not to the user. */
     private static final java.util.Set<String> RESERVED =
-            new java.util.HashSet<>(Arrays.asList("cache", "config", "php", "trash"));
+            new java.util.HashSet<>(Arrays.asList("cache", "config", "php", "trash", "projects"));
 
     public static List<Project> list(Context ctx) {
         List<Project> out = new ArrayList<>();
