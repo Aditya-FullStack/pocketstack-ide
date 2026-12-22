@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_desktop"
+        android:checkable="true"
+        android:title="Desktop mode"
+        app:showAsAction="never" />
+    <item android:id="@+id/action_reload" android:title="Reload" app:showAsAction="never" />
+    <item android:id="@+id/action_eruda" android:title="Eruda console" app:showAsAction="never" />
+    <item android:id="@+id/action_console" android:title="Server log" app:showAsAction="never" />
+    <item android:id="@+id/action_stop" android:title="Stop server" app:showAsAction="never" />
+</menu>

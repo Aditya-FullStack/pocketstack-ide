@@ -8,7 +8,23 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.14 — current
+## 2026.12.15 — current
+
+**Preview screen**
+
+- Clean blue toolbar with a three-dot menu: **Desktop mode** (checkbox, off by default), Reload,
+  Eruda console, Server log, Stop server. Mobile viewport is the default.
+- The old row of text buttons is gone.
+
+**Server**
+
+- `/` and any folder now resolve `index.html`, then `index.htm`, then `index.php`, and fall back to
+  a directory listing instead of a bare 404.
+- A 404 now explains itself: the path asked for, the resolved file, `exists`, `readable`, and the
+  files actually in the project root.
+- Every request is logged as `[server] GET /index.html -> index.html`.
+
+## 2026.12.14
 
 **Apache replaced by a Java web server**
 

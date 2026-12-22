@@ -1,69 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <LinearLayout
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="4dp">
-
-        <TextView
-            android:id="@+id/url_label"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingHorizontal="8dp"
-            android:text="0.0.0.0:8080"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btn_reload"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:text="@string/reload"
-            android:textColor="@color/symbol_text"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btn_eruda"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:text="Eruda"
-            android:textColor="@color/symbol_text"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btn_console"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:text="@string/console"
-            android:textColor="@color/symbol_text"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btn_stop"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:text="@string/stop_server"
-            android:textColor="#FF7B72"
-            android:textSize="12sp" />
-    </LinearLayout>
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/accent"
+        app:navigationIcon="@drawable/ic_close"
+        app:navigationIconTint="#FFFFFF"
+        app:title="Preview"
+        app:titleTextColor="#FFFFFF" />
 
     <FrameLayout
         android:layout_width="match_parent"

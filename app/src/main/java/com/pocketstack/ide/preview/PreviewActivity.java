@@ -21,7 +21,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.view.Menu;
+import android.view.MenuItem;
+
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 
 import java.io.File;
 
@@ -36,6 +40,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     private ScrollView consoleScroll;
     private View consolePanel;
     private Project project;
+    private boolean desktopMode;
 
     public static Intent intent(android.content.Context ctx, File projectDir, boolean openConsole) {
         return new Intent(ctx, PreviewActivity.class)
@@ -55,6 +60,13 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             return;
         }
         project = ProjectStore.load(new File(dir));
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(false);
+        }
+        toolbar.setNavigationOnClickListener(v -> finish());
 
         webView = findViewById(R.id.webview);
         console = findViewById(R.id.console);
@@ -82,28 +94,6 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         RuntimeManager.get(this).addSink(this);
         console.setText(RuntimeManager.get(this).snapshot());
 
-        android.widget.TextView urlLabel = findViewById(R.id.url_label);
-        if (urlLabel != null) {
-            urlLabel.setText("0.0.0.0:" + Settings.apachePort(this));
-        }
-
-        findViewById(R.id.btn_eruda).setOnClickListener(v -> {
-            String url = webView.getUrl();
-            if (url == null || !url.startsWith("http")) {
-                append("eruda needs a loaded page - press RELOAD first");
-                return;
-            }
-            ErudaInjector.toggle(this, webView);
-            append("eruda console " + (ErudaInjector.isInjected() ? "on" : "off"));
-        });
-
-        findViewById(R.id.btn_reload).setOnClickListener(v -> reload());
-        findViewById(R.id.btn_stop).setOnClickListener(v -> {
-            RuntimeManager.get(this).stop();
-            RuntimeService.stop(this);
-            append("server stopped");
-        });
-        findViewById(R.id.btn_console).setOnClickListener(v -> toggleConsole());
         findViewById(R.id.btn_clear).setOnClickListener(v -> {
             RuntimeManager.get(this).clearLog();
             console.setText("");
@@ -165,6 +155,71 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             loadPreview();
         } else {
             webView.reload();
+        }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.preview_menu, menu);
+        MenuItem desktop = menu.findItem(R.id.action_desktop);
+        if (desktop != null) {
+            desktop.setChecked(desktopMode);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_desktop) {
+            desktopMode = !desktopMode;
+            item.setChecked(desktopMode);
+            applyViewport();
+            webView.reload();
+            Toast.makeText(this, desktopMode ? "Desktop mode" : "Mobile mode", Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        if (id == R.id.action_reload) {
+            reload();
+            return true;
+        }
+        if (id == R.id.action_eruda) {
+            String url = webView.getUrl();
+            if (url == null || !url.startsWith("http")) {
+                append("eruda needs a loaded page - reload first");
+            } else {
+                ErudaInjector.toggle(this, webView);
+            }
+            return true;
+        }
+        if (id == R.id.action_console) {
+            toggleConsole();
+            return true;
+        }
+        if (id == R.id.action_stop) {
+            RuntimeManager.get(this).stop();
+            RuntimeService.stop(this);
+            append("server stopped");
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    /** Mobile is the default; desktop mode widens the viewport and sends a desktop user agent. */
+    private void applyViewport() {
+        WebSettings settings = webView.getSettings();
+        if (desktopMode) {
+            settings.setUseWideViewPort(false);
+            settings.setLoadWithOverviewMode(false);
+            settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                    + "(KHTML, like Gecko) Chrome/124.0 Safari/537.36");
+            settings.setSupportZoom(true);
+            settings.setBuiltInZoomControls(true);
+            settings.setDisplayZoomControls(false);
+        } else {
+            settings.setUseWideViewPort(true);
+            settings.setLoadWithOverviewMode(true);
+            settings.setUserAgentString(null);
         }
     }
 

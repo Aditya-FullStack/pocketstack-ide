@@ -159,20 +159,33 @@ public final class LocalServer {
         } catch (Exception ignored) {
             // Keep the raw path.
         }
-        if (path.endsWith("/")) {
-            path = path + "index.html";
-        }
         File file = resolve(path);
-        if (file == null || !file.exists() || file.isDirectory()) {
-            File indexPhp = resolve(path.endsWith("/") ? path + "index.php" : path + "/index.php");
-            if (indexPhp != null && indexPhp.isFile() && Project.TYPE_PHP.equals(project.type)) {
-                file = indexPhp;
+        if (file == null) {
+            respond(out, 403, "text/plain; charset=utf-8",
+                    ("403 - " + path + " is outside the project").getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if (file.isDirectory()) {
+            File index = firstIndexIn(file);
+            if (index != null) {
+                file = index;
             } else {
-                respond(out, 404, "text/plain; charset=utf-8",
-                        ("404 - " + path + " not found").getBytes(StandardCharsets.UTF_8));
+                respond(out, 200, "text/html; charset=utf-8",
+                        listing(file, path).getBytes(StandardCharsets.UTF_8));
                 return;
             }
         }
+        if (!file.isFile()) {
+            File index = firstIndexIn(project.dir);
+            if (index != null && "/".equals(path)) {
+                file = index;
+            } else {
+                respond(out, 404, "text/plain; charset=utf-8",
+                        notFoundBody(path, file).getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+        }
+        logger.log("[server] " + method + " " + path + " -> " + file.getName());
         if (Project.TYPE_PHP.equals(project.type) && file.getName().endsWith(".php")) {
             runPhpCgi(method, file, path, queryString, headers, in, out);
             return;
@@ -334,6 +347,56 @@ public final class LocalServer {
     }
 
     // ---- helpers ----------------------------------------------------------
+
+    private static File firstIndexIn(File dir) {
+        for (String name : new String[]{"index.html", "index.htm", "index.php"}) {
+            File candidate = new File(dir, name);
+            if (candidate.isFile()) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /** Explains a 404 instead of leaving a blank page: what was asked, and what exists. */
+    private String notFoundBody(String path, File resolved) {
+        StringBuilder body = new StringBuilder();
+        body.append("404 - ").append(path).append(" not found\n\n");
+        body.append("project: ").append(project.dir.getAbsolutePath()).append('\n');
+        body.append("looked at: ").append(resolved == null ? "-" : resolved.getAbsolutePath()).append('\n');
+        body.append("exists: ").append(resolved != null && resolved.exists()).append('\n');
+        body.append("readable: ").append(resolved != null && resolved.canRead()).append("\n\n");
+        body.append("files in project root:\n");
+        File[] children = project.dir.listFiles();
+        if (children == null) {
+            body.append("  (cannot list the folder)\n");
+        } else {
+            for (File child : children) {
+                body.append("  ").append(child.getName()).append(child.isDirectory() ? "/" : "").append('\n');
+            }
+        }
+        return body.toString();
+    }
+
+    private String listing(File dir, String path) {
+        StringBuilder body = new StringBuilder();
+        body.append("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>");
+        body.append("<h3>Index of ").append(path).append("</h3><ul>");
+        File[] children = dir.listFiles();
+        if (children != null) {
+            java.util.Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+            for (File child : children) {
+                String name = child.getName();
+                if (name.startsWith(".")) {
+                    continue;
+                }
+                body.append("<li><a href=\"").append(name).append(child.isDirectory() ? "/" : "")
+                        .append("\">").append(name).append("</a></li>");
+            }
+        }
+        body.append("</ul>");
+        return body.toString();
+    }
 
     private File resolve(String path) {
         String cleaned = path.replace('\\', '/');
