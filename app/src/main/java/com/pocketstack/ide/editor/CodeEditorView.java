@@ -1,4 +1,4 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.editor;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -15,7 +15,10 @@ import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.util.AttributeSet;
 import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -68,6 +71,14 @@ public class CodeEditorView extends AppCompatEditText {
     private float textSizeSp = 13f;
     private boolean wrap = true;
     private String language = "html";
+    private ScaleGestureDetector scaleDetector;
+    private GestureDetector tapDetector;
+    private float zoomStartSize = 13f;
+    private OnZoomListener zoomListener;
+
+    public interface OnZoomListener {
+        void onZoom(float textSizeSp);
+    }
 
     public CodeEditorView(@NonNull Context context) {
         this(context, null);
@@ -98,6 +109,38 @@ public class CodeEditorView extends AppCompatEditText {
         gutterText.setTextAlign(Paint.Align.RIGHT);
         applyGutterTextSize();
 
+        scaleDetector = new ScaleGestureDetector(getContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScaleBegin(ScaleGestureDetector detector) {
+                zoomStartSize = textSizeSp;
+                return true;
+            }
+
+            @Override
+            public boolean onScale(ScaleGestureDetector detector) {
+                setTextSizeSp(zoomStartSize * detector.getScaleFactor());
+                return true;
+            }
+
+            @Override
+            public void onScaleEnd(ScaleGestureDetector detector) {
+                if (zoomListener != null) {
+                    zoomListener.onZoom(textSizeSp);
+                }
+                return;
+            }
+        });
+        tapDetector = new GestureDetector(getContext(), new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDoubleTap(MotionEvent e) {
+                setTextSizeSp(textSizeSp > 15f ? 13f : 19f);
+                if (zoomListener != null) {
+                    zoomListener.onZoom(textSizeSp);
+                }
+                return true;
+            }
+        });
+
         addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -118,6 +161,20 @@ public class CodeEditorView extends AppCompatEditText {
                 handler.postDelayed(historyTask, 500);
             }
         });
+    }
+
+    public void setOnZoomListener(OnZoomListener listener) {
+        this.zoomListener = listener;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        scaleDetector.onTouchEvent(event);
+        tapDetector.onTouchEvent(event);
+        if (scaleDetector.isInProgress()) {
+            return true;
+        }
+        return super.onTouchEvent(event);
     }
 
     private int dp(int v) {

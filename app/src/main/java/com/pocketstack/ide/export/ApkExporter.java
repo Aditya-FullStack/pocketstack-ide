@@ -1,4 +1,7 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.export;
+
+import com.pocketstack.ide.project.Project;
+import com.pocketstack.ide.project.ProjectStore;
 
 import android.content.ContentValues;
 import android.content.Context;

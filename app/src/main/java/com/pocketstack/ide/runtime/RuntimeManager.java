@@ -1,4 +1,8 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.runtime;
+
+import com.pocketstack.ide.project.Project;
+import com.pocketstack.ide.project.ProjectStore;
+import com.pocketstack.ide.settings.Settings;
 
 import android.content.Context;
 import android.util.Log;

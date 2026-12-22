@@ -1,5 +1,8 @@
 package com.pocketstack.ide;
 
+import com.pocketstack.ide.R;
+import com.pocketstack.ide.project.Project;
+
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;

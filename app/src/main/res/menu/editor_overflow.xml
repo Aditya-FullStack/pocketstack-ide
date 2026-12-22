@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/action_format" android:title="Format" />
+    <item android:id="@+id/action_jump" android:title="Jump To Line" />
+    <item android:id="@+id/action_find" android:title="Find &amp; Replace" />
+    <item android:id="@+id/action_document" android:title="Document" />
+    <item android:id="@+id/action_close" android:title="Close" />
+    <item android:id="@+id/action_close_others" android:title="Close Others" />
+    <item android:id="@+id/action_close_all" android:title="Close All" />
+</menu>

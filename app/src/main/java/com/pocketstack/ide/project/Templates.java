@@ -1,7 +1,13 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.project;
+
+import android.content.Context;
+
+import com.pocketstack.ide.project.Project;
+import com.pocketstack.ide.project.ProjectStore;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 
 /** Starter content written when a project is created. */
 final class Templates {
@@ -9,7 +15,7 @@ final class Templates {
     private Templates() {
     }
 
-    static void scaffold(Project p) throws IOException {
+    static void scaffold(Context ctx, Project p) throws IOException {
         switch (p.type) {
             case Project.TYPE_PHP:
                 write(p, "index.php", PHP_INDEX);
@@ -25,10 +31,24 @@ final class Templates {
                 write(p, "requirements.txt", "# Pure-python packages can be vendored into this folder.\n");
                 break;
             default:
+                copyFavicon(ctx, p);
                 write(p, "index.html", HTML_INDEX);
                 write(p, "styles.css", CSS);
                 write(p, "app.js", JS);
                 break;
+        }
+    }
+
+    /** Every project gets a real 16x16 favicon.ico so browsers stop 404-ing on it. */
+    private static void copyFavicon(Context ctx, Project p) {
+        File target = new File(p.dir, "favicon.ico");
+        if (target.exists()) {
+            return;
+        }
+        try (InputStream in = ctx.getAssets().open("favicon.ico")) {
+            ProjectStore.copyStream(in, target);
+        } catch (IOException ignored) {
+            // A missing favicon must never block project creation.
         }
     }
 
@@ -41,6 +61,7 @@ final class Templates {
                     + "  <meta charset=\"utf-8\">\n"
                     + "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
                     + "  <title>PocketStack</title>\n"
+                    + "  <link rel=\"icon\" href=\"favicon.ico\">\n"
                     + "  <link rel=\"stylesheet\" href=\"styles.css\">\n"
                     + "</head>\n<body>\n  <h1>It runs on the phone.</h1>\n"
                     + "  <p>Edit me, hit Run, then Export APK.</p>\n"

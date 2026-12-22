@@ -14,4 +14,6 @@
     <color name="badge_bg">#E4EBF7</color>
     <color name="beta_bg">#FFB020</color>
     <color name="danger">#D33A2C</color>
+    <color name="success">#1DA34A</color>
+    <color name="warn">#E08A00</color>
 </resources>

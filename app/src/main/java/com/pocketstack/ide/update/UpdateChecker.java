@@ -1,4 +1,6 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.update;
+
+import com.pocketstack.ide.BuildConfig;
 
 import android.content.Context;
 import android.os.Handler;

@@ -1,5 +1,16 @@
 package com.pocketstack.ide;
 
+import com.pocketstack.ide.R;
+import com.pocketstack.ide.editor.EditorActivity;
+import com.pocketstack.ide.files.FileBrowserActivity;
+import com.pocketstack.ide.preview.PreviewActivity;
+import com.pocketstack.ide.project.Project;
+import com.pocketstack.ide.project.ProjectStore;
+import com.pocketstack.ide.settings.Settings;
+import com.pocketstack.ide.settings.SettingsActivity;
+import com.pocketstack.ide.storage.Storage;
+import com.pocketstack.ide.update.UpdateChecker;
+
 import android.Manifest;
 import android.content.Intent;
 import android.net.Uri;
@@ -290,7 +301,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                         Project p = ProjectStore.create(this, projectName, projectType);
                         dialog.dismiss();
                         refresh();
-                        startActivity(EditorActivity.intent(this, p.dir));
+                        startActivity(FileBrowserActivity.intent(this, p.dir));
                     } catch (IOException e) {
                         name.setError(e.getMessage());
                     }
@@ -300,12 +311,12 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
     @Override
     public void onOpen(Project p) {
-        startActivity(EditorActivity.intent(this, p.dir));
+        startActivity(FileBrowserActivity.intent(this, p.dir));
     }
 
     @Override
     public void onLongPress(Project p) {
-        String[] actions = {"Open editor", "Run and preview", "Rename", "Delete"};
+        String[] actions = {"Open project", "Run and preview", "Rename", "Delete"};
         new AlertDialog.Builder(this)
                 .setTitle(p.name)
                 .setItems(actions, (d, which) -> {

@@ -1,4 +1,4 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.project;
 
 import org.json.JSONException;
 import org.json.JSONObject;

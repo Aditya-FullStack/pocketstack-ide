@@ -1,4 +1,10 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.preview;
+
+import com.pocketstack.ide.R;
+import com.pocketstack.ide.project.Project;
+import com.pocketstack.ide.project.ProjectStore;
+import com.pocketstack.ide.runtime.RuntimeManager;
+import com.pocketstack.ide.settings.Settings;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
@@ -79,6 +85,11 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         if (urlLabel != null) {
             urlLabel.setText("0.0.0.0:" + Settings.apachePort(this));
         }
+
+        findViewById(R.id.btn_eruda).setOnClickListener(v -> {
+            ErudaInjector.toggle(this, webView);
+            append("eruda console " + (ErudaInjector.isInjected() ? "on" : "off"));
+        });
 
         findViewById(R.id.btn_reload).setOnClickListener(v -> reload());
         findViewById(R.id.btn_stop).setOnClickListener(v -> {

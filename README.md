@@ -15,6 +15,17 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 
 ## Features
 
+**Structure**
+- Nine packages (`.project`, `.files`, `.editor`, `.runtime`, `.preview`, `.export`, `.settings`,
+  `.update`, `.storage`) — see [docs/MODULES.md](docs/MODULES.md)
+
+**File browser (the screen you land on)**
+- Server status card (tap to start/stop Apache, shows `0.0.0.0:<port>`) and a Publish card
+- File list with folder/file icons, timestamps and sizes, tap to open, long-press to rename,
+  delete or copy the path
+- Search across the project, new file/folder, import from the device, share the project path
+- Real 16×16 `favicon.ico` written into every new project
+
 **Projects**
 - One folder per project in **`/sdcard/PocketStack`** — visible in any file manager, USB, or `adb pull`
 - Storage access is requested on first launch (`MANAGE_EXTERNAL_STORAGE` on Android 11+); if you decline,
@@ -23,6 +34,11 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - Templates for HTML/CSS/JS, PHP, Node.js and Python; rename and delete from a long-press menu
 
 **Editor**
+- Top bar: undo, redo, save, ⋮ menu (Format, Jump To Line, Find & Replace, Document, Close,
+  Close Others, Close All), caret position `line:col`
+- Multiple open files as tabs with per-tab close
+- **Pinch to zoom** the code (double-tap toggles 13sp/19sp), remembered between sessions
+- Bottom function bar: `Func` (more symbols), ↵, `<` `>` `{` `}` `[` `]` `(` `)` and ▶ run
 - Line-number gutter, syntax highlighting for HTML/CSS/JS/PHP/Python/JSON, `.htaccess`
 - **Find and replace**: match count, previous/next with wrap-around, replace one, replace all, all matches highlighted
 - Undo / redo, word wrap toggle, font size +/-, both remembered between sessions
@@ -46,6 +62,8 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 **Run and export**
 - Apache on `127.0.0.1:8080`, reverse-proxying PHP (9000), Node (3000) and Python (5000)
 - WebView preview with a live console drawer (Apache, runtimes, JS console)
+- **Bundled eruda devtools**: the "Eruda" button in the preview injects a full in-page console
+  (Elements, Network, Sources) from `assets/eruda.min.js` — works offline
 - On-device APK export with `apksig` v1+v2 signing and installer hand-off
 
 ## What is in the box
@@ -103,6 +121,7 @@ Every binary is shipped as a `lib*.so` inside `jniLibs/arm64-v8a` so Android ext
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — component-by-component walkthrough
 - [docs/SETUP_BINARIES.md](docs/SETUP_BINARIES.md) — building and placing the `.so` binaries, modules, `template.apk`
+- [docs/MODULES.md](docs/MODULES.md) — package map and how to split into Gradle modules
 - [docs/BUILD_AND_APKTOOL.md](docs/BUILD_AND_APKTOOL.md) — compiling with Gradle, signing, and what apktool can/cannot do
 - [docs/FEASIBILITY.md](docs/FEASIBILITY.md) — analysis: what in the original brief works, what had to change, and why
 

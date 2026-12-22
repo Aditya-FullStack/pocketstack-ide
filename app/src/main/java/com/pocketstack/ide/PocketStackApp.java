@@ -1,5 +1,7 @@
 package com.pocketstack.ide;
 
+import com.pocketstack.ide.settings.Settings;
+
 import android.app.Application;
 
 /** Applies the saved theme before any activity inflates. */

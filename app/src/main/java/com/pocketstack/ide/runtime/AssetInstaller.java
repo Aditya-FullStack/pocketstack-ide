@@ -1,4 +1,6 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.runtime;
+
+import com.pocketstack.ide.project.ProjectStore;
 
 import android.content.Context;
 import android.content.res.AssetManager;

@@ -1,4 +1,6 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.project;
+
+import com.pocketstack.ide.storage.Storage;
 
 import android.content.Context;
 import android.util.Log;
@@ -121,7 +123,7 @@ public final class ProjectStore {
         }
         Project p = new Project(dir, display, type,
                 Project.defaultEntryFor(type), Project.defaultPortFor(type));
-        Templates.scaffold(p);
+        Templates.scaffold(ctx, p);
         save(p);
         return p;
     }
@@ -219,7 +221,7 @@ public final class ProjectStore {
         }
     }
 
-    static String sanitize(String name) {
+    public static String sanitize(String name) {
         String s = name == null ? "" : name.trim().replaceAll("[^A-Za-z0-9._-]", "-");
         s = s.replaceAll("-{2,}", "-");
         if (s.isEmpty()) {

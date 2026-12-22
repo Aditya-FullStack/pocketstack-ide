@@ -1,4 +1,8 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.settings;
+
+import com.pocketstack.ide.R;
+import com.pocketstack.ide.storage.Storage;
+import com.pocketstack.ide.update.UpdateChecker;
 
 import android.content.Intent;
 import android.net.Uri;

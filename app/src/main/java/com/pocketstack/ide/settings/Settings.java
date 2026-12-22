@@ -1,4 +1,4 @@
-package com.pocketstack.ide;
+package com.pocketstack.ide.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;

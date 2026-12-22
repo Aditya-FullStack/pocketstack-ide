@@ -1,0 +1,470 @@
+package com.pocketstack.ide.files;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.pocketstack.ide.R;
+import com.pocketstack.ide.editor.EditorActivity;
+import com.pocketstack.ide.export.ApkExporter;
+import com.pocketstack.ide.preview.PreviewActivity;
+import com.pocketstack.ide.project.Project;
+import com.pocketstack.ide.project.ProjectStore;
+import com.pocketstack.ide.runtime.RuntimeManager;
+import com.pocketstack.ide.settings.Settings;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * File browser for one project: server status, publish, and the folder listing.
+ * This is the screen you land on after tapping a project; the editor opens from a file.
+ */
+public class FileBrowserActivity extends AppCompatActivity implements FileAdapter.Listener {
+
+    public static final String EXTRA_PROJECT = "project_dir";
+
+    private Project project;
+    private File currentDir;
+    private FileAdapter adapter;
+    private RecyclerView list;
+    private TextView title;
+    private TextView pathLabel;
+    private TextView serverText;
+    private View serverCard;
+    private ImageView serverIcon;
+    private EditText searchInput;
+    private ActivityResultLauncher<String[]> importLauncher;
+
+    public static Intent intent(android.content.Context ctx, File projectDir) {
+        return new Intent(ctx, FileBrowserActivity.class)
+                .putExtra(EXTRA_PROJECT, projectDir.getAbsolutePath());
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_files);
+
+        String dir = getIntent().getStringExtra(EXTRA_PROJECT);
+        if (dir == null) {
+            finish();
+            return;
+        }
+        project = ProjectStore.load(new File(dir));
+        currentDir = project.dir;
+
+        title = findViewById(R.id.project_title);
+        pathLabel = findViewById(R.id.path_label);
+        serverText = findViewById(R.id.server_text);
+        serverCard = findViewById(R.id.card_server);
+        serverIcon = findViewById(R.id.server_icon);
+        searchInput = findViewById(R.id.search_input);
+
+        title.setText(project.name);
+        findViewById(R.id.btn_close).setOnClickListener(v -> finish());
+
+        list = findViewById(R.id.file_list);
+        list.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new FileAdapter(this);
+        list.setAdapter(adapter);
+
+        serverCard.setOnClickListener(v -> toggleServer());
+        findViewById(R.id.card_publish).setOnClickListener(v -> publish());
+
+        findViewById(R.id.btn_search).setOnClickListener(v -> toggleSearch());
+        findViewById(R.id.btn_share).setOnClickListener(v -> sharePath());
+        findViewById(R.id.btn_add).setOnClickListener(v -> newEntryDialog());
+        findViewById(R.id.btn_import).setOnClickListener(v -> pickImport());
+
+        importLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(), this::importFrom);
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                loadListing();
+            }
+        });
+
+        loadListing();
+        updateServerCard();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadListing();
+        updateServerCard();
+    }
+
+    // ---- listing ----------------------------------------------------------
+
+    private void loadListing() {
+        String query = searchInput.getVisibility() == View.VISIBLE
+                ? searchInput.getText().toString().trim() : "";
+        List<FileEntry> entries = new ArrayList<>();
+        if (query.isEmpty()) {
+            File[] children = currentDir.listFiles();
+            if (children != null) {
+                Arrays.sort(children, (a, b) -> {
+                    if (a.isDirectory() != b.isDirectory()) {
+                        return a.isDirectory() ? -1 : 1;
+                    }
+                    return a.getName().compareToIgnoreCase(b.getName());
+                });
+                for (File child : children) {
+                    if (!ProjectStore.CONFIG.equals(child.getName())) {
+                        entries.add(new FileEntry(child));
+                    }
+                }
+            }
+            pathLabel.setText(relativePath(currentDir));
+        } else {
+            collectMatches(project.dir, query.toLowerCase(), entries, 0);
+            pathLabel.setText("Search: " + query);
+        }
+        adapter.submit(entries);
+        ((TextView) findViewById(R.id.section_title))
+                .setText(query.isEmpty() ? "Website" : entries.size() + " result"
+                        + (entries.size() == 1 ? "" : "s"));
+    }
+
+    private void collectMatches(File dir, String query, List<FileEntry> out, int depth) {
+        if (depth > 8 || out.size() > 300) {
+            return;
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (File child : children) {
+            if (child.isDirectory()) {
+                collectMatches(child, query, out, depth + 1);
+            } else if (child.getName().toLowerCase().contains(query)
+                    && !ProjectStore.CONFIG.equals(child.getName())) {
+                out.add(new FileEntry(child));
+            }
+        }
+    }
+
+    private String relativePath(File dir) {
+        String rel = project.dir.toURI().relativize(dir.toURI()).getPath();
+        return rel.isEmpty() ? "/" : "/" + rel.replaceAll("/$", "");
+    }
+
+    @Override
+    public void onOpen(FileEntry entry) {
+        if (entry.directory) {
+            currentDir = entry.file;
+            loadListing();
+            list.scheduleLayoutAnimation();
+        } else {
+            startActivity(EditorActivity.intent(this, project.dir, entry.file));
+        }
+    }
+
+    @Override
+    public void onLongPress(FileEntry entry) {
+        String[] actions = entry.directory
+                ? new String[]{"Open", "Rename", "Delete"}
+                : new String[]{"Edit", "Rename", "Delete", "Copy path"};
+        new AlertDialog.Builder(this)
+                .setTitle(entry.name)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) {
+                        onOpen(entry);
+                    } else if (which == 1) {
+                        renameEntry(entry);
+                    } else if (which == 2) {
+                        deleteEntry(entry);
+                    } else {
+                        android.content.ClipboardManager clipboard =
+                                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        clipboard.setPrimaryClip(
+                                android.content.ClipData.newPlainText("path", entry.file.getAbsolutePath()));
+                        Toast.makeText(this, "Path copied", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+    }
+
+    // ---- file operations --------------------------------------------------
+
+    private void newEntryDialog() {
+        String[] actions = {"New file", "New folder"};
+        new AlertDialog.Builder(this)
+                .setTitle("Create in " + relativePath(currentDir))
+                .setItems(actions, (d, which) -> {
+                    boolean folder = which == 1;
+                    EditText input = new EditText(this);
+                    input.setHint(folder ? "folder name" : "file name, e.g. about.php");
+                    input.setInputType(InputType.TYPE_CLASS_TEXT);
+                    LinearLayout wrap = new LinearLayout(this);
+                    int pad = (int) (20 * getResources().getDisplayMetrics().density);
+                    wrap.setPadding(pad, pad / 2, pad, 0);
+                    wrap.addView(input, new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    new AlertDialog.Builder(this)
+                            .setTitle(folder ? "New folder" : "New file")
+                            .setView(wrap)
+                            .setPositiveButton("Create", (dd, ww) -> {
+                                String name = input.getText().toString().trim();
+                                if (name.isEmpty()) {
+                                    return;
+                                }
+                                File target = new File(currentDir, name);
+                                try {
+                                    if (folder) {
+                                        if (!target.mkdirs()) {
+                                            throw new IOException("Could not create folder");
+                                        }
+                                    } else {
+                                        if (target.exists()) {
+                                            throw new IOException("Already exists");
+                                        }
+                                        ProjectStore.writeText(target, "");
+                                    }
+                                    loadListing();
+                                    list.scheduleLayoutAnimation();
+                                } catch (IOException e) {
+                                    Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                                }
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                })
+                .show();
+    }
+
+    private void renameEntry(FileEntry entry) {
+        EditText input = new EditText(this);
+        input.setText(entry.name);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout wrap = new LinearLayout(this);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        new AlertDialog.Builder(this)
+                .setTitle("Rename")
+                .setView(wrap)
+                .setPositiveButton("Rename", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty() || name.equals(entry.name)) {
+                        return;
+                    }
+                    File target = new File(entry.file.getParentFile(), name);
+                    if (target.exists()) {
+                        Toast.makeText(this, "Already exists", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (entry.file.renameTo(target)) {
+                        loadListing();
+                    } else {
+                        Toast.makeText(this, "Rename failed", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteEntry(FileEntry entry) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete " + entry.name + "?")
+                .setMessage(entry.directory ? "The folder and everything inside it is removed."
+                        : "This file is removed from the device.")
+                .setPositiveButton("Delete", (d, w) -> {
+                    ProjectStore.deleteRecursive(entry.file);
+                    loadListing();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void pickImport() {
+        importLauncher.launch(new String[]{"*/*"});
+    }
+
+    private void importFrom(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        try {
+            String name = displayName(uri);
+            File target = new File(currentDir, name);
+            int n = 2;
+            while (target.exists()) {
+                int dot = name.lastIndexOf('.');
+                String base = dot < 0 ? name : name.substring(0, dot);
+                String ext = dot < 0 ? "" : name.substring(dot);
+                target = new File(currentDir, base + "-" + n + ext);
+                n++;
+            }
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) {
+                    throw new IOException("Cannot open the selected file");
+                }
+                ProjectStore.copyStream(in, target);
+            }
+            loadListing();
+            Toast.makeText(this, "Imported " + target.getName(), Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String displayName(Uri uri) {
+        try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    String value = cursor.getString(index);
+                    if (value != null && !value.isEmpty()) {
+                        return value;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall through to the path segment.
+        }
+        String path = uri.getLastPathSegment();
+        return path == null ? "imported" : path.replaceAll(".*/", "");
+    }
+
+    // ---- server / publish -------------------------------------------------
+
+    private void toggleServer() {
+        RuntimeManager runtime = RuntimeManager.get(this);
+        if (runtime.isRunning()) {
+            runtime.stop();
+            updateServerCard();
+            Toast.makeText(this, "Server stopped", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        serverText.setText("Starting\n...");
+        new Thread(() -> {
+            String error = null;
+            try {
+                runtime.start(project);
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String err = error;
+            runOnUiThread(() -> {
+                updateServerCard();
+                if (err != null) {
+                    Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "browser-server").start();
+    }
+
+    private void updateServerCard() {
+        boolean running = RuntimeManager.get(this).isRunning();
+        serverCard.setBackgroundResource(running ? R.drawable.bg_status_ok : R.drawable.bg_status_idle);
+        serverIcon.setImageResource(running ? R.drawable.ic_check : R.drawable.ic_play);
+        serverText.setText(running
+                ? "Apache ready\n0.0.0.0:" + Settings.apachePort(this)
+                : "Apache stopped\nTap to start");
+        serverText.setTextColor(running ? 0xFFFFFFFF : getColor(R.color.text_primary));
+        serverIcon.setColorFilter(running ? 0xFFFFFFFF : getColor(R.color.text_secondary));
+    }
+
+    private void publish() {
+        new AlertDialog.Builder(this)
+                .setTitle("Publish")
+                .setItems(new String[]{"Preview in app", "Export signed APK"}, (d, which) -> {
+                    if (which == 0) {
+                        startActivity(PreviewActivity.intent(this, project.dir, false));
+                    } else {
+                        exportApk();
+                    }
+                })
+                .show();
+    }
+
+    private void exportApk() {
+        final AlertDialog progress = new AlertDialog.Builder(this)
+                .setMessage("Building APK on device...")
+                .setCancelable(false)
+                .create();
+        progress.show();
+        new Thread(() -> {
+            try {
+                File apk = ApkExporter.export(this, project);
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    ApkExporter.promptInstall(this, apk);
+                });
+            } catch (Exception e) {
+                final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(this).setTitle("Export failed").setMessage(msg)
+                            .setPositiveButton("OK", null).show();
+                });
+            }
+        }, "browser-export").start();
+    }
+
+    private void sharePath() {
+        Intent share = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, "PocketStack project \"" + project.name + "\"\n"
+                        + project.dir.getAbsolutePath());
+        startActivity(Intent.createChooser(share, "Share project path"));
+    }
+
+    private void toggleSearch() {
+        if (searchInput.getVisibility() == View.VISIBLE) {
+            searchInput.setText("");
+            searchInput.setVisibility(View.GONE);
+            loadListing();
+        } else {
+            searchInput.setVisibility(View.VISIBLE);
+            searchInput.requestFocus();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (currentDir != null && !currentDir.equals(project.dir)) {
+            currentDir = currentDir.getParentFile();
+            loadListing();
+            return;
+        }
+        super.onBackPressed();
+    }
+}
