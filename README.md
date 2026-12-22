@@ -8,7 +8,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 `compileSdk 34`, `minSdk 26`, arm64-v8a + armeabi-v7a).
 
 > **Status.** Verified: `./gradlew assembleDebug` builds `app-debug.apk` on AGP 8.2.2 / Gradle 8.5 / JDK 17.
-> Current release: **v2026.12.04** (versionCode `20261204`). Versioning scheme and history live in
+> Current release: **v2026.12.05** (versionCode `20261205`). Versioning scheme and history live in
 > [CHANGELOG.md](CHANGELOG.md).
 > The native runtime binaries (Apache, php-fpm, Node, Python) and `template.apk` are *not*
 > committed: they are large, architecture-specific artefacts you build once.
@@ -73,7 +73,8 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
   (Elements, Network, Sources) from `assets/eruda.min.js` — works offline
 - On-device APK export with `apksig` v1+v2 signing and installer hand-off
 - Builds are signed with the **NJ** key (`keystore/nj-release.jks`); APKs exported from inside
-  the app use a key you import in Settings → Signing key — no key is bundled in the APK
+  the app use a key you import in Settings → Signing key — nothing is bundled, the public Android
+  debug certificate is refused, and every exported APK is verified before it is offered
 - Release builds run **R8**: shrinking, obfuscation, class repackaging, resource shrinking
 
 ## What is in the box

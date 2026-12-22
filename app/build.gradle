@@ -13,8 +13,8 @@ android {
         // Versioning scheme: versionName = <year>.<month>.<two-digit release number>
         //                    versionCode = <year><month><two-digit release number>
         // Bump the release number every build; never reuse or delete an old release.
-        versionCode 20261204
-        versionName "2026.12.04"
+        versionCode 20261205
+        versionName "2026.12.05"
         ndk {
             // 64-bit is required by Play since 2019; 32-bit is kept for older devices.
             // Binaries go in app/src/main/jniLibs/<abi>/ as lib*.so - see docs/SETUP_BINARIES.md.

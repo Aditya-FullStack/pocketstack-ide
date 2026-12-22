@@ -236,6 +236,12 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
+        // Sign-in is not implemented yet: the account icon stays visible but greyed out.
+        MenuItem account = menu.findItem(R.id.action_account);
+        if (account != null) {
+            account.setEnabled(false);
+            account.getIcon().setAlpha(110);
+        }
         return true;
     }
 

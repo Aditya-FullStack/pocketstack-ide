@@ -72,7 +72,8 @@ Highlighting is span-based, so it never mutates the text and cannot fight the IM
 3. `AxmlStringPatcher` rebuilds the manifest string pool, replacing the placeholder literals
    `POCKETSTACK_PKG`, `POCKETSTACK_APP_NAME`, `POCKETSTACK_VERSION`.
 4. Add `assets/www/<relative path>` for every project file.
-5. Sign with `com.android.apksig` (v1 + v2) using `assets/debug.keystore`.
+5. Sign with `com.android.apksig` (v1 + v2) using the key the user imported in Settings, then
+   verify the result with `ApkVerifier` before handing the file back.
 6. Write to `getExternalFilesDir/Exports/<name>.apk`, best-effort copy into `Download/`, then
    launch the installer through a `FileProvider` URI.
 

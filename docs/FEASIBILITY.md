@@ -70,9 +70,9 @@ toolchain, 3-5 days for the app shell (this repo).
 - **Licences.** Apache 2.0, PHP Licence, Node (MIT + OpenSSL exception) and PSF all allow
   redistribution, but you must ship the licence texts and, for Apache/PHP, the notices.
   Keep a `NOTICE` file in the exported APK.
-- **Signing key.** Exported APKs are signed with the bundled debug key. That is fine for
-  side-loading and wrong for anything a user would publish; document it in the UI or let the
-  user import their own keystore.
+- **Signing key.** Exported APKs are signed with a key the user imports (Settings → Signing key).
+  Nothing is bundled, the public Android debug certificate is rejected, and every signed APK is
+  verified with `ApkVerifier` before it is offered for install.
 
 ## 5. Suggested next steps, in order
 

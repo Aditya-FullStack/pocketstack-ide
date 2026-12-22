@@ -8,7 +8,17 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.04 — current
+## 2026.12.05 — current
+
+**Export signing, no fallback at all**
+
+- The public Android debug certificate is now rejected outright: importing it fails with a
+  message telling the user to use their own key.
+- Every signed APK is verified with `com.android.apksig.ApkVerifier` before it is handed back;
+  a failed verification deletes the file and reports the errors.
+- Stale references to a bundled `debug.keystore` removed from code and docs.
+
+## 2026.12.04
 
 **Hardening**
 
