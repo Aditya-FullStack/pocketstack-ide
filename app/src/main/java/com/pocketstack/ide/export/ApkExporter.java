@@ -88,7 +88,8 @@ public final class ApkExporter {
 
     private static void rewrite(Context ctx, File template, File output, Project p) throws IOException {
         Map<String, String> replacements = new HashMap<>();
-        replacements.put("POCKETSTACK_PKG", packageFor(p.name));
+        // The template's own package name and the two manifest literals are rewritten here.
+        replacements.put("com.pocketstack.export.app", packageFor(p.name));
         replacements.put("POCKETSTACK_APP_NAME", p.name);
         replacements.put("POCKETSTACK_VERSION", "1.0");
 

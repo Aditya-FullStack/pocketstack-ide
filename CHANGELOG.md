@@ -8,7 +8,29 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.13 — current
+## 2026.12.14 — current
+
+**Apache replaced by a Java web server**
+
+- New `net/LocalServer`: a plain Java HTTP server (no native binary, no config file, no modules).
+  It serves static files, runs `.php` through `php-cgi` in CGI mode, and reverse-proxies Node and
+  Python projects. Apache is no longer started, which removes the whole class of "server did not
+  start" failures.
+- Directory traversal is blocked, MIME types are mapped, 404/500/502 responses are explained in the
+  page body.
+
+**npm bundled**
+
+- `assets/npm.zip` (from the Termux `npm` package) is unpacked on first run; a Node project with
+  `package.json` now runs `npm install` before starting.
+
+**template.apk**
+
+- New `template/` Gradle module (minimal WebView app) and its APK is bundled as
+  `assets/template.apk`; the exporter rewrites `com.pocketstack.export.app`,
+  `POCKETSTACK_APP_NAME` and `POCKETSTACK_VERSION` inside the binary manifest.
+
+## 2026.12.13
 
 **Node dependencies**
 

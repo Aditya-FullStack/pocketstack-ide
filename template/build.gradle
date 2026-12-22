@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Minimal WebView shell that the on-device exporter re-packages and re-signs.
+// The three literals below (label, versionName) and the package name are replaced at export time.
+android {
+    namespace 'com.pocketstack.export.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.pocketstack.export.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "POCKETSTACK_VERSION"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}
