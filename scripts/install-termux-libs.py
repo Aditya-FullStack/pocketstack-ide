@@ -47,6 +47,28 @@ def elf_sections(d):
     return is64, secs
 
 
+def dynamic_soname(d):
+    """DT_SONAME (tag 14) - the name other libraries resolve this one by."""
+    if d[:4] != b'\x7fELF':
+        return None
+    is64, secs = elf_sections(d)
+    dyn = [s for s in secs if s[0] == 6]
+    if not dyn:
+        return None
+    _, doff, dsize, dlink = dyn[0]
+    soff = secs[dlink][1]
+    step = 16 if is64 else 8
+    for p in range(doff, doff + dsize, step):
+        tag, val = (struct.unpack_from('<qQ', d, p) if is64
+                    else struct.unpack_from('<iI', d, p))
+        if tag == 0:
+            break
+        if tag == 14:
+            st = soff + val
+            return d[st:d.index(b'\0', st)].decode('utf-8', 'replace')
+    return None
+
+
 def dynamic_needed(d):
     if d[:4] != b'\x7fELF':
         return []
@@ -81,7 +103,11 @@ def patch_elf(path):
     """Rewrite versioned DT_NEEDED strings to their unversioned form, in place."""
     d = bytearray(open(path, 'rb').read())
     changed = False
-    for soname in dynamic_needed(bytes(d)):
+    names = list(dynamic_needed(bytes(d)))
+    own = dynamic_soname(bytes(d))
+    if own:
+        names.append(own)
+    for soname in names:
         short = base_name(soname)
         if short == soname:
             continue

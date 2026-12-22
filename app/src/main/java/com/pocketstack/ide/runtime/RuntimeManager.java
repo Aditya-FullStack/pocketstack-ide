@@ -168,7 +168,7 @@ public final class RuntimeManager {
             throw new IOException("Port " + port + " is already in use by another app");
         }
         server = new LocalServer(p, port, new File(libDir, "libphp-cgi.so"),
-                HttpdConfigWriter.writePhpIni(app), line -> log(line));
+                HttpdConfigWriter.writePhpIni(app), libDir, line -> log(line));
         try {
             server.start();
         } catch (IOException e) {

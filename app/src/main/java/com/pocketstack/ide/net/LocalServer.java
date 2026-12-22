@@ -64,16 +64,19 @@ public final class LocalServer {
     private final Logger logger;
     private final File phpCgi;
     private final File phpIni;
+    private final File libDir;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private volatile boolean running;
 
-    public LocalServer(Project project, int port, File phpCgi, File phpIni, Logger logger) {
+    public LocalServer(Project project, int port, File phpCgi, File phpIni, File libDir,
+                       Logger logger) {
         this.project = project;
         this.port = port;
         this.phpCgi = phpCgi;
         this.phpIni = phpIni;
+        this.libDir = libDir;
         this.logger = logger;
     }
 
@@ -215,6 +218,11 @@ public final class LocalServer {
         pb.directory(project.dir);
         pb.redirectErrorStream(false);
         Map<String, String> env = pb.environment();
+        // Without this the linker cannot find libandroid-support / libcrypto next to php-cgi.
+        env.put("LD_LIBRARY_PATH", libDir.getAbsolutePath());
+        env.put("PATH", libDir.getAbsolutePath() + ":/system/bin");
+        env.put("TMPDIR", new File(libDir.getParentFile(), "tmp").getAbsolutePath());
+        env.put("HOME", libDir.getParentFile().getAbsolutePath());
         env.put("GATEWAY_INTERFACE", "CGI/1.1");
         env.put("REQUEST_METHOD", method);
         env.put("SCRIPT_FILENAME", script.getAbsolutePath());

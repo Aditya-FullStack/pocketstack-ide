@@ -8,7 +8,18 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.17 — current
+## 2026.12.18 — current
+
+**The linker errors are gone**
+
+- Libraries were renamed to `libcrypto.so` but kept `SONAME=libcrypto.so.4`. Android resolves a
+  `verneed` entry by the loaded library's **SONAME**, not by the file name, so every consumer
+  failed with `cannot find "libcrypto.so" from verneed[1] in DT_NEEDED list`. `DT_SONAME` is now
+  rewritten together with `DT_NEEDED`; all shipped libraries report their unversioned name.
+- `php-cgi` is started with `LD_LIBRARY_PATH` (and `PATH`, `TMPDIR`, `HOME`) pointing at the
+  native library directory, which fixes `library "libandroid-support.so" not found`.
+
+## 2026.12.17
 
 **Fixes**
 
