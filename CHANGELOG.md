@@ -8,7 +8,22 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.06 — current
+## 2026.12.07 — current
+
+**Fixes**
+
+- **Apache would not start**: `libhttpd.so` and `mod_mpm_prefork` resolve `ap_unixd_*` symbols from
+  `mod_unixd`, which the generated config never loaded. `unixd_module` (before the MPM),
+  `authz_host_module` and `log_config_module` are now loaded, which is what made HTML projects show
+  a blank preview.
+- **Python crashed with `ModuleNotFoundError: No module named 'encodings'`**: the stdlib zip had
+  `python3.14/` at its root instead of `lib/python3.14/`, and `--python-home` is not a CPython
+  option. The zip layout is fixed and `PYTHONHOME`/`PYTHONPATH` are now exported to the child
+  process.
+- When Apache fails to bind, the tail of its error log is printed in the console drawer instead of
+  a single vague message.
+
+## 2026.12.06
 
 **Native runtimes bundled**
 

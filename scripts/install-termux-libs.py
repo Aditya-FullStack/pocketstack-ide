@@ -220,7 +220,8 @@ def main():
                                    if d not in ('test', 'tests', '__pycache__', 'site-packages')]
                         for name in files:
                             full = os.path.join(base, name)
-                            z.write(full, os.path.join(entry, os.path.relpath(full, root)))
+                            z.write(full, os.path.join('lib', entry,
+                                                       os.path.relpath(full, root)))
                 print(f"  python stdlib -> {target} ({entry})")
                 break
 

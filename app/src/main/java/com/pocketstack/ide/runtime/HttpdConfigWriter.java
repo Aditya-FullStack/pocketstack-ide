@@ -68,8 +68,13 @@ public final class HttpdConfigWriter {
         b.append("\n");
 
         // --- modules -------------------------------------------------------
+        // unixd must come before the MPM: httpd and mod_mpm_prefork resolve ap_unixd_* symbols
+        // from it at load time, and httpd refuses to start without them.
+        load(b, ctx, "unixd_module", "libmod_unixd.so");
         load(b, ctx, "mpm_prefork_module", "libmod_mpm_prefork.so");
         load(b, ctx, "authz_core_module", "libmod_authz_core.so");
+        load(b, ctx, "authz_host_module", "libmod_authz_host.so");
+        load(b, ctx, "log_config_module", "libmod_log_config.so");
         load(b, ctx, "dir_module", "libmod_dir.so");
         load(b, ctx, "mime_module", "libmod_mime.so");
         load(b, ctx, "rewrite_module", "libmod_rewrite.so");

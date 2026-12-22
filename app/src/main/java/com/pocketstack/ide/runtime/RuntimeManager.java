@@ -156,8 +156,7 @@ public final class RuntimeManager {
             File pythonHome = AssetInstaller.pythonHome(app);
             launch("python", p.dir,
                     new File(libDir, "libpython.so").getAbsolutePath(),
-                    p.entryFileHandle().getName(),
-                    "--python-home=" + pythonHome.getAbsolutePath());
+                    p.entryFileHandle().getName());
             if (!waitForPort(p.port, 12000)) {
                 throw new IOException("python did not open port " + p.port);
             }
@@ -174,6 +173,13 @@ public final class RuntimeManager {
         int apachePort = Settings.apachePort(app);
         if (!waitForPort(apachePort, 15000)) {
             running.set(false);
+            String tail = readErrorLogTail(25);
+            if (!tail.isEmpty()) {
+                log("--- apache error log ---");
+                for (String line : tail.split("\n")) {
+                    log("  " + line);
+                }
+            }
             stop();
             throw new IOException("Apache did not open port " + apachePort + " - see the console drawer");
         }
@@ -198,6 +204,10 @@ public final class RuntimeManager {
         env.put("HOME", app.getFilesDir().getAbsolutePath());
         env.put("TMPDIR", AssetInstaller.tmpDir(app).getAbsolutePath());
         env.put("PORT", String.valueOf(current == null ? 8080 : current.port));
+        File pythonHome = AssetInstaller.pythonHome(app);
+        env.put("PYTHONHOME", pythonHome.getAbsolutePath());
+        env.put("PYTHONPATH", new File(pythonHome, "lib").getAbsolutePath()
+                + ":" + (current == null ? "" : current.dir.getAbsolutePath()));
         env.put("PATH", app.getApplicationInfo().nativeLibraryDir + ":/system/bin:/system/xbin");
 
         Process proc = pb.start();
