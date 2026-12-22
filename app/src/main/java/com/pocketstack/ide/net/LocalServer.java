@@ -210,11 +210,14 @@ public final class LocalServer {
                     "php-cgi is not bundled".getBytes(StandardCharsets.UTF_8));
             return;
         }
+        // "-f script" is the reliable way to tell php-cgi which file to run; PATH_INFO based
+        // resolution is what produced "No input file specified."
         ProcessBuilder pb = new ProcessBuilder(phpCgi.getAbsolutePath(),
                 "-q",
                 "-d", "cgi.force_redirect=0",
-                "-d", "cgi.fix_pathinfo=1",
-                "-d", "doc_root=" + project.dir.getAbsolutePath());
+                "-d", "cgi.fix_pathinfo=0",
+                "-d", "doc_root=" + project.dir.getAbsolutePath(),
+                "-f", script.getAbsolutePath());
         pb.directory(project.dir);
         pb.redirectErrorStream(false);
         Map<String, String> env = pb.environment();
@@ -227,7 +230,6 @@ public final class LocalServer {
         env.put("REQUEST_METHOD", method);
         env.put("SCRIPT_FILENAME", script.getAbsolutePath());
         env.put("SCRIPT_NAME", path);
-        env.put("PATH_INFO", path);
         env.put("QUERY_STRING", queryString);
         env.put("DOCUMENT_ROOT", project.dir.getAbsolutePath());
         env.put("SERVER_PROTOCOL", "HTTP/1.1");
@@ -238,7 +240,6 @@ public final class LocalServer {
         env.put("SERVER_NAME", "localhost");
         env.put("SERVER_PORT", String.valueOf(port));
         env.put("SERVER_ADDR", "127.0.0.1");
-        env.put("PATH_TRANSLATED", script.getAbsolutePath());
         env.put("HTTPS", "off");
         for (Map.Entry<String, String> header : headers.entrySet()) {
             String key = header.getKey().toUpperCase(Locale.US).replace('-', '_');
