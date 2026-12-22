@@ -8,7 +8,19 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.18 — current
+## 2026.12.19 — current
+
+**Account**
+
+- The toolbar account icon is now clickable and opens a sign-in screen: username, password,
+  **Log in** (active), plus **Sign up**, **Sign in with Google** and **Sign in with Facebook**
+  shown greyed out for later.
+- The default account is verified against a random salt and `SHA-256(salt + user + NUL + password)`
+  embedded in the APK — the password is not stored as text anywhere. `AuthStore` keeps a
+  `RemoteAuth` hook so a real backend can replace the check without touching the UI.
+- Session is remembered in app preferences and the account icon brightens once signed in.
+
+## 2026.12.18
 
 **The linker errors are gone**
 

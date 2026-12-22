@@ -296,14 +296,20 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         // Sign-in is not implemented yet: the account icon stays visible but greyed out.
         MenuItem account = menu.findItem(R.id.action_account);
         if (account != null) {
-            account.setEnabled(false);
-            account.getIcon().setAlpha(110);
+            account.setEnabled(true);
+            account.getIcon().setAlpha(com.pocketstack.ide.auth.AuthStore.isSignedIn(this)
+                    ? 255 : 170);
         }
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_account) {
+            startActivity(new android.content.Intent(this,
+                    com.pocketstack.ide.auth.SignInActivity.class));
+            return true;
+        }
         if (item.getItemId() == R.id.action_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
