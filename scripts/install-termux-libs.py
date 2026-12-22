@@ -204,37 +204,33 @@ def main():
         print(f"[{outabi}] placed {len(os.listdir(outdir))} files, "
               f"{len(unresolved)} unresolved: {' '.join(sorted(unresolved)) or 'none'}")
 
-    # python stdlib
-    for prefix in pools['aarch64'] + pools['arm']:
-        libdir = os.path.join(prefix, 'lib')
-        if not os.path.isdir(libdir):
-            continue
-        for entry in os.listdir(libdir):
-            if entry.startswith('python3.') and os.path.isdir(os.path.join(libdir, entry)):
-                os.makedirs(args.assets, exist_ok=True)
-                target = os.path.join(args.assets, 'python_stdlib.zip')
-                root = os.path.join(libdir, entry)
-                # Extension modules in lib-dynload link against versioned sonames
-                # (libz.so.1, libbz2.so.1.0, ...). Rewrite them to the names we ship,
-                # otherwise importing them fails at runtime.
-                patched = 0
+    # python stdlib: one zip per ABI, because lib-dynload holds ABI-specific .so files
+    for abi, suffix in (('aarch64', 'arm64'), ('arm', 'arm')):
+        for prefix in pools[abi]:
+            libdir = os.path.join(prefix, 'lib')
+            if not os.path.isdir(libdir):
+                continue
+            entry = next((e for e in os.listdir(libdir)
+                          if e.startswith('python3.') and os.path.isdir(os.path.join(libdir, e))), None)
+            if entry is None:
+                continue
+            os.makedirs(args.assets, exist_ok=True)
+            target = os.path.join(args.assets, f'python_stdlib-{suffix}.zip')
+            root = os.path.join(libdir, entry)
+            patched = 0
+            for base, dirs, files in os.walk(root):
+                for name in files:
+                    if name.endswith('.so') and patch_elf(os.path.join(base, name)):
+                        patched += 1
+            with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
                 for base, dirs, files in os.walk(root):
+                    dirs[:] = [d for d in dirs
+                               if d not in ('test', 'tests', '__pycache__', 'site-packages')]
                     for name in files:
-                        if name.endswith('.so'):
-                            if patch_elf(os.path.join(base, name)):
-                                patched += 1
-                print(f"  patched {patched} python extension modules")
-
-                with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
-                    for base, dirs, files in os.walk(root):
-                        dirs[:] = [d for d in dirs
-                                   if d not in ('test', 'tests', '__pycache__', 'site-packages')]
-                        for name in files:
-                            full = os.path.join(base, name)
-                            z.write(full, os.path.join('lib', entry,
-                                                       os.path.relpath(full, root)))
-                print(f"  python stdlib -> {target} ({entry})")
-                break
+                        full = os.path.join(base, name)
+                        z.write(full, os.path.join('lib', entry, os.path.relpath(full, root)))
+            print(f"  python stdlib [{suffix}] -> {target} ({entry}, {patched} modules patched)")
+            break
 
     shutil.rmtree(work, ignore_errors=True)
     print("done")

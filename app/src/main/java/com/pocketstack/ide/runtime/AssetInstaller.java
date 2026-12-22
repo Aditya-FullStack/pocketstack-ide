@@ -57,7 +57,23 @@ public final class AssetInstaller {
         // without ensurepip (Termux's python has no bundled wheels).
         copyAssetFile(ctx, "pip.whl", new File(new File(pythonHome(ctx), "wheels"), "pip.whl"));
         copyAssetTree(ctx, "php", new File(ctx.getFilesDir(), "php"));
-        unzipAssetIfPresent(ctx, "python_stdlib.zip", pythonHome(ctx));
+        // Unpack the stdlib only once: it is ~5 MB and would slow every start.
+        File marker = new File(pythonHome(ctx), ".stdlib-ok");
+        if (!marker.isFile()) {
+            unzipAssetIfPresent(ctx, stdlibAsset(), pythonHome(ctx));
+            try {
+                ProjectStore.writeText(marker, stdlibAsset());
+            } catch (IOException ignored) {
+                // Next start simply unpacks again.
+            }
+        }
+    }
+
+    /** Python ships one stdlib zip per ABI because lib-dynload is architecture specific. */
+    public static String stdlibAsset() {
+        String abi = android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64-v8a";
+        return abi.startsWith("arm64") ? "python_stdlib-arm64.zip" : "python_stdlib-arm.zip";
     }
 
     public static void copyAssetFile(Context ctx, String assetName, File dest) {

@@ -8,7 +8,22 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.10 — current
+## 2026.12.11 — current
+
+**Fixes**
+
+- **Python `No module named 'math'`**: the stdlib zip was built from the *arm* package last, so a
+  64-bit device got 32-bit `lib-dynload/*.so` files, whose suffix
+  (`cpython-314-arm-linux-androideabi`) never matches an aarch64 interpreter. There are now two
+  zips (`python_stdlib-arm64.zip`, `python_stdlib-arm.zip`) and the app unpacks the one for its CPU.
+- **pip**: `python pip.whl` fails with "can't find '__main__' module" — pip keeps `__main__.py`
+  inside the `pip/` package, so the wheel is now invoked as `pip.whl/pip`.
+- **`port out of range: 97438`**: 97438 is not a valid TCP port (max 65535). The default is
+  **47438**, stored values above 65535 migrate once, and `waitForPort` refuses invalid ports
+  instead of throwing.
+- The stdlib is unpacked only once (marker file), so starts are faster.
+
+## 2026.12.10
 
 **Python dependencies**
 

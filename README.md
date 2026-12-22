@@ -68,7 +68,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - Swipe a project card left or right to delete it
 
 **Run and export**
-- Apache on `0.0.0.0:97438` (configurable), reverse-proxying PHP (9000), Node (3000) and Python (5000)
+- Apache on `0.0.0.0:47438` (configurable), reverse-proxying PHP (9000), Node (3000) and Python (5000)
 - WebView preview with a live console drawer (Apache, runtimes, JS console)
 - **Bundled eruda devtools**: the "Eruda" button in the preview injects a full in-page console
   (Elements, Network, Sources) from `assets/eruda.min.js` — works offline

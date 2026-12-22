@@ -39,9 +39,9 @@ public class Project {
             case TYPE_PYTHON:
                 return 5000;
             case TYPE_PHP:
-                return 97438;
+                return 47438;
             default:
-                return 97438;
+                return 47438;
         }
     }
 

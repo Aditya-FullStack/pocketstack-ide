@@ -8,7 +8,8 @@ import androidx.appcompat.app.AppCompatDelegate;
 /** App-wide preferences: theme mode and the two runtime ports. */
 public final class Settings {
 
-    public static final int DEFAULT_APACHE_PORT = 97438;
+    // TCP ports stop at 65535, so 97438 is not usable; 47438 is the closest valid form.
+    public static final int DEFAULT_APACHE_PORT = 47438;
     public static final int DEFAULT_PHP_PORT = 9000;
 
     public static final int THEME_SYSTEM = 0;
@@ -73,13 +74,13 @@ public final class Settings {
 
     public static int apachePort(Context ctx) {
         int port = prefs(ctx).getInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT);
-        // Builds before 2026.12.10 shipped 8080; move them to the new default once.
-        if (port == 8080 && !prefs(ctx).getBoolean("port_migrated", false)) {
+        // Builds before 2026.12.10 shipped 8080, and 2026.12.10 shipped an invalid 97438.
+        if ((port == 8080 || port > 65535) && !prefs(ctx).getBoolean("port_migrated", false)) {
             port = DEFAULT_APACHE_PORT;
             prefs(ctx).edit().putInt(KEY_APACHE_PORT, port)
                     .putBoolean("port_migrated", true).apply();
         }
-        return port;
+        return isValidPort(port) ? port : DEFAULT_APACHE_PORT;
     }
 
     public static void setApachePort(Context ctx, int port) {

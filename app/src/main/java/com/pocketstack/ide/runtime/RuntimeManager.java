@@ -240,8 +240,10 @@ public final class RuntimeManager {
             return;
         }
         log("[pip] installing requirements.txt");
+        // "python pip.whl" needs __main__.py at the zip root; pip keeps it in pip/, so the
+        // wheel is addressed as pip.whl/pip.
         int code = runPython(python, p.dir, 600000,
-                pipWheel.getAbsolutePath(), "install", "--no-input",
+                pipWheel.getAbsolutePath() + "/pip", "install", "--no-input",
                 "--disable-pip-version-check", "--no-warn-script-location",
                 "--target", target.getAbsolutePath(), "-r", requirements.getAbsolutePath());
         if (code == 0) {
@@ -400,6 +402,9 @@ public final class RuntimeManager {
 
     /** TCP connect probe - a cheap readiness check that needs no root. */
     public static boolean waitForPort(int port, long timeoutMs) {
+        if (port < 1 || port > 65535) {
+            return false;
+        }
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
             try (Socket socket = new Socket()) {
