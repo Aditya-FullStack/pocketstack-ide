@@ -195,10 +195,34 @@ public final class Updater {
             }
             return;
         }
-        Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", apk);
+        Uri uri;
+        try {
+            uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", apk);
+        } catch (IllegalArgumentException e) {
+            // The file lives outside the roots declared in file_paths.xml: copy it into the
+            // app cache (which is declared) and try once more instead of crashing.
+            File fallback = new File(ctx.getCacheDir(), "update-install.apk");
+            try (InputStream in = new FileInputStream(apk);
+                 FileOutputStream out = new FileOutputStream(fallback)) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, read);
+                }
+            } catch (Exception copyError) {
+                Toast.makeText(ctx, "Cannot prepare the update for install: " + copyError.getMessage(),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", fallback);
+        }
         Intent intent = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        ctx.startActivity(intent);
+        try {
+            ctx.startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(ctx, "No installer available: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 }

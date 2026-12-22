@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- exported APKs -->
     <external-files-path name="exports" path="Exports/" />
+    <!-- updates land in /storage/emulated/0/PocketStack/cache/ -->
+    <external-path name="pocketstack_root" path="PocketStack/" />
     <files-path name="internal" path="." />
     <cache-path name="cache" path="." />
 </paths>
