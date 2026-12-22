@@ -8,7 +8,22 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.09 — current
+## 2026.12.10 — current
+
+**Python dependencies**
+
+- A Python project with a `requirements.txt` now gets them installed automatically before the
+  server starts: `ensurepip` bootstraps pip once, then
+  `pip install --target .pylibs -r requirements.txt` runs with its output streamed into the
+  console. `.pylibs` is added to `PYTHONPATH` for the running app.
+- The bundled stdlib keeps `ensurepip` (it ships pip's wheels), so no separate download is needed.
+
+**Ports**
+
+- Default Apache port is now **97438** (was 8080). Existing installs migrate automatically the
+  first time the app reads the setting; PHP projects default to the same port.
+
+## 2026.12.09
 
 **Fixes**
 

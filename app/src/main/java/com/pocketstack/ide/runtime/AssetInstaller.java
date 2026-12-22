@@ -53,8 +53,26 @@ public final class AssetInstaller {
         mkdirs(tmpDir(ctx));
 
         copyAssetTree(ctx, "apache_modules", modulesDir(ctx));
+        // pip ships as a wheel inside the APK; running "python pip.whl install ..." works
+        // without ensurepip (Termux's python has no bundled wheels).
+        copyAssetFile(ctx, "pip.whl", new File(new File(pythonHome(ctx), "wheels"), "pip.whl"));
         copyAssetTree(ctx, "php", new File(ctx.getFilesDir(), "php"));
         unzipAssetIfPresent(ctx, "python_stdlib.zip", pythonHome(ctx));
+    }
+
+    public static void copyAssetFile(Context ctx, String assetName, File dest) {
+        if (dest.isFile() && dest.length() > 0) {
+            return;
+        }
+        File parent = dest.getParentFile();
+        if (parent != null) {
+            mkdirs(parent);
+        }
+        try (InputStream in = ctx.getAssets().open(assetName)) {
+            ProjectStore.copyStream(in, dest);
+        } catch (IOException e) {
+            Log.i(TAG, "Optional asset not bundled: " + assetName);
+        }
     }
 
     public static void copyAssetTree(Context ctx, String assetPath, File dest) {

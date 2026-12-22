@@ -8,7 +8,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 /** App-wide preferences: theme mode and the two runtime ports. */
 public final class Settings {
 
-    public static final int DEFAULT_APACHE_PORT = 8080;
+    public static final int DEFAULT_APACHE_PORT = 97438;
     public static final int DEFAULT_PHP_PORT = 9000;
 
     public static final int THEME_SYSTEM = 0;
@@ -72,7 +72,14 @@ public final class Settings {
     // ---- ports ------------------------------------------------------------
 
     public static int apachePort(Context ctx) {
-        return prefs(ctx).getInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT);
+        int port = prefs(ctx).getInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT);
+        // Builds before 2026.12.10 shipped 8080; move them to the new default once.
+        if (port == 8080 && !prefs(ctx).getBoolean("port_migrated", false)) {
+            port = DEFAULT_APACHE_PORT;
+            prefs(ctx).edit().putInt(KEY_APACHE_PORT, port)
+                    .putBoolean("port_migrated", true).apply();
+        }
+        return port;
     }
 
     public static void setApachePort(Context ctx, int port) {

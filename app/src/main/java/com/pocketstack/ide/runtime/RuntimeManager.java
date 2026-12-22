@@ -154,6 +154,7 @@ public final class RuntimeManager {
             log("node ready on " + p.port);
         } else if (Project.TYPE_PYTHON.equals(p.type)) {
             File pythonHome = AssetInstaller.pythonHome(app);
+            installPythonRequirements(p);
             launch("python", p.dir,
                     new File(libDir, "libpython.so").getAbsolutePath(),
                     p.entryFileHandle().getName());
@@ -205,6 +206,96 @@ public final class RuntimeManager {
         }
     }
 
+    /**
+     * Runs "pip install -r requirements.txt" (after bootstrapping pip once) into the project's
+     * .pylibs folder, so a Python project can declare its dependencies like on a desktop.
+     */
+    private void installPythonRequirements(Project p) {
+        File requirements = new File(p.dir, "requirements.txt");
+        if (!requirements.isFile()) {
+            return;
+        }
+        String body;
+        try {
+            body = ProjectStore.readText(requirements).trim();
+        } catch (IOException e) {
+            log("[pip] cannot read requirements.txt: " + e.getMessage());
+            return;
+        }
+        if (body.isEmpty()) {
+            return;
+        }
+        File libDir = new File(app.getApplicationInfo().nativeLibraryDir);
+        File python = new File(libDir, "libpython.so");
+        File target = new File(p.dir, ".pylibs");
+        if (!target.exists() && !target.mkdirs()) {
+            log("[pip] cannot create " + target);
+            return;
+        }
+
+        // pip ships as a wheel inside the APK: "python pip.whl install ..." needs no bootstrap.
+        File pipWheel = new File(new File(AssetInstaller.pythonHome(app), "wheels"), "pip.whl");
+        if (!pipWheel.isFile()) {
+            log("[pip] pip.whl missing from the app assets - skipping install");
+            return;
+        }
+        log("[pip] installing requirements.txt");
+        int code = runPython(python, p.dir, 600000,
+                pipWheel.getAbsolutePath(), "install", "--no-input",
+                "--disable-pip-version-check", "--no-warn-script-location",
+                "--target", target.getAbsolutePath(), "-r", requirements.getAbsolutePath());
+        if (code == 0) {
+            log("[pip] dependencies ready in .pylibs");
+        } else {
+            log("[pip] install exited with " + code + " - the app will try to start anyway");
+        }
+    }
+
+    /** Runs the bundled interpreter and streams its output into the console. */
+    private int runPython(File python, File workDir, long timeoutMs, String... args) {
+        java.util.List<String> command = new java.util.ArrayList<>();
+        command.add(python.getAbsolutePath());
+        java.util.Collections.addAll(command, args);
+        ProcessBuilder pb = new ProcessBuilder(command);
+        pb.directory(workDir);
+        pb.redirectErrorStream(true);
+        Map<String, String> env = pb.environment();
+        env.put("LD_LIBRARY_PATH", app.getApplicationInfo().nativeLibraryDir);
+        env.put("HOME", app.getFilesDir().getAbsolutePath());
+        env.put("TMPDIR", AssetInstaller.tmpDir(app).getAbsolutePath());
+        File pythonHome = AssetInstaller.pythonHome(app);
+        env.put("PYTHONHOME", pythonHome.getAbsolutePath());
+        env.put("PYTHONPATH", new File(pythonHome, "lib").getAbsolutePath()
+                + ":" + new File(workDir, ".pylibs").getAbsolutePath());
+        env.put("PATH", app.getApplicationInfo().nativeLibraryDir + ":/system/bin");
+        try {
+            Process proc = pb.start();
+            Thread pump = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        log("[pip] " + line);
+                    }
+                } catch (IOException ignored) {
+                    // Stream closed.
+                }
+            });
+            pump.setDaemon(true);
+            pump.start();
+            boolean finished = proc.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (!finished) {
+                proc.destroyForcibly();
+                log("[pip] timed out");
+                return -1;
+            }
+            return proc.exitValue();
+        } catch (Exception e) {
+            log("[pip] could not run: " + e.getMessage());
+            return -1;
+        }
+    }
+
     /** Runs "httpd -t" so a broken config is reported before the server tries to start. */
     private void logConfigTest(File binary, File conf) {
         try {
@@ -244,7 +335,8 @@ public final class RuntimeManager {
         File pythonHome = AssetInstaller.pythonHome(app);
         env.put("PYTHONHOME", pythonHome.getAbsolutePath());
         env.put("PYTHONPATH", new File(pythonHome, "lib").getAbsolutePath()
-                + ":" + (current == null ? "" : current.dir.getAbsolutePath()));
+                + (current == null ? "" : ":" + new File(current.dir, ".pylibs").getAbsolutePath()
+                + ":" + current.dir.getAbsolutePath()));
         env.put("PATH", app.getApplicationInfo().nativeLibraryDir + ":/system/bin:/system/xbin");
 
         Process proc = pb.start();
