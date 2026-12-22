@@ -13,6 +13,7 @@ import com.pocketstack.ide.update.UpdateChecker;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -53,7 +54,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     private TextView emptyState;
     private Toolbar toolbar;
     private RecyclerView list;
-    private boolean askedForStorage;
+    private boolean storageDialogShowing;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +126,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
     // ---- storage permission ----------------------------------------------
 
+    /** Storage access is required - there is no "skip" path. */
     private void askForStorageIfNeeded() {
         if (Storage.hasAccess(this)) {
             ensureFolder();
@@ -134,20 +136,26 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_LEGACY_STORAGE);
             return;
         }
-        if (askedForStorage) {
-            ensureFolder();
+        showStorageGate();
+    }
+
+    private void showStorageGate() {
+        if (isFinishing() || storageDialogShowing) {
             return;
         }
-        askedForStorage = true;
+        storageDialogShowing = true;
         new AlertDialog.Builder(this)
-                .setTitle("Storage access")
-                .setMessage("PocketStack keeps your projects in a plain folder:\n\n"
+                .setTitle("Storage access required")
+                .setMessage("PocketStack needs \"All files access\" to keep your projects in "
                         + Storage.publicRoot().getAbsolutePath()
-                        + "\n\nGrant \"All files access\" so the folder is visible in any file manager "
-                        + "and exportable. Without it the app still works, but projects stay inside "
-                        + "Android/data/" + getPackageName() + "/files/" + Storage.FOLDER + ".")
-                .setPositiveButton("Grant access", (d, w) -> openAllFilesSettings())
-                .setNegativeButton("Not now", (d, w) -> ensureFolder())
+                        + ".\n\nGrant it to continue.")
+                .setCancelable(false)
+                .setPositiveButton("Grant access", (d, w) -> {
+                    storageDialogShowing = false;
+                    openAllFilesSettings();
+                })
+                .setNegativeButton("Exit", (d, w) -> finishAffinity())
+                .setOnDismissListener(d -> storageDialogShowing = false)
                 .show();
     }
 
@@ -171,16 +179,20 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_LEGACY_STORAGE) {
+        if (requestCode != REQ_LEGACY_STORAGE) {
+            return;
+        }
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
             ensureFolder();
+        } else {
+            showStorageGate();
         }
     }
 
     private void ensureFolder() {
-        java.io.File root = Storage.ensureRoot(this);
-        if (toolbar != null) {
-            toolbar.setSubtitle(root.getAbsolutePath());
-        }
+        Storage.ensureRoot(this);
         refresh();
     }
 
@@ -245,6 +257,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             ensureFolder();
         } else {
             refresh();
+            askForStorageIfNeeded();
         }
     }
 
@@ -260,6 +273,10 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     // ---- create / rename / delete ----------------------------------------
 
     private void showNewProjectDialog() {
+        if (!Storage.hasAccess(this)) {
+            askForStorageIfNeeded();
+            return;
+        }
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);

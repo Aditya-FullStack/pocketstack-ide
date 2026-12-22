@@ -114,7 +114,7 @@
                 <TextView style="@style/RowSubtitle" android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Listens on 0.0.0.0:&lt;port&gt; — reachable from other devices on the same Wi-Fi." />
+                    android:text="Listens on all interfaces" />
 
                 <EditText
                     android:id="@+id/apache_port"
@@ -134,11 +134,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="PHP (php-fpm) port" />
-
-                <TextView style="@style/RowSubtitle" android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Apache proxies *.php to this port over FastCGI." />
 
                 <EditText
                     android:id="@+id/php_port"
@@ -223,8 +218,7 @@
                     style="@style/RowSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Updates are fetched from github.com/Aditya-FullStack/pocketstack-ide/releases" />
+                    android:layout_marginTop="6dp" />
             </LinearLayout>
 
             <TextView style="@style/SectionLabel" android:layout_width="match_parent"
