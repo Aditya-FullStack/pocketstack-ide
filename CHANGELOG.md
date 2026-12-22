@@ -8,7 +8,20 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.07 — current
+## 2026.12.08 — current
+
+**Updater fixes**
+
+- **Wrong APK downloaded on 64-bit devices**: the asset matcher compared the full ABI string
+  (`arm64-v8a`) with asset names that use short tokens (`-arm64.apk`, `-arm32.apk`), so it always
+  fell through to the first asset — the 32-bit one. It now matches the short token, and the
+  downloaded APK is rejected if it contains no `lib/<device-abi>/` at all.
+- **The download is cached** in `PocketStack/cache/pocketstack-update.apk` and kept after install,
+  so the next launch offers "Update ready to install" instead of downloading 50 MB again.
+- **Resumable download**: an interrupted download continues with an HTTP `Range` request instead of
+  starting over; the progress dialog also shows which ABI is being fetched.
+
+## 2026.12.07
 
 **Fixes**
 

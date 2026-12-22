@@ -226,8 +226,24 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             openUrl(result.downloadUrl);
             return;
         }
+        // Already downloaded earlier? Install straight from PocketStack/cache.
+        java.io.File cached = Updater.cachedUpdate(this);
+        if (cached != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Update ready to install")
+                    .setMessage("The update was already downloaded ("
+                            + (cached.length() / (1024 * 1024)) + " MB). Install now?")
+                    .setPositiveButton("Install", (d, w) -> Updater.install(this, cached))
+                    .setNegativeButton("Download again", (d, w) -> startUpdateDownload(result))
+                    .show();
+            return;
+        }
+        startUpdateDownload(result);
+    }
+
+    private void startUpdateDownload(UpdateChecker.Result result) {
         final AlertDialog progress = new AlertDialog.Builder(this)
-                .setTitle("Downloading update")
+                .setTitle("Downloading update (" + UpdateChecker.abiToken() + ")")
                 .setMessage("0%")
                 .setCancelable(false)
                 .create();

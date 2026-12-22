@@ -114,8 +114,13 @@ public final class UpdateChecker {
                         continue;
                     }
                     String assetUrl = asset.optString("browser_download_url", null);
-                    // Prefer the asset built for this device's ABI, else fall back to any APK.
-                    if (name.contains(primaryAbi()) || apk == null) {
+                    // Release assets are named ...-arm64.apk / ...-arm32.apk, so match the
+                    // short token rather than the full ABI string ("arm64-v8a").
+                    if (name.contains(abiToken())) {
+                        apk = assetUrl;
+                        break;
+                    }
+                    if (apk == null) {
                         apk = assetUrl;
                     }
                 }
@@ -127,9 +132,17 @@ public final class UpdateChecker {
         }
     }
 
-    private static String primaryAbi() {
+    /** "arm64" or "arm32": the token used in the release asset names. */
+    public static String abiToken() {
         String[] abis = android.os.Build.SUPPORTED_ABIS;
-        return abis.length > 0 ? abis[0] : "arm64-v8a";
+        String primary = abis.length > 0 ? abis[0] : "arm64-v8a";
+        if (primary.startsWith("arm64")) {
+            return "arm64";
+        }
+        if (primary.startsWith("armeabi") || primary.startsWith("arm")) {
+            return "arm32";
+        }
+        return primary;
     }
 
     private static String read(InputStream in) throws Exception {

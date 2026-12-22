@@ -11,14 +11,19 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import com.pocketstack.ide.storage.Storage;
+
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
-/** Downloads a release APK and hands it to the package installer. */
+/** Downloads a release APK into PocketStack/cache and hands it to the package installer. */
 public final class Updater {
 
     public interface Listener {
@@ -32,30 +37,62 @@ public final class Updater {
     private Updater() {
     }
 
-    public static File updateFile(Context ctx) {
-        return new File(ctx.getCacheDir(), "pocketstack-update.apk");
+    public static File cacheDir(Context ctx) {
+        File dir = new File(Storage.ensureRoot(ctx), "cache");
+        if (!dir.exists() && !dir.mkdirs()) {
+            dir = new File(ctx.getCacheDir(), "updates");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        return dir;
     }
 
-    /** Runs on a worker thread; callbacks arrive on that same thread. */
+    public static File updateFile(Context ctx) {
+        return new File(cacheDir(ctx), "pocketstack-update.apk");
+    }
+
+    private static File partialFile(Context ctx) {
+        return new File(cacheDir(ctx), "pocketstack-update.apk.part");
+    }
+
+    /** A previously downloaded, still-valid update, or null. */
+    public static File cachedUpdate(Context ctx) {
+        File apk = updateFile(ctx);
+        if (!apk.isFile() || apk.length() == 0) {
+            return null;
+        }
+        return validate(ctx, apk) == null ? apk : null;
+    }
+
+    /** Resumes a half-finished download when one is lying around. */
     public static void download(Context ctx, String apkUrl, Listener listener) {
         File target = updateFile(ctx);
+        File partial = partialFile(ctx);
         HttpURLConnection connection = null;
         try {
+            long already = partial.isFile() ? partial.length() : 0;
             connection = (HttpURLConnection) new URL(apkUrl).openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
             connection.setRequestProperty("User-Agent", "PocketStack/" + UpdateChecker.currentVersion());
             connection.setInstanceFollowRedirects(true);
+            if (already > 0) {
+                connection.setRequestProperty("Range", "bytes=" + already + "-");
+            }
             int code = connection.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) {
+            boolean resuming = code == HttpURLConnection.HTTP_PARTIAL;
+            if (code != HttpURLConnection.HTTP_OK && !resuming) {
                 listener.onError("Download failed (HTTP " + code + ")");
                 return;
             }
-            int total = connection.getContentLength();
+            if (!resuming) {
+                already = 0;
+            }
+            long total = connection.getContentLength() + already;
             try (InputStream in = connection.getInputStream();
-                 FileOutputStream out = new FileOutputStream(target)) {
-                byte[] buffer = new byte[64 * 1024];
-                long done = 0;
+                 FileOutputStream out = new FileOutputStream(partial, resuming)) {
+                byte[] buffer = new byte[128 * 1024];
+                long done = already;
                 int read;
                 int lastPercent = -1;
                 while ((read = in.read(buffer)) > 0) {
@@ -69,6 +106,14 @@ public final class Updater {
                         }
                     }
                 }
+            }
+            if (target.exists() && !target.delete()) {
+                listener.onError("Cannot replace the cached update");
+                return;
+            }
+            if (!partial.renameTo(target)) {
+                listener.onError("Cannot move the downloaded file");
+                return;
             }
             String problem = validate(ctx, target);
             if (problem != null) {
@@ -87,7 +132,7 @@ public final class Updater {
         }
     }
 
-    /** Rejects anything that is not a newer build of this same app. */
+    /** Rejects anything that is not a newer build of this app for this CPU architecture. */
     private static String validate(Context ctx, File apk) {
         PackageManager pm = ctx.getPackageManager();
         PackageInfo info = pm.getPackageArchiveInfo(apk.getAbsolutePath(), 0);
@@ -108,7 +153,32 @@ public final class Updater {
         if (incoming <= current) {
             return "That build (" + incoming + ") is not newer than this one (" + current + ")";
         }
+        if (!hasNativeLibForDevice(apk)) {
+            return "That APK is built for a different CPU (" + Build.SUPPORTED_ABIS[0]
+                    + " needed). Install the matching file from the release page.";
+        }
         return null;
+    }
+
+    /** True when the APK actually contains lib/<one-of-our-abis>/. */
+    private static boolean hasNativeLibForDevice(File apk) {
+        try (ZipFile zip = new ZipFile(apk)) {
+            for (String abi : Build.SUPPORTED_ABIS) {
+                ZipEntry probe = zip.getEntry("lib/" + abi + "/");
+                if (probe != null) {
+                    return true;
+                }
+                java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    if (entries.nextElement().getName().startsWith("lib/" + abi + "/")) {
+                        return true;
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            return false;
+        }
+        return false;
     }
 
     public static void install(Context ctx, File apk) {
