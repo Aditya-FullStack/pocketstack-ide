@@ -133,11 +133,12 @@ public final class RuntimeManager {
         AssetInstaller.ensureLayout(app);
 
         if (Project.TYPE_PHP.equals(p.type)) {
-            File phpCgi = new File(libDir, "libphp-cgi.so");
+            File phpCgi = PhpRuntime.resolve(app);
             if (!phpCgi.isFile()) {
-                throw new IOException("libphp-cgi.so is missing from the APK");
+                throw new IOException("php-cgi is missing - bundled runtime not found");
             }
-            log("PHP runs through php-cgi (CGI mode), no background daemon needed");
+            log("PHP " + PhpRuntime.describe(app) + " via php-cgi (CGI mode)");
+            log("PHP memory_limit = " + Settings.phpMemoryMb(app) + "M");
         } else if (Project.TYPE_NODE.equals(p.type)) {
             installNodeModules(p);
             launch("node", p.dir,
@@ -167,8 +168,9 @@ public final class RuntimeManager {
         if (!Settings.isPortFree(port)) {
             throw new IOException("Port " + port + " is already in use by another app");
         }
-        server = new LocalServer(p, port, new File(libDir, "libphp-cgi.so"),
-                HttpdConfigWriter.writePhpIni(app), libDir, line -> log(line));
+        server = new LocalServer(p, port, PhpRuntime.resolve(app),
+                HttpdConfigWriter.writePhpIni(app), libDir, Settings.phpMemoryMb(app),
+                line -> log(line));
         try {
             server.start();
         } catch (IOException e) {

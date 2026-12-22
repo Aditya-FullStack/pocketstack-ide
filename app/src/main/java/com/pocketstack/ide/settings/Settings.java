@@ -20,6 +20,8 @@ public final class Settings {
     private static final String KEY_THEME = "theme_mode";
     private static final String KEY_APACHE_PORT = "apache_port";
     private static final String KEY_PHP_PORT = "php_port";
+    private static final String KEY_PHP_VERSION = "php_version";
+    private static final String KEY_PHP_MEMORY = "php_memory_mb";
 
     private Settings() {
     }
@@ -96,6 +98,28 @@ public final class Settings {
     }
 
     /** Android (like any Unix) refuses ports below 1024 without root. */
+    // ---- php runtime ------------------------------------------------------
+
+    /** Bundled runtime; other versions can be dropped into PocketStack/config/php/<version>/. */
+    public static final String DEFAULT_PHP_VERSION = "8.5";
+
+    public static String phpVersion(Context ctx) {
+        return prefs(ctx).getString(KEY_PHP_VERSION, DEFAULT_PHP_VERSION);
+    }
+
+    public static void setPhpVersion(Context ctx, String version) {
+        prefs(ctx).edit().putString(KEY_PHP_VERSION, version).apply();
+    }
+
+    /** memory_limit handed to php-cgi, in MB. */
+    public static int phpMemoryMb(Context ctx) {
+        return prefs(ctx).getInt(KEY_PHP_MEMORY, 128);
+    }
+
+    public static void setPhpMemoryMb(Context ctx, int mb) {
+        prefs(ctx).edit().putInt(KEY_PHP_MEMORY, mb).apply();
+    }
+
     public static boolean isValidPort(int port) {
         return port >= 1024 && port <= 65535;
     }

@@ -65,18 +65,20 @@ public final class LocalServer {
     private final File phpCgi;
     private final File phpIni;
     private final File libDir;
+    private final int memoryMb;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private volatile boolean running;
 
     public LocalServer(Project project, int port, File phpCgi, File phpIni, File libDir,
-                       Logger logger) {
+                       int memoryMb, Logger logger) {
         this.project = project;
         this.port = port;
         this.phpCgi = phpCgi;
         this.phpIni = phpIni;
         this.libDir = libDir;
+        this.memoryMb = memoryMb;
         this.logger = logger;
     }
 
@@ -217,6 +219,7 @@ public final class LocalServer {
                 "-d", "cgi.force_redirect=0",
                 "-d", "cgi.fix_pathinfo=0",
                 "-d", "doc_root=" + project.dir.getAbsolutePath(),
+                "-d", "memory_limit=" + memoryMb + "M",
                 "-f", script.getAbsolutePath());
         pb.directory(project.dir);
         pb.redirectErrorStream(false);

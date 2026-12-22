@@ -84,6 +84,8 @@ public class SettingsActivity extends AppCompatActivity {
                 new String[]{"application/octet-stream", "application/x-pkcs12", "*/*"}));
         updateSigningStatus();
 
+        setupPhp();
+
         setupThemeGroup();
         setupPorts();
         setupUpdateRow();
@@ -173,6 +175,36 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void setupPhp() {
+        TextView versionValue = findViewById(R.id.php_version_value);
+        EditText memory = findViewById(R.id.php_memory);
+        memory.setText(String.valueOf(Settings.phpMemoryMb(this)));
+        versionValue.setText(com.pocketstack.ide.runtime.PhpRuntime.describe(this)
+                + "  \u00B7  tap to change");
+
+        versionValue.setOnClickListener(v -> {
+            String[] versions = com.pocketstack.ide.runtime.PhpRuntime.knownVersions();
+            String[] labels = new String[versions.length];
+            for (int i = 0; i < versions.length; i++) {
+                labels[i] = versions[i] + (com.pocketstack.ide.runtime.PhpRuntime
+                        .isInstalled(this, versions[i]) ? "  (in PocketStack/config)" : "  (bundled)");
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("PHP version")
+                    .setItems(labels, (d, which) -> {
+                        Settings.setPhpVersion(this, versions[which]);
+                        versionValue.setText(com.pocketstack.ide.runtime.PhpRuntime.describe(this)
+                                + "  \u00B7  tap to change");
+                        if (!com.pocketstack.ide.runtime.PhpRuntime.isInstalled(this, versions[which])) {
+                            Toast.makeText(this, "Using the bundled php-cgi until a build for "
+                                    + versions[which] + " is placed in PocketStack/config/php/"
+                                    + versions[which] + "/", Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .show();
+        });
+    }
+
     private void setupThemeGroup() {
         MaterialButtonToggleGroup group = findViewById(R.id.theme_group);
         int mode = Settings.themeMode(this);
@@ -222,6 +254,18 @@ public class SettingsActivity extends AppCompatActivity {
                 apachePort.setError("Port " + apache + " is already in use on this device");
                 return;
             }
+            int memoryMb;
+            try {
+                memoryMb = Integer.parseInt(
+                        ((EditText) findViewById(R.id.php_memory)).getText().toString().trim());
+            } catch (NumberFormatException e) {
+                memoryMb = 0;
+            }
+            if (memoryMb < 16 || memoryMb > 4096) {
+                ((EditText) findViewById(R.id.php_memory)).setError("16-4096 MB");
+                return;
+            }
+            Settings.setPhpMemoryMb(this, memoryMb);
             Settings.setApachePort(this, apache);
             Settings.setPhpPort(this, php);
             Toast.makeText(this, "Saved - restart the server to apply", Toast.LENGTH_SHORT).show();

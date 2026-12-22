@@ -31,6 +31,15 @@ public final class ProjectStore {
     }
 
     /** {@code /sdcard/PocketStack} when storage access is granted, app storage otherwise. */
+    /** Everything configurable lives next to the projects: PocketStack/config/. */
+    public static File configRoot(Context ctx) {
+        File root = new File(Storage.ensureRoot(ctx), "config");
+        if (!root.exists() && !root.mkdirs()) {
+            Log.w(TAG, "Could not create config root: " + root);
+        }
+        return root;
+    }
+
     public static File projectsRoot(Context ctx) {
         File root = Storage.ensureRoot(ctx);
         if (!root.exists() && !root.mkdirs()) {

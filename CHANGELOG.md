@@ -8,7 +8,18 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.20 — current
+## 2026.12.21 — not built yet
+
+**PHP runtime selection**
+
+- Settings → Servers now has a **PHP version** selector (8.0 – 8.5) and a **PHP memory limit** field
+  (16–4096 MB, default 128).
+- `PhpRuntime` looks for `PocketStack/config/php/<version>/libphp-cgi.so` first and falls back to the
+  bundled runtime, so an extra version can be dropped in (or downloaded) without rebuilding the APK.
+- `memory_limit` is passed to php-cgi on every request (`-d memory_limit=<n>M`).
+- `PocketStack/config/` is now the single place for configuration next to the projects.
+
+## 2026.12.20
 
 **Account**
 
