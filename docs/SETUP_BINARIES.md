@@ -172,19 +172,30 @@ cp app/build/outputs/apk/release/app-release-unsigned.apk \
 
 The template's own signature is irrelevant: `ApkExporter` drops `META-INF/` and re-signs.
 
-## 6. Signing key
+## 6. Signing key - "NJ"
 
-`app/src/main/assets/debug.keystore` is generated for this repo:
+One identity signs everything: `keystore/nj-release.jks` (also copied to
+`app/src/main/assets/nj.keystore` for the on-device exporter).
 
 ```bash
-keytool -genkeypair -keystore app/src/main/assets/debug.keystore -storetype PKCS12 \
-  -alias pocketstack -keyalg RSA -keysize 2048 -validity 10000 \
-  -storepass pocketstack -keypass pocketstack \
-  -dname "CN=PocketStack Debug, O=PocketStack, C=IN"
+keytool -genkeypair -keystore keystore/nj-release.jks -storetype PKCS12 \
+  -alias nj -keyalg RSA -keysize 2048 -validity 10950 \
+  -storepass nj-signing -keypass nj-signing \
+  -dname "CN=NJ, OU=NJ, O=NJ, L=India, C=IN"
+
+cp keystore/nj-release.jks app/src/main/assets/nj.keystore
 ```
 
-Replace it before distributing anything. Exported APKs are signed with this key, so an app
-exported twice is upgrade-compatible with itself and incompatible with anything else.
+- `app/build.gradle` uses it for **both** build types, so `assembleDebug` and `assembleRelease`
+  produce APKs that upgrade each other.
+- `ApkExporter` signs exported APKs with the same key, so an exported app is upgrade-compatible
+  with the next export of itself.
+- Override without editing files: `./gradlew assembleRelease -PnjStore=/path/other.jks
+  -PnjStorePass=... -PnjKeyAlias=... -PnjKeyPass=...`
+
+Security: the keystore and its password are committed, which is fine for side-loading and wrong
+for Play (where you must keep an upload key private). Rotate the key and drop it from git before
+publishing to a store.
 
 ## 7. Verification checklist
 

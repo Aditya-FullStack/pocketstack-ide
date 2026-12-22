@@ -8,7 +8,18 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.01 — current
+## 2026.12.02 — current
+
+**Signing**
+
+- Every APK now carries the same **NJ** signature: `keystore/nj-release.jks`, alias `nj`,
+  `CN=NJ`. Used for the app's own debug and release builds *and* for APKs exported from inside
+  the app (`assets/nj.keystore`), so all of them upgrade each other in place.
+- Fingerprint (SHA-256): `6C:E5:20:E0:D7:B5:5F:D7:D5:23:D4:CE:E3:6B:B5:6D:46:16:F2:F9:DF:E3:79:DA:32:04:D7:75:FF:13:72:E9`
+- Because the signature changed, this build installs over the old one only after uninstalling it.
+- `assembleRelease` no longer fails on lint (`checkReleaseBuilds false`, `abortOnError false`).
+
+## 2026.12.01
 
 **New**
 

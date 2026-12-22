@@ -46,7 +46,7 @@ public class RuntimeHealthActivity extends AppCompatActivity {
             {"python_stdlib.zip", "Zipped Python standard library"},
             {"eruda.min.js", "Bundled devtools console"},
             {"favicon.ico", "Default favicon copied into new projects"},
-            {"debug.keystore", "Signing key for exported APKs"},
+            {"nj.keystore", "NJ signing key used for exported APKs"},
     };
 
     private static final String[][] SOURCES = {

@@ -50,9 +50,10 @@ import java.util.zip.ZipOutputStream;
 public final class ApkExporter {
 
     public static final String TEMPLATE_ASSET = "template.apk";
-    public static final String KEYSTORE_ASSET = "debug.keystore";
-    private static final String KEYSTORE_PASS = "pocketstack";
-    private static final String KEY_ALIAS = "pocketstack";
+    /** Same identity as the app's own build: everything PocketStack signs is "NJ". */
+    public static final String KEYSTORE_ASSET = "nj.keystore";
+    private static final String KEYSTORE_PASS = "nj-signing";
+    private static final String KEY_ALIAS = "nj";
 
     private ApkExporter() {
     }
