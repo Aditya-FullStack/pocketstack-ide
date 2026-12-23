@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketWeb IDE - Privacy Policy</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 760px;
+         margin: 0 auto; padding: 28px 20px 64px; line-height: 1.65; color: #16181d; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  .muted { color: #5f6570; font-size: .9rem; }
+  code { background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+  ul { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+<h1>PocketWeb IDE - Privacy Policy</h1>
+<p class="muted">Last updated: 23 December 2026</p>
+
+<p>PocketWeb IDE is a code editor and local web server for Android. It is built so that your work
+stays on your device. This page explains exactly what the app does and does not do with data.</p>
+
+<h2>What we do not collect</h2>
+<ul>
+  <li>No accounts and no sign-in to our servers.</li>
+  <li>No analytics, no crash reporting service, no advertising SDK, no tracking of any kind.</li>
+  <li>No access to your contacts, camera, microphone, location, SMS or call logs.</li>
+  <li>We do not receive your code, your projects or your logs.</li>
+</ul>
+
+<h2>What stays on your device</h2>
+<ul>
+  <li>Your projects, settings and logs are stored in <code>/sdcard/PocketWeb</code> and in the app's
+      private storage.</li>
+  <li>Uninstalling the app does not delete <code>/sdcard/PocketWeb</code>; you can delete it yourself
+      with any file manager.</li>
+</ul>
+
+<h2>When the app uses the network</h2>
+<p>The app only connects to the internet when you ask it to:</p>
+<ul>
+  <li><strong>Python packages</strong> - <code>pip</code> downloads from PyPI when you run a project
+      with a <code>requirements.txt</code>.</li>
+  <li><strong>Node packages</strong> - <code>npm</code> downloads from the npm registry when you run
+      a project with <code>package.json</code>.</li>
+  <li><strong>GitHub</strong> - only when you import a repository or push with your own personal
+      access token. The token is stored in the app's private preferences on your device and is sent
+      only to <code>api.github.com</code>.</li>
+  <li><strong>Updates</strong> - the app checks this project's public release feed on GitHub to see
+      whether a newer version exists. The download happens only if you tap the update action.</li>
+</ul>
+<p>Those requests go directly from your device to PyPI, npm or GitHub. We run no server of our own
+and receive no copy of them.</p>
+
+<h2>Permissions and why</h2>
+<ul>
+  <li><strong>All files access</strong> (<code>MANAGE_EXTERNAL_STORAGE</code>) - so your projects live
+      in a normal folder you can open with any file manager, instead of being hidden inside the app.
+      The app only touches <code>/sdcard/PocketWeb</code>.</li>
+  <li><strong>Internet</strong> - for the package installs, GitHub actions and update check above, and
+      so the local preview server can be reached from other devices on your Wi-Fi.</li>
+  <li><strong>Install packages</strong> - only to install an update you downloaded yourself.</li>
+</ul>
+
+<h2>Local network</h2>
+<p>While a project is running, its server listens on a port on your device, and other devices on the
+same Wi-Fi can open it if they know the address. Stop the server when you do not need it.</p>
+
+<h2>Children</h2>
+<p>The app is a general-purpose developer tool, suitable for all ages, and collects no personal data
+from anyone, including children.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version is published on this page and the date above is updated.</p>
+
+<h2>Contact</h2>
+<p>Questions about privacy: open an issue at
+<a href="https://github.com/Aditya-FullStack/pocketstack-ide/issues">github.com/Aditya-FullStack/pocketstack-ide/issues</a>.</p>
+</body>
+</html>
