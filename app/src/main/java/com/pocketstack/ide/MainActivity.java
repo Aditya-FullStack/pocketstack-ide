@@ -100,6 +100,10 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                 }
             });
         }
+        androidx.recyclerview.widget.RecyclerView list = findViewById(R.id.project_list);
+        if (list != null) {
+            list.setItemAnimator(new androidx.recyclerview.widget.DefaultItemAnimator());
+        }
         adapter = new ProjectAdapter(this);
         list.setAdapter(adapter);
         attachSwipeToDelete();

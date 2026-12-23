@@ -8,7 +8,20 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.25 — not built yet
+## 2026.12.26 — not built yet
+
+**UI polish and fixes**
+
+- Header icons in the project screen were 34dp (below the 44-48dp touch target) - now 44dp with
+  matching padding; the editor's top bar icons went 38dp -> 44dp.
+- Rounded, sentence-case button styles (`Widget.PocketStack.Button` / `.Outlined`, 14dp corners,
+  48dp min height) applied to Settings and the sign-in screen.
+- Preview Site and Publish cards now have a ripple (`clickable` + `selectableItemBackground`) and a
+  duplicate `android:clickable` attribute that broke resource compilation was removed.
+- RecyclerViews use `DefaultItemAnimator`, so list changes animate instead of snapping.
+- Activity transitions come from the theme (slide + fade).
+
+## 2026.12.25
 
 - **Push to GitHub**: project screen -> ⋮ -> Push to GitHub (owner, repo, branch, personal access
   token). Uses the GitHub Git Data API (blobs -> tree -> commit -> ref), so no git binary is needed;

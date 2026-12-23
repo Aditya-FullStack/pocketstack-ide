@@ -190,6 +190,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/save_ports"
+                        style="@style/Widget.PocketStack.Button"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
