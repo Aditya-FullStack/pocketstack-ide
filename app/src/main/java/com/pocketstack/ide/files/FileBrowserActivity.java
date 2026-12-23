@@ -97,7 +97,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
 
         serverCard.setOnClickListener(v -> previewSite());
         findViewById(R.id.btn_more).setOnClickListener(this::showOverflow);
-        findViewById(R.id.card_publish).setOnClickListener(v -> publish());
+        findViewById(R.id.card_publish).setOnClickListener(v -> showPublishOptions());
 
         findViewById(R.id.btn_search).setOnClickListener(v -> toggleSearch());
         findViewById(R.id.btn_share).setOnClickListener(v -> sharePath());
@@ -731,6 +731,22 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 : "Preview Site\nTap to start");
         serverText.setTextColor(running ? 0xFFFFFFFF : getColor(R.color.text_primary));
         serverIcon.setColorFilter(running ? 0xFFFFFFFF : getColor(R.color.text_secondary));
+    }
+
+    /** Publish website: export an APK now, hosting later. */
+    private void showPublishOptions() {
+        String[] options = {"Export as APK", "Publish to online (coming soon)"};
+        new AlertDialog.Builder(this)
+                .setTitle("Publish website")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        publish();
+                    } else {
+                        Toast.makeText(this, "Hosting partner arrives in a later update",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
 
     private void publish() {

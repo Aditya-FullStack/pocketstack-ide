@@ -323,13 +323,6 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
         // Sign-in is not implemented yet: the account icon stays visible but greyed out.
-        MenuItem premium = menu.findItem(R.id.action_premium);
-        if (premium != null) {
-            premium.setEnabled(false);
-            if (premium.getIcon() != null) {
-                premium.getIcon().setAlpha(90);
-            }
-        }
         MenuItem account = menu.findItem(R.id.action_account);
         if (account != null) {
             account.setEnabled(true);
@@ -351,6 +344,14 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     searchInput.setText("");
                 }
             }
+            return true;
+        }
+        if (item.getItemId() == R.id.action_store) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Published store")
+                    .setMessage("Publish your projects to a public store. Coming soon.")
+                    .setPositiveButton("OK", null)
+                    .show();
             return true;
         }
         if (item.getItemId() == R.id.action_github) {

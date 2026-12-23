@@ -16,9 +16,9 @@
         android:title="Search"
         app:showAsAction="always" />
     <item
-        android:id="@+id/action_premium"
-        android:icon="@drawable/ic_crown"
-        android:title="Premium"
+        android:id="@+id/action_store"
+        android:icon="@drawable/ic_store"
+        android:title="Published store"
         app:showAsAction="always" />
     <item
         android:id="@+id/action_account"

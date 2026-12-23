@@ -8,7 +8,16 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.26 — not built yet
+## 2026.12.27 — not built yet
+
+- **Publish website** now opens a chooser: *Export as APK* (existing flow) or *Publish to online*
+  (coming soon). The separate "Publish to online" card is gone.
+- **Published store** left the project screen and became its own icon in the main toolbar.
+- **Premium** moved out of the toolbar into Settings (greyed row under a "Premium" section).
+- **Toolbar title bug**: "PocketStack" wrapped to two lines next to the icons - the title is now
+  single-line with ellipsis at 19sp.
+
+## 2026.12.26
 
 **UI polish and fixes**
 
