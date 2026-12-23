@@ -18,16 +18,16 @@
             android:layout_height="?attr/actionBarSize"
             android:title="@string/app_name"
             app:titleTextColor="@color/text_primary" />
-    </com.google.android.material.appbar.AppBarLayout>
 
-    <TextView
-        android:id="@+id/project_count"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="10dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/project_count"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="18dp"
+            android:paddingBottom="8dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+    </com.google.android.material.appbar.AppBarLayout>
 
     <EditText
         android:id="@+id/search_input"
