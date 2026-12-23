@@ -205,6 +205,20 @@ public final class RuntimeManager {
         }
     }
 
+    private static String sha256(String text) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : bytes) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return String.valueOf(text.hashCode());
+        }
+    }
+
     private byte[] readAsset(String name) {
         try (java.io.InputStream in = app.getAssets().open(name)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
@@ -303,13 +317,41 @@ public final class RuntimeManager {
             log("[pip] pip.whl missing from the app assets");
             return "pip is missing from the app";
         }
-        log("[pip] installing requirements.txt");
+        File pipCache = new File(new File(com.nj.pocketweb.storage.Storage.ensureRoot(app),
+                "cache"), "pip");
+        if (!pipCache.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            pipCache.mkdirs();
+        }
+
+        // Already installed for exactly these requirements? Start immediately.
+        String hash = sha256(body);
+        File marker = new File(target, ".req-sha");
+        if (marker.isFile()) {
+            try {
+                if (hash.equals(ProjectStore.readText(marker).trim())) {
+                    log("[pip] requirements already installed (cached) - starting");
+                    return null;
+                }
+            } catch (IOException ignored) {
+                // Reinstall.
+            }
+        }
+
+        log("[pip] downloading " + body.split("\\n").length + " requirement line(s) into "
+                + pipCache.getAbsolutePath());
         int code = runTool("pip", python, p.dir, 600000,
                 pipWheel.getAbsolutePath() + "/pip", "install", "--no-input",
                 "--disable-pip-version-check", "--no-warn-script-location",
+                "--cache-dir", pipCache.getAbsolutePath(),
                 "--target", target.getAbsolutePath(), "-r", requirements.getAbsolutePath());
         if (code == 0) {
-            log("[pip] dependencies ready in .pylibs");
+            try {
+                ProjectStore.writeText(marker, hash);
+            } catch (IOException ignored) {
+                // Next start simply installs again.
+            }
+            log("[pip] dependencies ready in .pylibs - starting");
             return null;
         }
         log("[pip] install exited with " + code);

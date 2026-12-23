@@ -746,7 +746,9 @@ public class EditorActivity extends AppCompatActivity {
         String relative = project.dir.toURI().relativize(file.toURI()).getPath();
         final String path = "/" + relative;
         final AlertDialog progress = new AlertDialog.Builder(this)
-                .setMessage("Starting " + project.type + " runtime...")
+                .setMessage(Project.TYPE_PYTHON.equals(project.type)
+                        ? "Installing dependencies, then starting Python..."
+                        : "Starting " + project.type + " runtime...")
                 .setCancelable(false)
                 .create();
         progress.show();
@@ -782,7 +784,9 @@ public class EditorActivity extends AppCompatActivity {
     private void runProject() {
         save(false);
         final AlertDialog progress = new AlertDialog.Builder(this)
-                .setMessage("Starting " + project.type + " runtime...")
+                .setMessage(Project.TYPE_PYTHON.equals(project.type)
+                        ? "Installing dependencies, then starting Python..."
+                        : "Starting " + project.type + " runtime...")
                 .setCancelable(false)
                 .create();
         progress.show();

@@ -19,6 +19,11 @@ update.
 - **Smaller APK**: the PHP CLI (`libphp.so`, 24 MB) is no longer shipped - the app only uses
   `php-cgi`. Native payload 166 MB -> 142 MB (arm64), 124 MB -> 105 MB (arm32).
 - **Home screen**: project count line under the toolbar, chevron on each card, calmer empty state.
+- **Python dependencies**: `requirements.txt` is scanned first, wheels are downloaded into
+  `PocketWeb/cache/pip` (shared by every project) and installed into the project's `.pylibs`; the
+  server starts only after that finishes. A second run with the same requirements skips the install
+  entirely (`.pylibs/.req-sha` marker). The dialog says "Installing dependencies, then starting
+  Python...".
 
 - **Renamed to PocketWeb IDE**, with the package id `com.nj.pocketweb` and the storage folder
   `/sdcard/PocketWeb`. On first launch the old `/sdcard/PocketStack` folder (projects, cache, config,
