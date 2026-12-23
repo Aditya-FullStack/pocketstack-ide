@@ -62,23 +62,16 @@ public final class LocalServer {
     private final Project project;
     private final int port;
     private final Logger logger;
-    private final File phpCgi;
-    private final File phpIni;
-    private final File libDir;
-    private final int memoryMb;
+    private final int phpPort;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private volatile boolean running;
 
-    public LocalServer(Project project, int port, File phpCgi, File phpIni, File libDir,
-                       int memoryMb, Logger logger) {
+    public LocalServer(Project project, int port, int phpPort, Logger logger) {
         this.project = project;
         this.port = port;
-        this.phpCgi = phpCgi;
-        this.phpIni = phpIni;
-        this.libDir = libDir;
-        this.memoryMb = memoryMb;
+        this.phpPort = phpPort;
         this.logger = logger;
     }
 
@@ -192,7 +185,7 @@ public final class LocalServer {
         }
         logger.log("[server] " + method + " " + path + " -> " + file.getName());
         if (Project.TYPE_PHP.equals(project.type) && file.getName().endsWith(".php")) {
-            runPhpCgi(method, file, path, queryString, headers, in, out);
+            runPhp(method, file, path, queryString, headers, in, out);
             return;
         }
         byte[] body = readAll(new FileInputStream(file));
@@ -204,135 +197,100 @@ public final class LocalServer {
         respond(out, 200, type, body);
     }
 
-    /** Runs php-cgi the classic CGI way: environment in, headers + body out. */
-    private void runPhpCgi(String method, File script, String path, String queryString,
-                           Map<String, String> headers, InputStream in, OutputStream out) throws IOException {
-        if (phpCgi == null || !phpCgi.isFile()) {
+    /** Sends the request to the persistent php-cgi FastCGI worker. */
+    private void runPhp(String method, File script, String path, String queryString,
+                        Map<String, String> headers, InputStream in, OutputStream out) throws IOException {
+        if (phpPort <= 0) {
             respond(out, 500, "text/plain; charset=utf-8",
-                    "php-cgi is not bundled".getBytes(StandardCharsets.UTF_8));
+                    "php-cgi is not running".getBytes(StandardCharsets.UTF_8));
             return;
         }
-        // "-f script" is the reliable way to tell php-cgi which file to run; PATH_INFO based
-        // resolution is what produced "No input file specified."
-        ProcessBuilder pb = new ProcessBuilder(phpCgi.getAbsolutePath(),
-                "-q",
-                "-d", "cgi.force_redirect=0",
-                "-d", "cgi.fix_pathinfo=0",
-                "-d", "doc_root=" + project.dir.getAbsolutePath(),
-                "-d", "memory_limit=" + memoryMb + "M",
-                "-f", script.getAbsolutePath());
-        pb.directory(project.dir);
-        pb.redirectErrorStream(false);
-        Map<String, String> env = pb.environment();
-        // Without this the linker cannot find libandroid-support / libcrypto next to php-cgi.
-        env.put("LD_LIBRARY_PATH", libDir.getAbsolutePath());
-        env.put("PATH", libDir.getAbsolutePath() + ":/system/bin");
-        env.put("TMPDIR", new File(libDir.getParentFile(), "tmp").getAbsolutePath());
-        env.put("HOME", libDir.getParentFile().getAbsolutePath());
-        env.put("GATEWAY_INTERFACE", "CGI/1.1");
-        env.put("REQUEST_METHOD", method);
-        env.put("SCRIPT_FILENAME", script.getAbsolutePath());
-        env.put("SCRIPT_NAME", path);
-        env.put("QUERY_STRING", queryString);
-        env.put("DOCUMENT_ROOT", project.dir.getAbsolutePath());
-        env.put("SERVER_PROTOCOL", "HTTP/1.1");
-        env.put("SERVER_SOFTWARE", "PocketStack");
-        env.put("REMOTE_ADDR", "127.0.0.1");
-        env.put("REDIRECT_STATUS", "200");
-        env.put("REQUEST_URI", path + (queryString.isEmpty() ? "" : "?" + queryString));
-        env.put("SERVER_NAME", "localhost");
-        env.put("SERVER_PORT", String.valueOf(port));
-        env.put("SERVER_ADDR", "127.0.0.1");
-        env.put("HTTPS", "off");
+        Map<String, String> params = new HashMap<>();
+        params.put("GATEWAY_INTERFACE", "CGI/1.1");
+        params.put("REQUEST_METHOD", method);
+        params.put("SCRIPT_FILENAME", script.getAbsolutePath());
+        params.put("SCRIPT_NAME", path);
+        params.put("REQUEST_URI", path + (queryString.isEmpty() ? "" : "?" + queryString));
+        params.put("QUERY_STRING", queryString);
+        params.put("DOCUMENT_ROOT", project.dir.getAbsolutePath());
+        params.put("SERVER_PROTOCOL", "HTTP/1.1");
+        params.put("SERVER_SOFTWARE", "PocketStack");
+        params.put("SERVER_NAME", "localhost");
+        params.put("SERVER_PORT", String.valueOf(port));
+        params.put("SERVER_ADDR", "127.0.0.1");
+        params.put("REMOTE_ADDR", "127.0.0.1");
+        params.put("HTTPS", "off");
+        params.put("REDIRECT_STATUS", "200");
+        if (headers.containsKey("content-type")) {
+            params.put("CONTENT_TYPE", headers.get("content-type"));
+        }
         for (Map.Entry<String, String> header : headers.entrySet()) {
             String key = header.getKey().toUpperCase(Locale.US).replace('-', '_');
             if (key.equals("CONTENT_TYPE") || key.equals("CONTENT_LENGTH")) {
                 continue;
             }
-            env.put("HTTP_" + key, header.getValue());
+            params.put("HTTP_" + key, header.getValue());
         }
-        if (phpIni != null) {
-            env.put("PHPRC", phpIni.getAbsolutePath());
-        }
-        if (headers.containsKey("content-type")) {
-            env.put("CONTENT_TYPE", headers.get("content-type"));
-        }
+
+        byte[] body = new byte[0];
         if (headers.containsKey("content-length")) {
-            env.put("CONTENT_LENGTH", headers.get("content-length"));
+            int length;
+            try {
+                length = Integer.parseInt(headers.get("content-length").trim());
+            } catch (NumberFormatException e) {
+                length = 0;
+            }
+            body = new byte[Math.max(length, 0)];
+            int read = 0;
+            while (read < body.length) {
+                int n = in.read(body, read, body.length - read);
+                if (n <= 0) {
+                    break;
+                }
+                read += n;
+            }
+            params.put("CONTENT_LENGTH", String.valueOf(body.length));
         }
+
+        byte[] raw;
         try {
-            Process proc = pb.start();
-            if (headers.containsKey("content-length")) {
-                int length;
-                try {
-                    length = Integer.parseInt(headers.get("content-length").trim());
-                } catch (NumberFormatException e) {
-                    length = 0;
-                }
-                OutputStream stdin = proc.getOutputStream();
-                byte[] buffer = new byte[8192];
-                int remaining = length;
-                while (remaining > 0) {
-                    int read = in.read(buffer, 0, Math.min(buffer.length, remaining));
-                    if (read <= 0) {
-                        break;
-                    }
-                    stdin.write(buffer, 0, read);
-                    remaining -= read;
-                }
-                stdin.flush();
-                stdin.close();
-            } else {
-                // php-cgi blocks until stdin is closed, even for GET requests.
-                proc.getOutputStream().close();
-            }
-            byte[] raw = readAll(proc.getInputStream());
-            String err = new String(readAll(proc.getErrorStream()), StandardCharsets.UTF_8).trim();
-            if (!err.isEmpty()) {
-                logger.log("[php] " + err.replace("\n", " | "));
-            }
-            int split = indexOfHeaderEnd(raw);
-            if (split < 0) {
-                String output = new String(raw, StandardCharsets.UTF_8);
-                respond(out, 500, "text/plain; charset=utf-8",
-                        ("php-cgi produced no headers\n\n"
-                                + "script: " + script.getAbsolutePath() + "\n"
-                                + "exit: " + safeExit(proc) + "\n"
-                                + "stdout:\n" + (output.isEmpty() ? "(empty)" : output) + "\n\n"
-                                + "stderr:\n" + (err.isEmpty() ? "(empty)" : err))
-                                .getBytes(StandardCharsets.UTF_8));
-                return;
-            }
-            String head = new String(raw, 0, split, StandardCharsets.ISO_8859_1);
-            int status = 200;
-            StringBuilder extra = new StringBuilder();
-            for (String line : head.split("\r?\n")) {
-                String lower = line.toLowerCase(Locale.US);
-                if (lower.startsWith("status:")) {
-                    try {
-                        status = Integer.parseInt(line.substring(7).trim().split(" ")[0]);
-                    } catch (Exception ignored) {
-                        status = 200;
-                    }
-                } else if (lower.startsWith("content-type:") || lower.startsWith("location:")
-                        || lower.startsWith("set-cookie:") || lower.startsWith("cache-control:")) {
-                    extra.append(line).append("\r\n");
-                }
-            }
-            byte[] body = java.util.Arrays.copyOfRange(raw, split + 4, raw.length);
-            String type = mimeFor(script.getName());
-            String ct = "text/html; charset=utf-8";
-            for (String line : head.split("\r?\n")) {
-                if (line.toLowerCase(Locale.US).startsWith("content-type:")) {
-                    ct = line.substring(13).trim();
-                }
-            }
-            writeResponse(out, status, ct, extra.toString(), body);
-            proc.waitFor();
-        } catch (Exception e) {
-            respond(out, 500, "text/plain; charset=utf-8",
-                    ("php error: " + e.getMessage()).getBytes(StandardCharsets.UTF_8));
+            raw = FastCgi.request(phpPort, params, body, 30000);
+        } catch (IOException e) {
+            logger.log("[php] " + e.getMessage());
+            respond(out, 502, "text/plain; charset=utf-8",
+                    ("php-cgi is not answering on port " + phpPort + "\n\n" + e.getMessage())
+                            .getBytes(StandardCharsets.UTF_8));
+            return;
         }
+        int split = indexOfHeaderEnd(raw);
+        if (split < 0) {
+            respond(out, 500, "text/plain; charset=utf-8",
+                    ("php-cgi returned no headers\n\nscript: " + script.getAbsolutePath()
+                            + "\n\n" + new String(raw, StandardCharsets.UTF_8))
+                            .getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        String head = new String(raw, 0, split, StandardCharsets.ISO_8859_1);
+        int status = 200;
+        StringBuilder extra = new StringBuilder();
+        String contentType = "text/html; charset=utf-8";
+        for (String line : head.split("\r?\n")) {
+            String lower = line.toLowerCase(Locale.US);
+            if (lower.startsWith("status:")) {
+                try {
+                    status = Integer.parseInt(line.substring(7).trim().split(" ")[0]);
+                } catch (Exception ignored) {
+                    status = 200;
+                }
+            } else if (lower.startsWith("content-type:")) {
+                contentType = line.substring(13).trim();
+            } else if (lower.startsWith("location:") || lower.startsWith("set-cookie:")
+                    || lower.startsWith("cache-control:")) {
+                extra.append(line).append("\r\n");
+            }
+        }
+        byte[] responseBody = java.util.Arrays.copyOfRange(raw, split + 4, raw.length);
+        writeResponse(out, status, contentType, extra.toString(), responseBody);
     }
 
     /** Forwards the request to the Node/Python app server and copies the reply back. */

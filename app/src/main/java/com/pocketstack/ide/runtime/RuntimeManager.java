@@ -132,13 +132,25 @@ public final class RuntimeManager {
         log("nativeLibraryDir = " + libDir.getAbsolutePath());
         AssetInstaller.ensureLayout(app);
 
+        int phpPort = Settings.phpPort(app);
         if (Project.TYPE_PHP.equals(p.type)) {
             File phpCgi = PhpRuntime.resolve(app);
             if (!phpCgi.isFile()) {
                 throw new IOException("php-cgi is missing - bundled runtime not found");
             }
-            log("PHP " + PhpRuntime.describe(app) + " via php-cgi (CGI mode)");
+            File ini = HttpdConfigWriter.writePhpIni(app);
+            log("PHP " + PhpRuntime.describe(app) + " as FastCGI on 127.0.0.1:" + phpPort);
             log("PHP memory_limit = " + Settings.phpMemoryMb(app) + "M");
+            launch("php-cgi", p.dir,
+                    phpCgi.getAbsolutePath(),
+                    "-b", "127.0.0.1:" + phpPort,
+                    "-c", ini.getAbsolutePath(),
+                    "-d", "memory_limit=" + Settings.phpMemoryMb(app) + "M");
+            if (!waitForPort(phpPort, 15000)) {
+                throw new IOException("php-cgi did not open port " + phpPort
+                        + " - check the console for the PHP error");
+            }
+            log("php-cgi ready on 127.0.0.1:" + phpPort);
         } else if (Project.TYPE_NODE.equals(p.type)) {
             installNodeModules(p);
             launch("node", p.dir,
@@ -168,9 +180,8 @@ public final class RuntimeManager {
         if (!Settings.isPortFree(port)) {
             throw new IOException("Port " + port + " is already in use by another app");
         }
-        server = new LocalServer(p, port, PhpRuntime.resolve(app),
-                HttpdConfigWriter.writePhpIni(app), libDir, Settings.phpMemoryMb(app),
-                line -> log(line));
+        server = new LocalServer(p, port,
+                Project.TYPE_PHP.equals(p.type) ? phpPort : 0, line -> log(line));
         try {
             server.start();
         } catch (IOException e) {

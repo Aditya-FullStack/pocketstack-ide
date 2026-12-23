@@ -8,7 +8,18 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.21 — current
+## 2026.12.22 — current
+
+**PHP**
+
+- PHP runs as a persistent FastCGI worker (`php-cgi -b 127.0.0.1:<port>`) and the app talks
+  FastCGI to it (`net/FastCgi.java`) instead of spawning php-cgi per request in CGI mode. This
+  removes "No input file specified" (the CGI SAPI was resolving the project folder, not the file)
+  and is much faster.
+- `SCRIPT_FILENAME`, `SCRIPT_NAME`, `REQUEST_URI`, `QUERY_STRING`, `DOCUMENT_ROOT`, `SERVER_*` and
+  `HTTP_*` are sent per request; `memory_limit`, `php.ini` and the version selector still apply.
+
+## 2026.12.21
 
 **PHP runtime selection**
 
