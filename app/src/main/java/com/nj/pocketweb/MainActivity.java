@@ -55,6 +55,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     private ProjectAdapter adapter;
     private android.widget.TextView countLabel;
     private android.widget.EditText searchInput;
+    private android.view.View searchRow;
     private final androidx.activity.result.ActivityResultLauncher<String[]> importPicker =
             registerForActivityResult(
                     new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
@@ -83,6 +84,11 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         list = findViewById(R.id.project_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         searchInput = findViewById(R.id.search_input);
+        searchRow = findViewById(R.id.search_row);
+        android.view.View searchClose = findViewById(R.id.btn_search_close);
+        if (searchClose != null) {
+            searchClose.setOnClickListener(v -> exitSearchMode());
+        }
         if (searchInput != null) {
             searchInput.addTextChangedListener(new android.text.TextWatcher() {
                 @Override
@@ -340,11 +346,19 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         if (item.getItemId() == R.id.action_search) {
             if (searchInput != null) {
                 boolean show = searchInput.getVisibility() != View.VISIBLE;
-                searchInput.setVisibility(show ? View.VISIBLE : View.GONE);
                 if (show) {
+                    searchRow.setVisibility(View.VISIBLE);
+                    searchInput.setVisibility(View.VISIBLE);
                     searchInput.requestFocus();
+                    android.view.inputmethod.InputMethodManager keyboard =
+                            (android.view.inputmethod.InputMethodManager)
+                                    getSystemService(INPUT_METHOD_SERVICE);
+                    if (keyboard != null) {
+                        keyboard.showSoftInput(searchInput,
+                                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                    }
                 } else {
-                    searchInput.setText("");
+                    exitSearchMode();
                 }
             }
             return true;
@@ -555,6 +569,27 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     }
 
     /** Toolbar ke neeche chhoti line: kitne projects hain. */
+    /** Leaves search: clears the query, hides the field and drops the keyboard. */
+    private void exitSearchMode() {
+        if (searchInput == null) {
+            return;
+        }
+        searchInput.setText("");
+        searchInput.clearFocus();
+        if (adapter != null) {
+            adapter.setQuery("");
+        }
+        if (searchRow != null) {
+            searchRow.setVisibility(View.GONE);
+        }
+        searchInput.setVisibility(View.GONE);
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) {
+            keyboard.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        }
+    }
+
     private void updateCount() {
         if (countLabel == null) {
             return;
