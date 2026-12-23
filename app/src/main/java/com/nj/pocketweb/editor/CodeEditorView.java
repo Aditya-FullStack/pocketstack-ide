@@ -62,6 +62,14 @@ public class CodeEditorView extends AppCompatEditText {
     private final Paint gutterBg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gutterText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Plain-text mode skips the syntax pass entirely (fast on big files). */
+    public void setHighlightingEnabled(boolean enabled) {
+        highlightingEnabled = enabled;
+        if (!enabled) {
+            setText(getText());
+        }
+    }
+
     private final Runnable highlightTask = this::highlight;
     private final Runnable historyTask = this::pushHistory;
 
@@ -70,6 +78,7 @@ public class CodeEditorView extends AppCompatEditText {
 
     private int gutterWidth;
     private boolean highlighting;
+    private boolean highlightingEnabled = true;
     private boolean restoring;
     private float textSizeSp = 13f;
     private boolean wrap = true;
@@ -166,7 +175,9 @@ public class CodeEditorView extends AppCompatEditText {
                     return;
                 }
                 handler.removeCallbacks(highlightTask);
-                handler.postDelayed(highlightTask, 320);
+                if (highlightingEnabled) {
+                    handler.postDelayed(highlightTask, 320);
+                }
                 handler.removeCallbacks(historyTask);
                 handler.postDelayed(historyTask, 500);
             }

@@ -11,6 +11,14 @@ update.
 
 ## 2026.12.27
 
+**Editor engine choice (Settings -> Editor)**
+
+- **Default**: the built-in editor with regex highlighting, gutter and find.
+- **Plain text**: same screen without the highlight pass, for large files.
+- **CodeMirror**: a WebView editor bundled in the APK (`assets/codemirror`, 616 KB, works offline)
+  with line numbers, bracket matching/auto-close, active line and HTML/CSS/JS/PHP/Python modes.
+  Saving writes the file and triggers live reload.
+
 **Editor**
 
 - The "Func" chip is gone and the symbol bar scrolls, so the blue play button sits outside the

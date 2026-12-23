@@ -85,6 +85,7 @@ public class SettingsActivity extends AppCompatActivity {
                 new String[]{"application/octet-stream", "application/x-pkcs12", "*/*"}));
         updateSigningStatus();
 
+        setupEditorChoice();
         int premiumId = getResources().getIdentifier("row_premium", "id", getPackageName());
         View premiumRow = premiumId == 0 ? null : findViewById(premiumId);
         if (premiumRow != null) {
@@ -180,6 +181,48 @@ public class SettingsActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    /** Lets the user pick which editor opens a file. */
+    private void setupEditorChoice() {
+        int rowId = getResources().getIdentifier("row_editor", "id", getPackageName());
+        int valueId = getResources().getIdentifier("editor_mode_value", "id", getPackageName());
+        if (rowId == 0 || valueId == 0) {
+            return;
+        }
+        View row = findViewById(rowId);
+        android.widget.TextView value = findViewById(valueId);
+        value.setText(labelFor(Settings.editorMode(this)));
+        row.setOnClickListener(v -> {
+            String[] modes = {Settings.EDITOR_DEFAULT, Settings.EDITOR_PLAIN,
+                    Settings.EDITOR_CODEMIRROR};
+            String[] labels = {"Default (highlighting)", "Plain text (fast)", "CodeMirror"};
+            int current = 0;
+            for (int i = 0; i < modes.length; i++) {
+                if (modes[i].equals(Settings.editorMode(this))) {
+                    current = i;
+                }
+            }
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Editor engine")
+                    .setSingleChoiceItems(labels, current, (dialog, which) -> {
+                        Settings.setEditorMode(this, modes[which]);
+                        value.setText(labels[which]);
+                        dialog.dismiss();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+    }
+
+    private String labelFor(String mode) {
+        if (Settings.EDITOR_PLAIN.equals(mode)) {
+            return "Plain text (fast)";
+        }
+        if (Settings.EDITOR_CODEMIRROR.equals(mode)) {
+            return "CodeMirror";
+        }
+        return "Default (highlighting)";
     }
 
     private void setupPhp() {

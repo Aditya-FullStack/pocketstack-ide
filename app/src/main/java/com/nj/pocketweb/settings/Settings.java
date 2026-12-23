@@ -120,6 +120,20 @@ public final class Settings {
         prefs(ctx).edit().putInt(KEY_PHP_MEMORY, mb).apply();
     }
 
+    // ---- editor ------------------------------------------------------------
+
+    public static final String EDITOR_DEFAULT = "default";
+    public static final String EDITOR_PLAIN = "plain";
+    public static final String EDITOR_CODEMIRROR = "codemirror";
+
+    public static String editorMode(Context ctx) {
+        return prefs(ctx).getString("editor_mode", EDITOR_DEFAULT);
+    }
+
+    public static void setEditorMode(Context ctx, String mode) {
+        prefs(ctx).edit().putString("editor_mode", mode).apply();
+    }
+
     // ---- git ---------------------------------------------------------------
 
     public static String gitOwner(Context ctx) {

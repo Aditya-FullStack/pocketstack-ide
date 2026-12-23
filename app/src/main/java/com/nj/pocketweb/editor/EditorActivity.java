@@ -24,6 +24,7 @@ import com.nj.pocketweb.R;
 import com.nj.pocketweb.export.ApkExporter;
 import com.nj.pocketweb.preview.PreviewActivity;
 import com.nj.pocketweb.project.Project;
+import com.nj.pocketweb.settings.Settings;
 import com.nj.pocketweb.project.ProjectStore;
 import com.nj.pocketweb.runtime.RuntimeManager;
 import com.nj.pocketweb.runtime.RuntimeService;
@@ -97,6 +98,9 @@ public class EditorActivity extends AppCompatActivity {
         project = ProjectStore.load(new File(dir));
 
         editor = findViewById(R.id.editor);
+        if (Settings.EDITOR_PLAIN.equals(Settings.editorMode(this))) {
+            editor.setHighlightingEnabled(false);
+        }
         tabStrip = findViewById(R.id.tab_strip);
         funcBar = findViewById(R.id.func_bar);
         titleView = findViewById(R.id.editor_title);

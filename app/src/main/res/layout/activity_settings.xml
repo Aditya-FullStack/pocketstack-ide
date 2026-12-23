@@ -98,6 +98,32 @@
             </LinearLayout>
 
             <TextView style="@style/SectionLabel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="Editor" />
+
+            <LinearLayout
+                android:id="@+id/row_editor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/RowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Editor engine" />
+
+                <TextView
+                    android:id="@+id/editor_mode_value"
+                    style="@style/RowSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Default" />
+            </LinearLayout>
+
+            <TextView style="@style/SectionLabel" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="Premium" />
 
             <LinearLayout
