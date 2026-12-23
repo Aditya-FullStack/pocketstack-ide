@@ -8,15 +8,6 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.30 — not built yet
-
-**Eruda**
-
-- `ReferenceError: eruda is not defined` happened because the 444 KB script was pushed through
-  `evaluateJavascript` once and the "already injected" flag survived page reloads (live reload made
-  that constant), while the injected code itself did not.
-- The local server now serves the script at `/_pocketstack/eruda.js`; the page gets one small
-  `<script>` tag, and the flag resets on every `onPageStarted`.
 
 ## 2026.12.29
 
