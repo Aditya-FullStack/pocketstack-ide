@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /** Starter content written when a project is created. */
-final class Templates {
+public final class Templates {
 
     private Templates() {
     }
@@ -135,4 +135,112 @@ final class Templates {
                     + "if __name__ == '__main__':\n"
                     + "    port = int(os.environ.get('PORT', '5000'))\n"
                     + "    ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()\n";
+
+    /** Extra starter content applied on top of the plain scaffold. */
+    public static void applyTemplate(Project p, String templateId) throws IOException {
+        if (templateId == null) {
+            return;
+        }
+        switch (templateId) {
+            case "landing":
+                write(p, "index.html", LANDING_HTML);
+                write(p, "styles.css", LANDING_CSS);
+                break;
+            case "blog":
+                write(p, "index.html", BLOG_HTML);
+                write(p, "styles.css", LANDING_CSS);
+                break;
+            case "shop":
+                write(p, "index.html", SHOP_HTML);
+                write(p, "styles.css", LANDING_CSS);
+                break;
+            case "crud":
+                write(p, "index.php", PHP_CRUD);
+                break;
+            case "flask":
+                write(p, "app.py", PY_FLASK);
+                write(p, "requirements.txt", "flask\n");
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static final String LANDING_CSS =
+            "body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#e8eaed}"
+                    + "header{padding:72px 24px;text-align:center}"
+                    + "h1{font-size:2rem;margin:0 0 12px}"
+                    + "p{color:#9aa0a6;max-width:520px;margin:0 auto 28px}"
+                    + "a.btn{display:inline-block;background:#1f6feb;color:#fff;padding:12px 22px;"
+                    + "border-radius:10px;text-decoration:none}"
+                    + "section{padding:32px 24px;max-width:760px;margin:0 auto}"
+                    + ".card{background:#181b21;border:1px solid #24272e;border-radius:14px;"
+                    + "padding:18px;margin-bottom:14px}";
+
+    private static final String LANDING_HTML =
+            "<!doctype html>\n<html><head><meta charset='utf-8'>"
+                    + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    + "<title>My site</title><link rel='stylesheet' href='styles.css'>"
+                    + "<link rel='icon' href='favicon.ico'></head>\n<body>"
+                    + "<header><h1>My site</h1><p>Built with PocketStack, on a phone.</p>"
+                    + "<a class='btn' href='#features'>Get started</a></header>"
+                    + "<section id='features'>"
+                    + "<div class='card'><h3>Fast</h3><p>Static, no build step.</p></div>"
+                    + "<div class='card'><h3>Yours</h3><p>Files live in your own folder.</p></div>"
+                    + "</section></body></html>";
+
+    private static final String BLOG_HTML =
+            "<!doctype html>\n<html><head><meta charset='utf-8'>"
+                    + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    + "<title>My blog</title><link rel='stylesheet' href='styles.css'></head>\n"
+                    + "<body><header><h1>My blog</h1><p>Notes, ideas, and things I build.</p>"
+                    + "</header><section>"
+                    + "<article class='card'><h3>First post</h3>"
+                    + "<p>Edit index.html to write your first post.</p></article>"
+                    + "<article class='card'><h3>Second post</h3><p>...</p></article>"
+                    + "</section></body></html>";
+
+    private static final String SHOP_HTML =
+            "<!doctype html>\n<html><head><meta charset='utf-8'>"
+                    + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    + "<title>My shop</title><link rel='stylesheet' href='styles.css'></head>\n"
+                    + "<body><header><h1>My shop</h1><p>Three things I sell.</p></header>"
+                    + "<section>"
+                    + "<div class='card'><h3>Product one</h3><p>Rs 499</p>"
+                    + "<a class='btn' href='#'>Buy</a></div>"
+                    + "<div class='card'><h3>Product two</h3><p>Rs 799</p>"
+                    + "<a class='btn' href='#'>Buy</a></div>"
+                    + "</section></body></html>";
+
+    private static final String PHP_CRUD =
+            "<?php\n"
+                    + "// Tiny notes app: one file, no database. Data lives in notes.json.\n"
+                    + "$file = __DIR__ . '/notes.json';\n"
+                    + "$notes = file_exists($file) ? json_decode(file_get_contents($file), true) : [];\n"
+                    + "if (!is_array($notes)) { $notes = []; }\n\n"
+                    + "if ($_SERVER['REQUEST_METHOD'] === 'POST') {\n"
+                    + "    if (!empty($_POST['note'])) {\n"
+                    + "        $notes[] = trim($_POST['note']);\n"
+                    + "        file_put_contents($file, json_encode($notes));\n"
+                    + "    }\n"
+                    + "    if (isset($_POST['delete'])) {\n"
+                    + "        unset($notes[(int) $_POST['delete']]);\n"
+                    + "        file_put_contents($file, json_encode(array_values($notes)));\n"
+                    + "    }\n"
+                    + "    header('Location: index.php');\n"
+                    + "    exit;\n"
+                    + "}\n"
+                    + "?><!doctype html>\n<html><head><meta charset='utf-8'>"
+                    + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    + "<title>Notes</title></head><body style='font-family:sans-serif;padding:20px'>"
+                    + "<h2>Notes</h2><form method='post'><input name='note' required>"
+                    + "<button>Add</button></form><ul>\n"
+                    + "<?php foreach ($notes as $i => $n): ?>\n"
+                    + "  <li><?= htmlspecialchars($n) ?> "
+                    + "<form method='post' style='display:inline'>"
+                    + "<input type='hidden' name='delete' value='<?= $i ?>'>"
+                    + "<button>x</button></form></li>\n"
+                    + "<?php endforeach; ?>\n"
+                    + "</ul></body></html>";
+
 }

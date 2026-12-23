@@ -2,6 +2,10 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_github"
+        android:title="Import from GitHub"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_import"
         android:icon="@drawable/ic_import"
         android:title="Import project"

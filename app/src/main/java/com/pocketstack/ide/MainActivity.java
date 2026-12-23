@@ -6,6 +6,7 @@ import com.pocketstack.ide.files.FileBrowserActivity;
 import com.pocketstack.ide.preview.PreviewActivity;
 import com.pocketstack.ide.project.Project;
 import com.pocketstack.ide.project.ProjectStore;
+import com.pocketstack.ide.project.Templates;
 import com.pocketstack.ide.settings.Settings;
 import com.pocketstack.ide.settings.SettingsActivity;
 import com.pocketstack.ide.storage.Storage;
@@ -348,6 +349,10 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             }
             return true;
         }
+        if (item.getItemId() == R.id.action_github) {
+            promptGitHubImport();
+            return true;
+        }
         if (item.getItemId() == R.id.action_import) {
             importPicker.launch(new String[]{"application/zip", "application/octet-stream",
                     "*/*"});
@@ -435,12 +440,100 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                         Project p = ProjectStore.create(this, projectName, projectType);
                         dialog.dismiss();
                         refresh();
-                        startActivity(FileBrowserActivity.intent(this, p.dir));
+                        chooseTemplate(p);
                     } catch (IOException e) {
                         name.setError(e.getMessage());
                     }
                 }));
         dialog.show();
+    }
+
+    /** Offers a starter template for the type that was just created. */
+    private void chooseTemplate(Project p) {
+        String[] ids;
+        String[] labels;
+        if (Project.TYPE_PHP.equals(p.type)) {
+            ids = new String[]{"none", "crud"};
+            labels = new String[]{"Blank project", "Notes app (PHP + JSON)"};
+        } else if (Project.TYPE_PYTHON.equals(p.type)) {
+            ids = new String[]{"none", "flask"};
+            labels = new String[]{"Blank project", "Flask starter"};
+        } else if (Project.TYPE_HTML.equals(p.type)) {
+            ids = new String[]{"none", "landing", "blog", "shop"};
+            labels = new String[]{"Blank project", "Landing page", "Blog", "Shop"};
+        } else {
+            ids = new String[]{"none"};
+            labels = new String[]{"Blank project"};
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Start with")
+                .setItems(labels, (d, which) -> {
+                    String id = ids[which];
+                    if (!"none".equals(id)) {
+                        try {
+                            Templates.applyTemplate(p, id);
+                        } catch (IOException e) {
+                            Toast.makeText(this, "Template failed: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
+                    startActivity(FileBrowserActivity.intent(this, p.dir));
+                })
+                .setCancelable(false)
+                .show();
+    }
+
+    /** Pulls a public GitHub repository into a new project. */
+    private void promptGitHubImport() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+        final android.widget.EditText repoField = new android.widget.EditText(this);
+        repoField.setHint("owner/repo");
+        box.addView(repoField);
+        final android.widget.EditText branchField = new android.widget.EditText(this);
+        branchField.setHint("branch");
+        branchField.setText("main");
+        box.addView(branchField);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Import from GitHub")
+                .setView(box)
+                .setPositiveButton("Import", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String spec = repoField.getText().toString().trim();
+                    String branch = branchField.getText().toString().trim();
+                    if (!spec.contains("/")) {
+                        repoField.setError("Use owner/repo");
+                        return;
+                    }
+                    String owner = spec.substring(0, spec.indexOf('/'));
+                    String repo = spec.substring(spec.indexOf('/') + 1);
+                    dialog.dismiss();
+                    importFromGitHub(owner, repo, branch.isEmpty() ? "main" : branch);
+                }));
+        dialog.show();
+    }
+
+    private void importFromGitHub(String owner, String repo, String branch) {
+        Toast.makeText(this, "Downloading " + owner + "/" + repo, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try (java.io.InputStream in =
+                         com.pocketstack.ide.git.GitHubClient.downloadArchive(owner, repo, branch)) {
+                Project created = ProjectStore.importZip(this, in, repo);
+                runOnUiThread(() -> {
+                    refresh();
+                    Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     @Override

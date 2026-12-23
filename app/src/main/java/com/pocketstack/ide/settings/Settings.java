@@ -120,6 +120,34 @@ public final class Settings {
         prefs(ctx).edit().putInt(KEY_PHP_MEMORY, mb).apply();
     }
 
+    // ---- git ---------------------------------------------------------------
+
+    public static String gitOwner(Context ctx) {
+        return prefs(ctx).getString("git_owner", "");
+    }
+
+    public static String gitRepo(Context ctx) {
+        return prefs(ctx).getString("git_repo", "");
+    }
+
+    public static String gitBranch(Context ctx) {
+        return prefs(ctx).getString("git_branch", "main");
+    }
+
+    public static String gitToken(Context ctx) {
+        return prefs(ctx).getString("git_token", "");
+    }
+
+    public static void setGit(Context ctx, String owner, String repo, String branch,
+                              String token) {
+        prefs(ctx).edit()
+                .putString("git_owner", owner)
+                .putString("git_repo", repo)
+                .putString("git_branch", branch)
+                .putString("git_token", token)
+                .apply();
+    }
+
     public static boolean isValidPort(int port) {
         return port >= 1024 && port <= 65535;
     }

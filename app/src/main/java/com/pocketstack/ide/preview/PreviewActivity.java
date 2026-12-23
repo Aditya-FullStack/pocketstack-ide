@@ -41,6 +41,9 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     private View consolePanel;
     private Project project;
     private boolean desktopMode;
+    private long lastReloadVersion = -1;
+    private final android.os.Handler liveHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
 
     public static Intent intent(android.content.Context ctx, File projectDir, boolean openConsole) {
         return new Intent(ctx, PreviewActivity.class)
@@ -69,6 +72,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         toolbar.setNavigationOnClickListener(v -> finish());
 
         webView = findViewById(R.id.webview);
+        startLiveReload();
         console = findViewById(R.id.console);
         consoleScroll = findViewById(R.id.console_scroll);
         consolePanel = findViewById(R.id.console_panel);
@@ -221,6 +225,26 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             settings.setLoadWithOverviewMode(true);
             settings.setUserAgentString(null);
         }
+    }
+
+    /** Reloads the page when the editor saved a file (live reload). */
+    private void startLiveReload() {
+        liveHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                long version = com.pocketstack.ide.net.LiveReload.version();
+                if (lastReloadVersion < 0) {
+                    lastReloadVersion = version;
+                } else if (version != lastReloadVersion) {
+                    lastReloadVersion = version;
+                    if (RuntimeManager.get(PreviewActivity.this).isRunning()) {
+                        webView.reload();
+                        append("live reload");
+                    }
+                }
+                liveHandler.postDelayed(this, 1500);
+            }
+        }, 1500);
     }
 
     private void toggleConsole() {

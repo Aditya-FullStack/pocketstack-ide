@@ -8,7 +8,20 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.24 — not built yet
+## 2026.12.25 — not built yet
+
+- **Push to GitHub**: project screen -> ⋮ -> Push to GitHub (owner, repo, branch, personal access
+  token). Uses the GitHub Git Data API (blobs -> tree -> commit -> ref), so no git binary is needed;
+  `node_modules`, `.pylibs` and `.git` are skipped. Credentials are remembered in preferences.
+- **Import from GitHub**: toolbar menu, `owner/repo` (+ branch) is downloaded as a zip and becomes a
+  project.
+- **Templates gallery**: after creating a project you pick a starter - Landing page, Blog, Shop
+  (HTML), Notes app (PHP + JSON), Flask starter (Python).
+- **Find & replace across the project**: project screen -> ⋮ -> Find & replace in project; text
+  files only, reports how many files and occurrences changed.
+- **Live reload**: saving in the editor refreshes the preview automatically (1.5 s poll).
+
+## 2026.12.24
 
 **Project list**
 

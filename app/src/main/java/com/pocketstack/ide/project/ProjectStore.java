@@ -315,6 +315,66 @@ public final class ProjectStore {
         }
     }
 
+    /** Text extensions that are safe to search/replace. */
+    private static boolean isText(String name) {
+        String lower = name.toLowerCase(java.util.Locale.US);
+        for (String ext : new String[]{".html", ".htm", ".css", ".js", ".mjs", ".json", ".php",
+                ".py", ".txt", ".md", ".xml", ".svg", ".yml", ".yaml", ".env", ".ini", ".conf"}) {
+            if (lower.endsWith(ext)) {
+                return true;
+            }
+        }
+        return lower.equals(".htaccess");
+    }
+
+    /** Counts (and optionally applies) a find/replace across every text file in the project. */
+    public static int[] searchReplace(Project p, String query, String replacement, boolean apply)
+            throws IOException {
+        int files = 0;
+        int hits = 0;
+        java.util.List<File> all = new java.util.ArrayList<>();
+        collectFiles(p.dir, all);
+        for (File file : all) {
+            if (!isText(file.getName()) || file.length() > 2 * 1024 * 1024) {
+                continue;
+            }
+            String text = readText(file);
+            if (!text.contains(query)) {
+                continue;
+            }
+            int count = 0;
+            int index = 0;
+            while ((index = text.indexOf(query, index)) >= 0) {
+                count++;
+                index += query.length();
+            }
+            files++;
+            hits += count;
+            if (apply) {
+                writeText(file, text.replace(query, replacement));
+            }
+        }
+        return new int[]{files, hits};
+    }
+
+    private static void collectFiles(File dir, java.util.List<File> out) {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            String name = child.getName();
+            if (name.equals("node_modules") || name.equals(".pylibs") || name.startsWith(".")) {
+                continue;
+            }
+            if (child.isDirectory()) {
+                collectFiles(child, out);
+            } else {
+                out.add(child);
+            }
+        }
+    }
+
     public static void save(Project p) throws IOException {
         String json;
         try {

@@ -479,6 +479,7 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void save(boolean toast) {
+        com.pocketstack.ide.net.LiveReload.bump();
         File file = currentFile();
         if (file == null || editor == null) {
             return;

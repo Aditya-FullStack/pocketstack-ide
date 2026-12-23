@@ -194,6 +194,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         menu.getMenu().add(0, 5, 4, "Sort: size");
         menu.getMenu().add(0, 6, 5, "Refresh");
         menu.getMenu().add(0, 7, 6, "Share preview link");
+        menu.getMenu().add(0, 8, 7, "Find & replace in project");
+        menu.getMenu().add(0, 9, 8, "Push to GitHub");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -216,6 +218,12 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                     return true;
                 case 7:
                     sharePreviewLink();
+                    return true;
+                case 8:
+                    promptProjectReplace();
+                    return true;
+                case 9:
+                    promptGitHubPush();
                     return true;
                 default:
                     loadListing();
@@ -260,6 +268,112 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
             // No network.
         }
         return null;
+    }
+
+    private void promptProjectReplace() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+        final android.widget.EditText find = new android.widget.EditText(this);
+        find.setHint("Find");
+        box.addView(find);
+        final android.widget.EditText replace = new android.widget.EditText(this);
+        replace.setHint("Replace with");
+        box.addView(replace);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Find & replace in project")
+                .setView(box)
+                .setPositiveButton("Replace all", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String query = find.getText().toString();
+                    if (query.isEmpty()) {
+                        find.setError("Enter something to find");
+                        return;
+                    }
+                    String replacement = replace.getText().toString();
+                    dialog.dismiss();
+                    new Thread(() -> {
+                        try {
+                            int[] result = ProjectStore.searchReplace(project, query, replacement, true);
+                            runOnUiThread(() -> {
+                                Toast.makeText(this, result[1] + " replacements in "
+                                        + result[0] + " files", Toast.LENGTH_LONG).show();
+                                loadListing();
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    "Replace failed: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+                        }
+                    }).start();
+                }));
+        dialog.show();
+    }
+
+    private void promptGitHubPush() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+        final android.widget.EditText owner = new android.widget.EditText(this);
+        owner.setHint("owner");
+        owner.setText(Settings.gitOwner(this));
+        box.addView(owner);
+        final android.widget.EditText repo = new android.widget.EditText(this);
+        repo.setHint("repo");
+        repo.setText(Settings.gitRepo(this));
+        box.addView(repo);
+        final android.widget.EditText branch = new android.widget.EditText(this);
+        branch.setHint("branch");
+        branch.setText(Settings.gitBranch(this));
+        box.addView(branch);
+        final android.widget.EditText token = new android.widget.EditText(this);
+        token.setHint("personal access token (repo scope)");
+        token.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(token);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Push to GitHub")
+                .setView(box)
+                .setPositiveButton("Push", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String o = owner.getText().toString().trim();
+                    String r = repo.getText().toString().trim();
+                    String b = branch.getText().toString().trim();
+                    String t = token.getText().toString().trim();
+                    if (o.isEmpty() || r.isEmpty() || t.isEmpty()) {
+                        Toast.makeText(this, "Owner, repo and token are required",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Settings.setGit(this, o, r, b.isEmpty() ? "main" : b, t);
+                    dialog.dismiss();
+                    new Thread(() -> {
+                        try {
+                            java.util.List<String> log = new java.util.ArrayList<>();
+                            com.pocketstack.ide.git.GitHubClient.push(project, o, r,
+                                    b.isEmpty() ? "main" : b, t,
+                                    "Update from PocketStack", log);
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    log.isEmpty() ? "Pushed" : log.get(log.size() - 1),
+                                    Toast.LENGTH_LONG).show());
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    "Push failed: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+                        }
+                    }).start();
+                }));
+        dialog.show();
     }
 
     private void projectSettings() {
