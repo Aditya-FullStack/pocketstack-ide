@@ -20,89 +20,111 @@
 <h1>PocketWeb IDE - Privacy Policy</h1>
 <p class="muted">Last updated: 23 December 2026</p>
 
-<p>PocketWeb IDE is a code editor and local web server for Android. This page lists every permission
-the app asks for, what it is used for, and what data the app handles - including the local account
-system.</p>
+<p>PocketWeb IDE is a code editor and local web server for Android. It also has an account system and
+a publishing store. This page lists every permission the app asks for, what the account and store
+store, and what never leaves your device.</p>
 
-<h2>1. Account (local only)</h2>
-<p>The app has a sign-in screen so a shared phone can keep projects separate.</p>
+<h2>1. Your account</h2>
+<p><strong>On the device.</strong> Until you sign in online, the account lives only on your phone: the
+app keeps a random salt and <code>SHA-256(salt + username + password)</code> in its private storage
+and compares hashes when you sign in. The username becomes the <em>owner</em> of projects you create
+and is written into <code>project.json</code>.</p>
+<p><strong>Online account (server).</strong> When you create or sign in to an online account, these
+details are sent to our server and stored there:</p>
 <ul>
-  <li>The account is created and stored <strong>on your device</strong>. There is no server, no
-      email verification and no cloud account.</li>
-  <li>The password is never stored as text. The app keeps a random salt and
-      <code>SHA-256(salt + username + password)</code> in its private storage, and compares hashes
-      when you sign in.</li>
-  <li>The username you sign in with is saved as the <em>owner</em> of projects you create, in
-      <code>project.json</code>, so projects can be attributed later.</li>
-  <li>Nothing about your account is transmitted anywhere. Uninstalling the app removes it.</li>
+  <li>username and email address, and the password <strong>only as a salted hash</strong> - the
+      plain password is never stored or logged;</li>
+  <li>the owner name attached to your projects;</li>
+  <li>if you turn on cloud backup: your project files, compressed, plus a per-file manifest;</li>
+  <li>dates of sign-in and app version, for support and abuse prevention.</li>
+</ul>
+<p>Cloud backup is optional and off unless you switch it on. It is used to restore your projects when
+you sign in on another device. You can delete a backup from the app at any time.</p>
+
+<h2>2. Publishing to the store</h2>
+<p>The app has a publishing feature that makes a project publicly reachable on the internet.</p>
+<ul>
+  <li>Only the project you choose is uploaded, together with its title, description and the owner
+      name. Nothing else from your phone is sent.</li>
+  <li>Published projects are <strong>public</strong>: anyone with the link, and anyone browsing the
+      store, can see the files and content you published. Do not publish secrets, keys or private
+      data.</li>
+  <li>You can unpublish at any time; the files are removed from the store and from our storage.</li>
+  <li>Publishing is a paid or account-only feature in some builds; payments, when they exist, are
+      handled by the payment provider - card and UPI details never reach us.</li>
 </ul>
 
-<h2>2. Permissions, and why each one exists</h2>
+<h2>3. Permissions, and why each one exists</h2>
 <table>
   <tr><th>Permission</th><th>Why</th></tr>
-  <tr><td>Internet</td><td>Package installs (pip, npm), GitHub import/push, update check, and so the
-      local preview server can be opened from another device on your Wi-Fi.</td></tr>
+  <tr><td>Internet</td><td>Package installs (pip, npm), GitHub import/push, sign-in, cloud backup,
+      publishing, update check, and the local preview server on your Wi-Fi.</td></tr>
   <tr><td>All files access<br>(<code>MANAGE_EXTERNAL_STORAGE</code>)</td><td>Projects live in
-      <code>/sdcard/PocketWeb</code>, a normal folder you can open with any file manager instead of
-      being hidden inside the app. The app works only inside that folder.</td></tr>
+      <code>/sdcard/PocketWeb</code>, a normal folder you can open with any file manager. The app
+      works only inside that folder.</td></tr>
   <tr><td>Read/Write external storage<br>(Android 12 and older)</td><td>The same folder access on
-      older Android versions, where all-files access does not exist.</td></tr>
-  <tr><td>Network state</td><td>To show your Wi-Fi address when you share a preview link, and to tell
+      older Android versions.</td></tr>
+  <tr><td>Network state</td><td>To show your Wi-Fi address when you share a preview link and to tell
       you when you are offline.</td></tr>
   <tr><td>Foreground service<br>(+ data sync type)</td><td>Keeps the local server running while you
       are in another app, with a visible notification.</td></tr>
-  <tr><td>Post notifications</td><td>That server notification, and the update-ready notice. You can
-      deny it and the app still works.</td></tr>
-  <tr><td>Install packages</td><td>To install an app update you downloaded yourself. The app never
-      installs anything silently.</td></tr>
+  <tr><td>Post notifications</td><td>That server notification, backup and update notices. You can deny
+      it and the app still works.</td></tr>
+  <tr><td>Install packages</td><td>To install an app update you downloaded yourself. Nothing is
+      installed silently.</td></tr>
 </table>
-<p>The app does <strong>not</strong> request or use your contacts, camera, microphone, location, SMS,
-call logs, calendar or health data.</p>
+<p>The app does <strong>not</strong> request your contacts, camera, microphone, location, SMS, call
+logs, calendar or health data.</p>
 
-<h2>3. What is not collected</h2>
+<h2>4. What is not collected</h2>
 <ul>
-  <li>No analytics, no crash-reporting service, no advertising SDK, no trackers.</li>
-  <li>We run no backend and receive no copy of your code, projects, logs or account.</li>
-  <li>No data is sold or shared with third parties.</li>
+  <li>No advertising SDK and no third-party tracker.</li>
+  <li>No selling or sharing of personal data with third parties.</li>
+  <li>Crash and usage diagnostics are off unless you send a report yourself.</li>
 </ul>
 
-<h2>4. Data stored on your device</h2>
+<h2>5. Data stored on your device</h2>
 <ul>
   <li><code>/sdcard/PocketWeb/projects</code> - your project files.</li>
   <li><code>/sdcard/PocketWeb/config</code> - php.ini and PHP runtime versions.</li>
   <li><code>/sdcard/PocketWeb/cache</code> - downloaded update APK and pip wheel cache.</li>
   <li><code>/sdcard/PocketWeb/logs</code> - PHP error log.</li>
-  <li>App-private storage - settings, the account hash and salt, and installed runtimes.</li>
+  <li>App-private storage - settings, the account hash and salt, installed runtimes.</li>
 </ul>
 <p>Uninstalling the app does not delete <code>/sdcard/PocketWeb</code>; delete it yourself if you want
 those files gone.</p>
 
-<h2>5. When the app uses the network</h2>
+<h2>6. When the app uses the network</h2>
 <ul>
   <li><strong>pip</strong> downloads from PyPI when a project has a <code>requirements.txt</code>.</li>
   <li><strong>npm</strong> downloads from the npm registry when a project has a
       <code>package.json</code>.</li>
   <li><strong>GitHub</strong> - only when you import a repository or push with your own personal
-      access token. The token is kept in the app's private preferences and sent only to
+      access token, which is kept in the app's private preferences and sent only to
       <code>api.github.com</code>.</li>
-  <li><strong>Updates</strong> - the app reads this project's public GitHub release feed to see if a
-      newer version exists; the APK downloads only when you tap the update action.</li>
+  <li><strong>Account, backup and store</strong> - only when you sign in, back up or publish.</li>
+  <li><strong>Updates</strong> - the app reads this project's public GitHub release feed; the APK
+      downloads only when you tap the update action.</li>
 </ul>
-<p>These requests go directly from your device to PyPI, npm or GitHub.</p>
 
-<h2>6. Local network</h2>
+<h2>7. Retention and deletion</h2>
+<p>Device data is yours and stays until you delete it. Server-side data (account, backups, published
+projects) is kept while your account exists; if you delete your account, it is removed within 30 days,
+except records we must keep for tax or legal reasons.</p>
+
+<h2>8. Local network</h2>
 <p>While a project runs, its server listens on a port on your device and other devices on the same
 Wi-Fi can open it if they know the address. Stop the server when you do not need it.</p>
 
-<h2>7. Children</h2>
-<p>The app is a general-purpose developer tool suitable for all ages. It collects no personal data
-from anyone, including children.</p>
+<h2>9. Children</h2>
+<p>The app is a general-purpose developer tool suitable for all ages and does not knowingly collect
+personal data from children. An online account requires a valid email address.</p>
 
-<h2>8. Changes</h2>
+<h2>10. Changes</h2>
 <p>If this policy changes, the new version is published on this page and the date above is updated.</p>
 
-<h2>9. Contact</h2>
-<p>Privacy questions: open an issue at
+<h2>11. Contact</h2>
+<p>Privacy questions or deletion requests: open an issue at
 <a href="https://github.com/Aditya-FullStack/pocketstack-ide/issues">github.com/Aditya-FullStack/pocketstack-ide/issues</a>.</p>
 </body>
 </html>
