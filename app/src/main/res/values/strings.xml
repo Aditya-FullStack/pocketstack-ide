@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PocketWeb IDE</string>
+    <string name="app_title_short">PocketWeb</string>
     <string name="new_project">New project</string>
     <string name="run">Run</string>
     <string name="save">Save</string>

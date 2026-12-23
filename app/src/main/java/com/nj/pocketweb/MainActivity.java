@@ -112,10 +112,11 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
         FloatingActionButton fab = findViewById(R.id.fab_new);
         fab.setOnClickListener(v -> {
-            v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80).withEndAction(() -> {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
-                showNewProjectDialog();
-            }).start();
+            showCreateOptions();
+        });
+        fab.setOnLongClickListener(v -> {
+            showCreateOptions();
+            return true;
         });
         fab.setScaleX(0f);
         fab.setScaleY(0f);
@@ -356,15 +357,6 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     .show();
             return true;
         }
-        if (item.getItemId() == R.id.action_github) {
-            promptGitHubImport();
-            return true;
-        }
-        if (item.getItemId() == R.id.action_import) {
-            importPicker.launch(new String[]{"application/zip", "application/octet-stream",
-                    "*/*"});
-            return true;
-        }
         if (item.getItemId() == R.id.action_account) {
             startActivity(new android.content.Intent(this,
                     com.nj.pocketweb.auth.SignInActivity.class));
@@ -401,6 +393,24 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     }
 
     // ---- create / rename / delete ----------------------------------------
+
+    /** FAB menu: a new project, a ZIP import or a GitHub import - keeps the toolbar free of dots. */
+    private void showCreateOptions() {
+        String[] options = {"New project", "Import from ZIP", "Import from GitHub"};
+        new AlertDialog.Builder(this)
+                .setTitle("Add a project")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        showNewProjectDialog();
+                    } else if (which == 1) {
+                        importPicker.launch(new String[]{"application/zip",
+                                "application/octet-stream", "*/*"});
+                    } else {
+                        promptGitHubImport();
+                    }
+                })
+                .show();
+    }
 
     private void showNewProjectDialog() {
         if (!Storage.hasAccess(this)) {
