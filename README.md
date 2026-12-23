@@ -1,4 +1,4 @@
-# PocketStack <sup>BETA</sup>
+# PocketWeb IDE <sup>BETA</sup>
 
 A HopWeb-style mobile IDE for Android: write HTML/CSS/JS, PHP, Node.js or Python on the phone,
 run it against a local Apache instance, preview it in a WebView, and export a standalone,

@@ -11,6 +11,10 @@ update.
 
 ## 2026.12.27
 
+- **Renamed to PocketWeb IDE** (the PocketStack name is taken). App label and docs changed; the
+  package id stays `com.pocketstack.ide` and the storage folder stays `PocketStack/`, so existing
+  installs keep their projects and can still be updated in place.
+
 - **Publish website** now opens a chooser: *Export as APK* (existing flow) or *Publish to online*
   (coming soon). The separate "Publish to online" card is gone.
 - **Published store** left the project screen and became its own icon in the main toolbar.
