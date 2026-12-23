@@ -11,6 +11,15 @@ update.
 
 ## 2026.12.27
 
+- **Python fix**: `pip` failed with `cannot locate symbol "XML_SetHashSalt16Bytes"` because
+  `libexpat.so` was dropped from the APK when Apache was removed, so `pyexpat` fell back to the
+  older system copy. `libexpat` (and the other libraries only the Python extension modules need)
+  ship again; if `pip` still fails the server no longer starts with a half-installed environment -
+  the real pip error is shown instead.
+- **Smaller APK**: the PHP CLI (`libphp.so`, 24 MB) is no longer shipped - the app only uses
+  `php-cgi`. Native payload 166 MB -> 142 MB (arm64), 124 MB -> 105 MB (arm32).
+- **Home screen**: project count line under the toolbar, chevron on each card, calmer empty state.
+
 - **Renamed to PocketWeb IDE**, with the package id `com.nj.pocketweb` and the storage folder
   `/sdcard/PocketWeb`. On first launch the old `/sdcard/PocketStack` folder (projects, cache, config,
   logs) is moved to `/sdcard/PocketWeb` once, so no project is lost.

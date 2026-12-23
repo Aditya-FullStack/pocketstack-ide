@@ -13,10 +13,15 @@ import argparse, glob, os, shutil, struct, subprocess, sys, tarfile, tempfile, z
 
 BINARIES = {           # termux path -> jniLibs name
     'bin/php-cgi':  'libphp-cgi.so',
-    'bin/php':      'libphp.so',
     'bin/node':     'libnode.so',
     'bin/python3':  'libpython.so',
 }
+# Libraries only reachable from Python's lib-dynload modules (pyexpat -> libexpat, ...).
+# Without them the app falls back to the older system copies and imports fail with a
+# "cannot locate symbol" error.
+EXTRA_LIBS = ['libexpat.so', 'libuuid.so', 'libsqlite3.so', 'libz.so', 'libbz2.so', 'liblzma.so',
+              'libffi.so', 'libssl.so', 'libcrypto.so', 'libncursesw.so', 'libreadline.so']
+
 MODULES = []  # Apache is gone: the app serves sites with its own Java server
 _UNUSED_MODULES = ['mod_mpm_prefork', 'mod_dir', 'mod_mime', 'mod_authz_core', 'mod_rewrite',
            'mod_proxy', 'mod_proxy_http', 'mod_proxy_fcgi', 'mod_unixd', 'mod_authz_host',
@@ -160,6 +165,16 @@ def verify_elf(path):
         return True
 
 
+def pool_lookup(prefixes, name):
+    """First match for a library across the extracted packages."""
+    for prefix in prefixes:
+        for base, dirs, files in os.walk(prefix):
+            for candidate in files:
+                if candidate == name or base_name(candidate) == name:
+                    return os.path.join(base, candidate)
+    return None
+
+
 def extract_deb(deb, dest):
     os.makedirs(dest, exist_ok=True)
     subprocess.run(['ar', 'x', os.path.abspath(deb)], cwd=dest, check=True)
@@ -286,6 +301,31 @@ def main():
         else:
             continue
         break
+
+    # extra libraries that only the python extension modules need (pyexpat -> libexpat, ...)
+    for abi, outdir in (('aarch64', 'arm64-v8a'), ('arm', 'armeabi-v7a')):
+        target_dir = os.path.join(args.out, outdir)
+        placed = 0
+        for wanted in EXTRA_LIBS:
+            found = None
+            for prefix in pools[abi]:
+                for base, dirs, files in os.walk(prefix):
+                    for candidate in files:
+                        if candidate == wanted or base_name(candidate) == wanted:
+                            found = os.path.join(base, candidate)
+                            break
+                    if found:
+                        break
+                if found:
+                    break
+            if not found:
+                print(f"  - extra {wanted} [{outdir}] not found")
+                continue
+            dest = os.path.join(target_dir, wanted)
+            shutil.copy2(found, dest)
+            patch_elf(dest)
+            placed += 1
+        print(f"  extra libraries [{outdir}]: {placed}/{len(EXTRA_LIBS)}")
 
     # python stdlib: one zip per ABI, because lib-dynload holds ABI-specific .so files
     for abi, suffix in (('aarch64', 'arm64'), ('arm', 'arm')):

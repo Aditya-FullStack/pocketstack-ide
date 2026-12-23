@@ -53,6 +53,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     private static boolean updatePromptShown;
 
     private ProjectAdapter adapter;
+    private android.widget.TextView countLabel;
     private android.widget.EditText searchInput;
     private final androidx.activity.result.ActivityResultLauncher<String[]> importPicker =
             registerForActivityResult(
@@ -104,6 +105,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         if (list != null) {
             list.setItemAnimator(new androidx.recyclerview.widget.DefaultItemAnimator());
         }
+        countLabel = findViewById(R.id.project_count);
         adapter = new ProjectAdapter(this);
         list.setAdapter(adapter);
         attachSwipeToDelete();
@@ -389,6 +391,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     }
 
     private void refresh() {
+        updateCount();
         List<Project> projects = ProjectStore.list(this);
         adapter.submit(projects);
         emptyState.setVisibility(projects.isEmpty() ? View.VISIBLE : View.GONE);
@@ -539,6 +542,21 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                         "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    /** Toolbar ke neeche chhoti line: kitne projects hain. */
+    private void updateCount() {
+        if (countLabel == null) {
+            return;
+        }
+        int count;
+        try {
+            count = ProjectStore.list(this).size();
+        } catch (Exception e) {
+            count = 0;
+        }
+        countLabel.setText(count == 0 ? "No projects yet"
+                : count + (count == 1 ? " project" : " projects"));
     }
 
     @Override

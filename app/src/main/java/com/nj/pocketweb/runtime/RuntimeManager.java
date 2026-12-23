@@ -167,7 +167,10 @@ public final class RuntimeManager {
             }
             log("node ready on 127.0.0.1:" + p.port);
         } else if (Project.TYPE_PYTHON.equals(p.type)) {
-            installPythonRequirements(p);
+            String pipError = installPythonRequirements(p);
+            if (pipError != null) {
+                throw new IOException(pipError);
+            }
             launch("python", p.dir,
                     new File(libDir, "libpython.so").getAbsolutePath(),
                     p.entryFileHandle().getName());
@@ -272,40 +275,46 @@ public final class RuntimeManager {
     }
 
     /** Runs "pip install -r requirements.txt" into the project's .pylibs folder. */
-    private void installPythonRequirements(Project p) {
+    /** @return null on success, or a message explaining why the dependencies are missing. */
+    private String installPythonRequirements(Project p) {
         File requirements = new File(p.dir, "requirements.txt");
         if (!requirements.isFile()) {
-            return;
+            return null;
         }
         String body;
         try {
             body = ProjectStore.readText(requirements).trim();
         } catch (IOException e) {
             log("[pip] cannot read requirements.txt: " + e.getMessage());
-            return;
+            return null;
         }
         if (body.isEmpty()) {
-            return;
+            return null;
         }
         File libDir = new File(app.getApplicationInfo().nativeLibraryDir);
         File python = new File(libDir, "libpython.so");
         File target = new File(p.dir, ".pylibs");
         if (!target.exists() && !target.mkdirs()) {
             log("[pip] cannot create " + target);
-            return;
+            return "Cannot create " + target;
         }
         File pipWheel = new File(new File(AssetInstaller.pythonHome(app), "wheels"), "pip.whl");
         if (!pipWheel.isFile()) {
-            log("[pip] pip.whl missing from the app assets - skipping install");
-            return;
+            log("[pip] pip.whl missing from the app assets");
+            return "pip is missing from the app";
         }
         log("[pip] installing requirements.txt");
         int code = runTool("pip", python, p.dir, 600000,
                 pipWheel.getAbsolutePath() + "/pip", "install", "--no-input",
                 "--disable-pip-version-check", "--no-warn-script-location",
                 "--target", target.getAbsolutePath(), "-r", requirements.getAbsolutePath());
-        log(code == 0 ? "[pip] dependencies ready in .pylibs"
-                : "[pip] install exited with " + code + " - starting anyway");
+        if (code == 0) {
+            log("[pip] dependencies ready in .pylibs");
+            return null;
+        }
+        log("[pip] install exited with " + code);
+        return "Dependencies could not be installed (pip exited with " + code
+                + "). Open the console to see the pip output.";
     }
 
     /** Runs a bundled tool, streaming its output into the console with a prefix. */
