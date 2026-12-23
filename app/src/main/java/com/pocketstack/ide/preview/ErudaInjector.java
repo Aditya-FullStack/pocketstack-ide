@@ -4,68 +4,56 @@ import android.content.Context;
 import android.util.Log;
 import android.webkit.WebView;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-
 /**
- * Bundles eruda (the in-page devtools console) inside the APK and injects it into the preview
- * WebView on demand. Bundling beats a CDN reference: it works offline and cannot be blocked.
+ * Adds eruda (the in-page devtools console) to the preview page.
+ *
+ * <p>The 444 KB script is served by the local server at {@code /_pocketstack/eruda.js} and the page
+ * gets one small script tag, instead of pushing the whole source through
+ * {@code evaluateJavascript}. That is why the old build failed with
+ * {@code ReferenceError: eruda is not defined}: the injection was lost on every reload while the
+ * "already injected" flag stayed set.
  */
 public final class ErudaInjector {
 
     private static final String TAG = "ErudaInjector";
-    private static final String ASSET = "eruda.min.js";
+    private static final String LOADER =
+            "(function(){"
+                    + "if(window.eruda&&window.eruda.init){try{window.eruda.init();"
+                    + "window.eruda.show();}catch(e){}return;}"
+                    + "var s=document.createElement('script');"
+                    + "s.src='/_pocketstack/eruda.js';"
+                    + "s.onload=function(){try{window.eruda.init();window.eruda.show();}"
+                    + "catch(e){console.warn('eruda failed',e);}};"
+                    + "s.onerror=function(){console.warn('eruda script could not load');};"
+                    + "document.head.appendChild(s);"
+                    + "})();";
 
-    private static String source;
     private static boolean injected;
 
     private ErudaInjector() {
+    }
+
+    /** Called whenever a page starts loading: the injected tag does not survive a reload. */
+    public static void reset() {
+        injected = false;
     }
 
     public static boolean isInjected() {
         return injected;
     }
 
-    /** First call injects eruda and opens it, later calls just toggle the panel. */
     public static void toggle(Context ctx, WebView webView) {
         if (webView == null) {
             return;
         }
-        if (source == null) {
-            source = read(ctx);
-        }
-        if (source == null) {
-            Log.w(TAG, "eruda.min.js is missing from assets");
-            return;
-        }
-        if (!injected) {
-            webView.evaluateJavascript(source, null);
-            webView.evaluateJavascript("eruda.init({ defaults: { displaySize: 50 } });", null);
-            injected = true;
-        } else {
-            webView.evaluateJavascript("eruda.get('console') && eruda.show();", null);
-        }
+        webView.evaluateJavascript(LOADER, value -> Log.i(TAG, "eruda loader: " + value));
+        injected = true;
     }
 
     public static void showConsole(WebView webView) {
-        if (webView != null && injected) {
-            webView.evaluateJavascript("eruda.show('console');", null);
-        }
-    }
-
-    private static String read(Context ctx) {
-        try (InputStream in = ctx.getAssets().open(ASSET)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                out.write(buffer, 0, read);
-            }
-            return out.toString(StandardCharsets.UTF_8.name());
-        } catch (Exception e) {
-            Log.w(TAG, "Cannot read " + ASSET, e);
-            return null;
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "(function(){if(window.eruda){window.eruda.show('console');}})();", null);
         }
     }
 }

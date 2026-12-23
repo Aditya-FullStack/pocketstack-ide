@@ -187,6 +187,7 @@ public final class RuntimeManager {
         }
         server = new LocalServer(p, port,
                 Project.TYPE_PHP.equals(p.type) ? phpPort : 0, line -> log(line));
+        server.setErudaScript(readAsset("eruda.min.js"));
         try {
             server.start();
         } catch (IOException e) {
@@ -198,6 +199,21 @@ public final class RuntimeManager {
         String lan = localIpv4();
         if (lan != null) {
             log("Also reachable on your network at http://" + lan + ":" + port + "/");
+        }
+    }
+
+    private byte[] readAsset(String name) {
+        try (java.io.InputStream in = app.getAssets().open(name)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+            }
+            return out.toByteArray();
+        } catch (Exception e) {
+            log("asset " + name + " unavailable: " + e.getMessage());
+            return null;
         }
     }
 

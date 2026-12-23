@@ -63,10 +63,16 @@ public final class LocalServer {
     private final int port;
     private final Logger logger;
     private final int phpPort;
+    private byte[] erudaScript;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private volatile boolean running;
+
+    /** Serves the bundled devtools script to the page, so injection is one small tag. */
+    public void setErudaScript(byte[] script) {
+        this.erudaScript = script;
+    }
 
     public LocalServer(Project project, int port, int phpPort, Logger logger) {
         this.project = project;
@@ -156,6 +162,10 @@ public final class LocalServer {
             path = java.net.URLDecoder.decode(path, "UTF-8");
         } catch (Exception ignored) {
             // Keep the raw path.
+        }
+        if (erudaScript != null && "/_pocketstack/eruda.js".equals(path)) {
+            respond(out, 200, "application/javascript; charset=utf-8", erudaScript);
+            return;
         }
         File file = resolve(path);
         if (file == null) {
