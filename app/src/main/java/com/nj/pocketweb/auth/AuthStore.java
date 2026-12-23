@@ -20,15 +20,18 @@ import java.security.MessageDigest;
  */
 public final class AuthStore {
 
-    private static final String SALT_B64 = "KwDAZ7inxiD/ojUYG+ZpFw==";
-    private static final String HASH_B64 = "BPigmxqQRt+dZGm/QWkmctbEWzNyWMDymlkdUWuZqbs=";
+    private static final String SALT_B64 = "K6UGXmpZEu/i5U4kDrEYyg==";
+    private static final String HASH_B64 = "iXjctu/GizeMMk6y39w2wBv7i9kaTOTH/EGCmBrvNwU=";
 
     private static final String PREFS = "auth";
     private static final String KEY_USER = "signed_in_user";
     private static final String KEY_OWNER = "signed_in_owner";
 
+    /** Username of the built-in account. */
+    private static final String BUILTIN_USER = "pocketweb";
+
     /** Owner attribute of the built-in account; later used to attribute published projects. */
-    public static final String DEFAULT_OWNER = "NJ";
+    public static final String DEFAULT_OWNER = "NJ Groups";
 
     private AuthStore() {
     }
@@ -68,7 +71,9 @@ public final class AuthStore {
         if (username == null) {
             return DEFAULT_OWNER;
         }
-        return username.trim().equalsIgnoreCase(DEFAULT_OWNER) ? DEFAULT_OWNER : username.trim();
+        String clean = username.trim();
+        return clean.equalsIgnoreCase(BUILTIN_USER) || clean.equalsIgnoreCase(DEFAULT_OWNER)
+                ? DEFAULT_OWNER : clean;
     }
 
     public static String currentOwner(Context ctx) {
