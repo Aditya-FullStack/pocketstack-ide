@@ -9,18 +9,6 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
-## 2026.12.29
-
-- Editor function bar: the `[` and `]` keys are gone; in their place is a blue **play icon** (44dp
-  touch target, no text). Tapping it starts the runtime if needed and previews **the file that is
-  open** (`/index.html`, `/about.php`, ...), not just the project root.
-
-## 2026.12.28
-
-- Project cards no longer show the `index.php - Apache + php-fpm` / `server.js - port 3000` line.
-- Type badge (WEB / PHP / NODE / PY) is bigger (58dp min width, 12sp bold) with a bordered chip and
-  dark, high-contrast colours instead of pale pastels.
-
 ## 2026.12.27
 
 - **Publish website** now opens a chooser: *Export as APK* (existing flow) or *Publish to online*
@@ -29,6 +17,14 @@ update.
 - **Premium** moved out of the toolbar into Settings (greyed row under a "Premium" section).
 - **Toolbar title bug**: "PocketStack" wrapped to two lines next to the icons - the title is now
   single-line with ellipsis at 19sp.
+- Project cards no longer show the `index.php - Apache + php-fpm` / `server.js - port 3000` line;
+  the WEB / PHP / NODE / PY badge is bigger (58dp, 12sp bold) with a bordered chip and dark,
+  high-contrast colours.
+- Editor function bar: the `[` and `]` keys are replaced by a blue **play icon** (44dp, no text)
+  that starts the runtime if needed and previews **the open file**, not just the project root.
+- **Eruda fix**: the script is served by the local server at `/_pocketstack/eruda.js` and injected as
+  one small tag, with the flag reset on every page load - that was the cause of
+  `ReferenceError: eruda is not defined` after a reload.
 
 ## 2026.12.26
 
