@@ -11,71 +11,98 @@
   h2 { font-size: 1.1rem; margin-top: 2rem; }
   .muted { color: #5f6570; font-size: .9rem; }
   code { background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
-  ul { padding-left: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e7eaef; vertical-align: top; }
+  th { font-weight: 600; }
 </style>
 </head>
 <body>
 <h1>PocketWeb IDE - Privacy Policy</h1>
 <p class="muted">Last updated: 23 December 2026</p>
 
-<p>PocketWeb IDE is a code editor and local web server for Android. It is built so that your work
-stays on your device. This page explains exactly what the app does and does not do with data.</p>
+<p>PocketWeb IDE is a code editor and local web server for Android. This page lists every permission
+the app asks for, what it is used for, and what data the app handles - including the local account
+system.</p>
 
-<h2>What we do not collect</h2>
+<h2>1. Account (local only)</h2>
+<p>The app has a sign-in screen so a shared phone can keep projects separate.</p>
 <ul>
-  <li>No accounts and no sign-in to our servers.</li>
-  <li>No analytics, no crash reporting service, no advertising SDK, no tracking of any kind.</li>
-  <li>No access to your contacts, camera, microphone, location, SMS or call logs.</li>
-  <li>We do not receive your code, your projects or your logs.</li>
+  <li>The account is created and stored <strong>on your device</strong>. There is no server, no
+      email verification and no cloud account.</li>
+  <li>The password is never stored as text. The app keeps a random salt and
+      <code>SHA-256(salt + username + password)</code> in its private storage, and compares hashes
+      when you sign in.</li>
+  <li>The username you sign in with is saved as the <em>owner</em> of projects you create, in
+      <code>project.json</code>, so projects can be attributed later.</li>
+  <li>Nothing about your account is transmitted anywhere. Uninstalling the app removes it.</li>
 </ul>
 
-<h2>What stays on your device</h2>
+<h2>2. Permissions, and why each one exists</h2>
+<table>
+  <tr><th>Permission</th><th>Why</th></tr>
+  <tr><td>Internet</td><td>Package installs (pip, npm), GitHub import/push, update check, and so the
+      local preview server can be opened from another device on your Wi-Fi.</td></tr>
+  <tr><td>All files access<br>(<code>MANAGE_EXTERNAL_STORAGE</code>)</td><td>Projects live in
+      <code>/sdcard/PocketWeb</code>, a normal folder you can open with any file manager instead of
+      being hidden inside the app. The app works only inside that folder.</td></tr>
+  <tr><td>Read/Write external storage<br>(Android 12 and older)</td><td>The same folder access on
+      older Android versions, where all-files access does not exist.</td></tr>
+  <tr><td>Network state</td><td>To show your Wi-Fi address when you share a preview link, and to tell
+      you when you are offline.</td></tr>
+  <tr><td>Foreground service<br>(+ data sync type)</td><td>Keeps the local server running while you
+      are in another app, with a visible notification.</td></tr>
+  <tr><td>Post notifications</td><td>That server notification, and the update-ready notice. You can
+      deny it and the app still works.</td></tr>
+  <tr><td>Install packages</td><td>To install an app update you downloaded yourself. The app never
+      installs anything silently.</td></tr>
+</table>
+<p>The app does <strong>not</strong> request or use your contacts, camera, microphone, location, SMS,
+call logs, calendar or health data.</p>
+
+<h2>3. What is not collected</h2>
 <ul>
-  <li>Your projects, settings and logs are stored in <code>/sdcard/PocketWeb</code> and in the app's
-      private storage.</li>
-  <li>Uninstalling the app does not delete <code>/sdcard/PocketWeb</code>; you can delete it yourself
-      with any file manager.</li>
+  <li>No analytics, no crash-reporting service, no advertising SDK, no trackers.</li>
+  <li>We run no backend and receive no copy of your code, projects, logs or account.</li>
+  <li>No data is sold or shared with third parties.</li>
 </ul>
 
-<h2>When the app uses the network</h2>
-<p>The app only connects to the internet when you ask it to:</p>
+<h2>4. Data stored on your device</h2>
 <ul>
-  <li><strong>Python packages</strong> - <code>pip</code> downloads from PyPI when you run a project
-      with a <code>requirements.txt</code>.</li>
-  <li><strong>Node packages</strong> - <code>npm</code> downloads from the npm registry when you run
-      a project with <code>package.json</code>.</li>
+  <li><code>/sdcard/PocketWeb/projects</code> - your project files.</li>
+  <li><code>/sdcard/PocketWeb/config</code> - php.ini and PHP runtime versions.</li>
+  <li><code>/sdcard/PocketWeb/cache</code> - downloaded update APK and pip wheel cache.</li>
+  <li><code>/sdcard/PocketWeb/logs</code> - PHP error log.</li>
+  <li>App-private storage - settings, the account hash and salt, and installed runtimes.</li>
+</ul>
+<p>Uninstalling the app does not delete <code>/sdcard/PocketWeb</code>; delete it yourself if you want
+those files gone.</p>
+
+<h2>5. When the app uses the network</h2>
+<ul>
+  <li><strong>pip</strong> downloads from PyPI when a project has a <code>requirements.txt</code>.</li>
+  <li><strong>npm</strong> downloads from the npm registry when a project has a
+      <code>package.json</code>.</li>
   <li><strong>GitHub</strong> - only when you import a repository or push with your own personal
-      access token. The token is stored in the app's private preferences on your device and is sent
-      only to <code>api.github.com</code>.</li>
-  <li><strong>Updates</strong> - the app checks this project's public release feed on GitHub to see
-      whether a newer version exists. The download happens only if you tap the update action.</li>
+      access token. The token is kept in the app's private preferences and sent only to
+      <code>api.github.com</code>.</li>
+  <li><strong>Updates</strong> - the app reads this project's public GitHub release feed to see if a
+      newer version exists; the APK downloads only when you tap the update action.</li>
 </ul>
-<p>Those requests go directly from your device to PyPI, npm or GitHub. We run no server of our own
-and receive no copy of them.</p>
+<p>These requests go directly from your device to PyPI, npm or GitHub.</p>
 
-<h2>Permissions and why</h2>
-<ul>
-  <li><strong>All files access</strong> (<code>MANAGE_EXTERNAL_STORAGE</code>) - so your projects live
-      in a normal folder you can open with any file manager, instead of being hidden inside the app.
-      The app only touches <code>/sdcard/PocketWeb</code>.</li>
-  <li><strong>Internet</strong> - for the package installs, GitHub actions and update check above, and
-      so the local preview server can be reached from other devices on your Wi-Fi.</li>
-  <li><strong>Install packages</strong> - only to install an update you downloaded yourself.</li>
-</ul>
+<h2>6. Local network</h2>
+<p>While a project runs, its server listens on a port on your device and other devices on the same
+Wi-Fi can open it if they know the address. Stop the server when you do not need it.</p>
 
-<h2>Local network</h2>
-<p>While a project is running, its server listens on a port on your device, and other devices on the
-same Wi-Fi can open it if they know the address. Stop the server when you do not need it.</p>
-
-<h2>Children</h2>
-<p>The app is a general-purpose developer tool, suitable for all ages, and collects no personal data
+<h2>7. Children</h2>
+<p>The app is a general-purpose developer tool suitable for all ages. It collects no personal data
 from anyone, including children.</p>
 
-<h2>Changes</h2>
+<h2>8. Changes</h2>
 <p>If this policy changes, the new version is published on this page and the date above is updated.</p>
 
-<h2>Contact</h2>
-<p>Questions about privacy: open an issue at
+<h2>9. Contact</h2>
+<p>Privacy questions: open an issue at
 <a href="https://github.com/Aditya-FullStack/pocketstack-ide/issues">github.com/Aditya-FullStack/pocketstack-ide/issues</a>.</p>
 </body>
 </html>

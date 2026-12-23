@@ -11,6 +11,10 @@ update.
 
 ## 2026.12.27
 
+- Privacy policy added (`docs/privacy.html`) and corrected to cover the local account system and the
+  full permission list (Internet, all-files access, legacy storage, network state, foreground
+  service + data sync, notifications, install packages).
+
 **Editor engine choice (Settings -> Editor)**
 
 - **Default**: the built-in editor with regex highlighting, gutter and find.
