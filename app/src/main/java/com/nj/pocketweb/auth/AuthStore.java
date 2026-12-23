@@ -14,8 +14,7 @@ import java.security.MessageDigest;
  * {@code SHA-256(salt + username + NUL + password)}. Sign-in hashes what was typed and compares
  * digests, so the password never appears in the binary.
  *
- * <p>When a real backend exists, {@link RemoteAuth} can replace {@link #verify} without touching
- * the UI. Note that any credential embedded in an APK can be extracted by someone who reverse
+ * <p>Online sign-in lives in {@code cloud.SupabaseAuth}; this class only guards the local account. Note that any credential embedded in an APK can be extracted by someone who reverse
  * engineers it - hashing only stops casual reading.
  */
 public final class AuthStore {
@@ -36,10 +35,6 @@ public final class AuthStore {
     private AuthStore() {
     }
 
-    /** Optional future backend; null means "use the embedded account". */
-    public interface RemoteAuth {
-        boolean signIn(String username, String password);
-    }
 
     public static boolean verify(String username, String password) {
         if (username == null || password == null) {

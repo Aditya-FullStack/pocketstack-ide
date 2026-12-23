@@ -33,7 +33,7 @@ import java.security.KeyStore;
 /** Theme, runtime ports, update check and storage information. */
 public class SettingsActivity extends AppCompatActivity {
 
-    private EditText apachePort;
+    private EditText serverPortField;
     private EditText phpPort;
     private TextView updateStatus;
     private TextView currentVersion;
@@ -52,12 +52,12 @@ public class SettingsActivity extends AppCompatActivity {
         }
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        apachePort = findViewById(R.id.apache_port);
+        serverPortField = findViewById(R.id.apache_port);
         phpPort = findViewById(R.id.php_port);
         updateStatus = findViewById(R.id.update_status);
         currentVersion = findViewById(R.id.current_version);
 
-        apachePort.setText(String.valueOf(Settings.apachePort(this)));
+        serverPortField.setText(String.valueOf(Settings.serverPort(this)));
         phpPort.setText(String.valueOf(Settings.phpPort(this)));
         currentVersion.setText("v" + UpdateChecker.currentVersion());
 
@@ -276,10 +276,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void setupPorts() {
         findViewById(R.id.save_ports).setOnClickListener(v -> {
-            Integer apache = parsePort(apachePort);
+            Integer apache = parsePort(serverPortField);
             Integer php = parsePort(phpPort);
             if (apache == null) {
-                apachePort.setError("1024-65535");
+                serverPortField.setError("1024-65535");
                 return;
             }
             if (php == null) {
@@ -292,7 +292,7 @@ public class SettingsActivity extends AppCompatActivity {
             }
             String apacheProblem = Settings.portProblem(apache);
             if (apacheProblem != null) {
-                apachePort.setError(apacheProblem);
+                serverPortField.setError(apacheProblem);
                 return;
             }
             String phpProblem = Settings.portProblem(php);
@@ -301,7 +301,7 @@ public class SettingsActivity extends AppCompatActivity {
                 return;
             }
             if (!Settings.isPortFree(apache)) {
-                apachePort.setError("Port " + apache + " is already in use on this device");
+                serverPortField.setError("Port " + apache + " is already in use on this device");
                 return;
             }
             int memoryMb;
@@ -324,11 +324,11 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.reset_ports).setOnClickListener(v ->
                 new AlertDialog.Builder(this)
                         .setTitle("Reset ports?")
-                        .setMessage("Apache back to " + Settings.DEFAULT_APACHE_PORT
+                        .setMessage("Apache back to " + Settings.DEFAULT_SERVER_PORT
                                 + ", PHP back to " + Settings.DEFAULT_PHP_PORT + ".")
                         .setPositiveButton("Reset", (d, w) -> {
                             Settings.resetPorts(this);
-                            apachePort.setText(String.valueOf(Settings.apachePort(this)));
+                            serverPortField.setText(String.valueOf(Settings.serverPort(this)));
                             phpPort.setText(String.valueOf(Settings.phpPort(this)));
                         })
                         .setNegativeButton("Cancel", null)

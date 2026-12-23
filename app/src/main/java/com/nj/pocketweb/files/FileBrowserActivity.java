@@ -244,7 +244,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     /** Entry file + port for this project. */
     /** Shares the URL the site is reachable at, so a phone/tablet on the same Wi-Fi can open it. */
     private void sharePreviewLink() {
-        int port = Settings.apachePort(this);
+        int port = Settings.serverPort(this);
         String ip = localIpv4();
         String url = ip == null
                 ? "http://127.0.0.1:" + port + "/"
@@ -805,7 +805,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         serverCard.setBackgroundResource(running ? R.drawable.bg_status_ok : R.drawable.bg_status_idle);
         serverIcon.setImageResource(running ? R.drawable.ic_check : R.drawable.ic_play);
         serverText.setText(running
-                ? "Preview Site\nRunning on " + Settings.apachePort(this)
+                ? "Preview Site\nRunning on " + Settings.serverPort(this)
                 : "Preview Site\nTap to start");
         serverText.setTextColor(running ? 0xFFFFFFFF : getColor(R.color.text_primary));
         serverIcon.setColorFilter(running ? 0xFFFFFFFF : getColor(R.color.text_secondary));

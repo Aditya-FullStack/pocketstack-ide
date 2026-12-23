@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 public final class Settings {
 
     // TCP ports stop at 65535, so 97438 is not usable; 47438 is the closest valid form.
-    public static final int DEFAULT_APACHE_PORT = 47438;
+    public static final int DEFAULT_SERVER_PORT = 47438;
     public static final int DEFAULT_PHP_PORT = 9000;
 
     public static final int THEME_SYSTEM = 0;
@@ -74,15 +74,15 @@ public final class Settings {
 
     // ---- ports ------------------------------------------------------------
 
-    public static int apachePort(Context ctx) {
-        int port = prefs(ctx).getInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT);
+    public static int serverPort(Context ctx) {
+        int port = prefs(ctx).getInt(KEY_APACHE_PORT, DEFAULT_SERVER_PORT);
         // Builds before 2026.12.10 shipped 8080, and 2026.12.10 shipped an invalid 97438.
         if ((port == 8080 || port > 65535) && !prefs(ctx).getBoolean("port_migrated", false)) {
-            port = DEFAULT_APACHE_PORT;
+            port = DEFAULT_SERVER_PORT;
             prefs(ctx).edit().putInt(KEY_APACHE_PORT, port)
                     .putBoolean("port_migrated", true).apply();
         }
-        return isValidPort(port) ? port : DEFAULT_APACHE_PORT;
+        return isValidPort(port) ? port : DEFAULT_SERVER_PORT;
     }
 
     public static void setApachePort(Context ctx, int port) {
@@ -210,7 +210,7 @@ public final class Settings {
 
     public static void resetPorts(Context ctx) {
         prefs(ctx).edit()
-                .putInt(KEY_APACHE_PORT, DEFAULT_APACHE_PORT)
+                .putInt(KEY_APACHE_PORT, DEFAULT_SERVER_PORT)
                 .putInt(KEY_PHP_PORT, DEFAULT_PHP_PORT)
                 .apply();
     }

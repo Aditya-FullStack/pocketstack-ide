@@ -32,9 +32,6 @@ public final class AssetInstaller {
         return new File(ctx.getFilesDir(), "apache");
     }
 
-    public static File modulesDir(Context ctx) {
-        return new File(ctx.getFilesDir(), "apache_modules");
-    }
 
     public static File pythonHome(Context ctx) {
         return new File(ctx.getFilesDir(), "python");
@@ -52,7 +49,6 @@ public final class AssetInstaller {
     public static void ensureLayout(Context ctx) throws IOException {
         mkdirs(apacheDir(ctx));
         mkdirs(new File(apacheDir(ctx), "logs"));
-        mkdirs(modulesDir(ctx));
         mkdirs(pythonHome(ctx));
         mkdirs(tmpDir(ctx));
 

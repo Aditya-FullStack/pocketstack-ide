@@ -89,6 +89,10 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
+        s.setLoadsImagesAutomatically(true);
+        s.setBlockNetworkImage(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setLoadWithOverviewMode(true);
@@ -148,7 +152,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     }
 
     private void loadPreview() {
-        final int port = Settings.apachePort(this);
+        final int port = Settings.serverPort(this);
         String path = getIntent().getStringExtra(EXTRA_PATH);
         if (path == null || path.isEmpty()) {
             path = "/";
@@ -157,16 +161,13 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         }
         final String url = "http://127.0.0.1:" + port + path;
         append("loading " + url);
-        new Thread(() -> {
-            boolean up = RuntimeManager.waitForPort(port, 10000);
-            runOnUiThread(() -> {
-                if (up) {
-                    webView.loadUrl(url);
-                } else {
-                    append("port " + port + " never opened");
-                }
-            });
-        }, "preview-poll").start();
+        // Load immediately; if the server was still coming up, retry once shortly after.
+        webView.loadUrl(url);
+        webView.postDelayed(() -> {
+            if (webView.getUrl() == null || webView.getProgress() < 100) {
+                webView.loadUrl(url);
+            }
+        }, 900);
     }
 
     private void reload() {

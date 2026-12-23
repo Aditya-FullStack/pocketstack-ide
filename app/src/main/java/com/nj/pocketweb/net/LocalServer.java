@@ -198,13 +198,32 @@ public final class LocalServer {
             runPhp(method, file, path, queryString, headers, in, out);
             return;
         }
+        String etag = "W/\"" + file.length() + "-" + file.lastModified() + "\"";
+        String ifNoneMatch = headers.get("if-none-match");
+        if (etag.equals(ifNoneMatch)) {
+            // Not modified: the WebView reuses its copy, so a reload costs one round trip.
+            out.write(("HTTP/1.1 304 Not Modified\r\n"
+                    + "ETag: " + etag + "\r\n"
+                    + "Cache-Control: no-cache\r\n"
+                    + "Connection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+            out.flush();
+            return;
+        }
         byte[] body = readAll(new FileInputStream(file));
         String type = mimeFor(file.getName());
         if ("HEAD".equals(method)) {
             writeHead(out, 200, type, body.length);
             return;
         }
-        respond(out, 200, type, body);
+        String head = "HTTP/1.1 200 OK\r\n"
+                + "Content-Type: " + type + "\r\n"
+                + "Content-Length: " + body.length + "\r\n"
+                + "ETag: " + etag + "\r\n"
+                + "Cache-Control: no-cache\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(head.getBytes(StandardCharsets.ISO_8859_1));
+        out.write(body);
+        out.flush();
     }
 
     /** Sends the request to the persistent php-cgi FastCGI worker. */

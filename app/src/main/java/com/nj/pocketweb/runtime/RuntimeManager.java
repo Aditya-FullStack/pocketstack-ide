@@ -181,7 +181,7 @@ public final class RuntimeManager {
             log("python ready on 127.0.0.1:" + p.port);
         }
 
-        int port = Settings.apachePort(app);
+        int port = Settings.serverPort(app);
         if (port < 1024) {
             throw new IOException("Port " + port + " is below 1024 - Android only allows 1024-65535");
         }

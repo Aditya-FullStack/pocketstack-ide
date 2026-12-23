@@ -97,7 +97,7 @@ public class RuntimeService extends Service {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_play)
                 .setContentTitle("Preview server running")
-                .setContentText("0.0.0.0:" + Settings.apachePort(this) + " \u00B7 tap to open PocketWeb")
+                .setContentText("0.0.0.0:" + Settings.serverPort(this) + " \u00B7 tap to open PocketWeb")
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(openPending)

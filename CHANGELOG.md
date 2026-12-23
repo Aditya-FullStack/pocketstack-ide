@@ -11,6 +11,21 @@ update.
 
 ## 2026.12.28
 
+**Faster preview**
+
+- The PHP FastCGI client keeps one socket open instead of dialling php-cgi per request - that dial
+  was most of the PHP latency.
+- Static files answer with an `ETag`; an unchanged file returns `304 Not Modified`, so a reload
+  transfers no body at all.
+- The preview no longer waits up to 10 s for the port: it loads immediately and retries once after
+  900 ms. WebView also uses its own cache now.
+
+**Cleanup**
+
+- Renamed the legacy `apachePort` naming to `serverPort` everywhere.
+- Deleted dead code: `portLabel`, `showMoreSymbols`, the unused `RemoteAuth` interface and the
+  Apache-era `modulesDir` / `resolveModule` helpers.
+
 - **CodeMirror removed.** The WebView editor crashed on device, so the engine, its assets, the
   activity and the Settings option are gone. Editor choice is now Default (highlighting) or Plain
   text.

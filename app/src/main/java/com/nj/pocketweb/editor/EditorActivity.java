@@ -249,12 +249,6 @@ public class EditorActivity extends AppCompatActivity {
         return view;
     }
 
-    private void showMoreSymbols() {
-        new AlertDialog.Builder(this)
-                .setTitle("Insert")
-                .setItems(MORE_SYMBOLS, (d, which) -> editor.insertAtCursor(MORE_SYMBOLS[which]))
-                .show();
-    }
 
     // ---- tabs -------------------------------------------------------------
 

@@ -26,6 +26,11 @@ public final class FastCgi {
     private static final int STDERR = 7;
     private static final int ROLE_RESPONDER = 1;
 
+    /** One reused connection to the php-cgi worker: spawning a socket per request was the bulk of
+     * the PHP latency on a phone. */
+    private static Socket pooled;
+    private static int pooledPort;
+
     private FastCgi() {
     }
 
@@ -38,8 +43,8 @@ public final class FastCgi {
     /** Same, but collects STDERR into {@code stderrSink} so PHP's own messages are visible. */
     public static byte[] request(int port, Map<String, String> params, byte[] body, int timeoutMs,
                                  java.io.ByteArrayOutputStream stderrSink) throws IOException {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("127.0.0.1", port), timeoutMs);
+        Socket socket = connect(port, timeoutMs);
+        try {
             socket.setSoTimeout(timeoutMs);
             OutputStream out = socket.getOutputStream();
             InputStream in = socket.getInputStream();
@@ -91,6 +96,33 @@ public final class FastCgi {
                 // STDERR is dropped here; php errors normally arrive in the body.
             }
             return response.toByteArray();
+        } catch (IOException first) {
+            closePooled();
+            throw first;
+        }
+    }
+
+    private static synchronized Socket connect(int port, int timeoutMs) throws IOException {
+        if (pooled != null && pooledPort == port && pooled.isConnected() && !pooled.isClosed()) {
+            return pooled;
+        }
+        closePooled();
+        Socket socket = new Socket();
+        socket.connect(new InetSocketAddress("127.0.0.1", port), timeoutMs);
+        pooled = socket;
+        pooledPort = port;
+        return socket;
+    }
+
+    private static synchronized void closePooled() {
+        if (pooled != null) {
+            try {
+                pooled.close();
+            } catch (IOException ignored) {
+                // Nothing to do.
+            }
+            pooled = null;
+            pooledPort = 0;
         }
     }
 

@@ -79,12 +79,6 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
         });
     }
 
-    private static String portLabel(Project p) {
-        if (Project.TYPE_NODE.equals(p.type) || Project.TYPE_PYTHON.equals(p.type)) {
-            return "port " + p.port;
-        }
-        return Project.TYPE_PHP.equals(p.type) ? "Apache + php-fpm" : "static site";
-    }
 
     private static String badgeFor(String type) {
         switch (type) {
