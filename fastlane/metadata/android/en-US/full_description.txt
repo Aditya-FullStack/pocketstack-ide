@@ -1,0 +1,26 @@
+PocketWeb IDE turns your Android phone into a small web development machine. Write code, run a local server and preview your site - no laptop, no root, no setup.
+
+WHAT RUNS
+* HTML/CSS/JS - instant preview with desktop mode
+* PHP 8 through a bundled FastCGI runtime, with php.ini and a memory limit you control
+* Node.js with npm install
+* Python with pip and requirements.txt; wheels are cached, so the second run starts instantly
+
+EDITOR
+* Syntax highlighting, line numbers, find and replace (single file or whole project)
+* Optional CodeMirror engine, or plain text for large files
+* Auto-indent, bracket auto-close, autosave, live reload on save
+
+PROJECTS
+* Everything lives in /sdcard/PocketWeb - your files, in your storage
+* Templates: landing page, blog, shop, PHP notes app, Flask starter
+* Import a project from a ZIP or straight from a GitHub repository
+* Push back to GitHub with a personal access token
+* Duplicate, rename, export as ZIP
+
+PREVIEW
+* Local server on your phone, reachable from other devices on the same Wi-Fi
+* Console drawer with the server log, plus eruda devtools inside the page
+* Share the preview link with anyone on your network
+
+Built for students and freelancers who want to build and show a site from the device in their pocket. The app is free and open source (Apache-2.0).
