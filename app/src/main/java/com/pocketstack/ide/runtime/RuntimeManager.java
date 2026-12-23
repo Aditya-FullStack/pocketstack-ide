@@ -145,7 +145,11 @@ public final class RuntimeManager {
                     phpCgi.getAbsolutePath(),
                     "-b", "127.0.0.1:" + phpPort,
                     "-c", ini.getAbsolutePath(),
-                    "-d", "memory_limit=" + Settings.phpMemoryMb(app) + "M");
+                    "-d", "memory_limit=" + Settings.phpMemoryMb(app) + "M",
+                    // Belt and braces: an old php.ini on disk cannot re-enable error output.
+                    "-d", "display_errors=0",
+                    "-d", "display_startup_errors=0",
+                    "-d", "log_errors=1");
             if (!waitForPort(phpPort, 15000)) {
                 throw new IOException("php-cgi did not open port " + phpPort
                         + " - check the console for the PHP error");

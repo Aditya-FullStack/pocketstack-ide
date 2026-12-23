@@ -158,14 +158,24 @@ public final class HttpdConfigWriter {
     public static File writePhpIni(Context ctx) throws IOException {
         File phpDir = new File(ctx.getFilesDir(), "php");
         File ini = new File(phpDir, "php.ini");
+        String version = "; pocketstack-ini: 2\n";
         if (ini.isFile()) {
-            return ini;
+            String existing = ProjectStore.readText(ini);
+            if (existing.startsWith(version)) {
+                return ini;
+            }
         }
-        String body = "memory_limit = 128M\n"
+        String body = version
+                + "memory_limit = 128M\n"
                 + "upload_max_filesize = 32M\n"
                 + "post_max_size = 32M\n"
-                + "display_errors = On\n"
+                // Errors go to a log file, never into the page the user is looking at.
+                + "display_errors = Off\n"
+                + "display_startup_errors = Off\n"
+                + "log_errors = On\n"
+                + "error_log = \"" + new File(phpDir, "error.log").getAbsolutePath() + "\"\n"
                 + "error_reporting = E_ALL\n"
+                + "html_errors = Off\n"
                 + "date.timezone = UTC\n"
                 + "sys_temp_dir = \"" + AssetInstaller.tmpDir(ctx).getAbsolutePath() + "\"\n"
                 + "opcache.enable = 0\n";
