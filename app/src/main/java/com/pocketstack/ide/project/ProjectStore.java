@@ -31,6 +31,15 @@ public final class ProjectStore {
     }
 
     /** {@code /sdcard/PocketStack} when storage access is granted, app storage otherwise. */
+    /** Logs land in PocketStack/logs so they can be read from any file manager. */
+    public static File logsRoot(Context ctx) {
+        File root = new File(Storage.ensureRoot(ctx), "logs");
+        if (!root.exists() && !root.mkdirs()) {
+            Log.w(TAG, "Could not create logs root: " + root);
+        }
+        return root;
+    }
+
     /** Everything configurable lives next to the projects: PocketStack/config/. */
     public static File configRoot(Context ctx) {
         File root = new File(Storage.ensureRoot(ctx), "config");
@@ -105,7 +114,8 @@ public final class ProjectStore {
 
     /** Folders under PocketStack/ that belong to the app, not to the user. */
     private static final java.util.Set<String> RESERVED =
-            new java.util.HashSet<>(Arrays.asList("cache", "config", "php", "trash", "projects"));
+            new java.util.HashSet<>(Arrays.asList("cache", "config", "logs", "php", "trash",
+                    "projects"));
 
     public static List<Project> list(Context ctx) {
         List<Project> out = new ArrayList<>();

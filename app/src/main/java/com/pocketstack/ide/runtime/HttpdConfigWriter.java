@@ -156,9 +156,9 @@ public final class HttpdConfigWriter {
     }
 
     public static File writePhpIni(Context ctx) throws IOException {
-        File phpDir = new File(ctx.getFilesDir(), "php");
+        File phpDir = ProjectStore.configRoot(ctx);
         File ini = new File(phpDir, "php.ini");
-        String version = "; pocketstack-ini: 2\n";
+        String version = "; pocketstack-ini: 3\n";
         if (ini.isFile()) {
             String existing = ProjectStore.readText(ini);
             if (existing.startsWith(version)) {
@@ -173,7 +173,8 @@ public final class HttpdConfigWriter {
                 + "display_errors = Off\n"
                 + "display_startup_errors = Off\n"
                 + "log_errors = On\n"
-                + "error_log = \"" + new File(phpDir, "error.log").getAbsolutePath() + "\"\n"
+                + "error_log = \"" + new File(ProjectStore.logsRoot(ctx), "php-error.log")
+                .getAbsolutePath() + "\"\n"
                 + "error_reporting = E_ALL\n"
                 + "html_errors = Off\n"
                 + "date.timezone = UTC\n"
