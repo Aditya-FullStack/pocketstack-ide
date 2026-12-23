@@ -1,1 +1,1 @@
-Code, run and preview HTML, PHP, Node and Python on your phone.
+PHP, Node, Python and HTML editor with a local server, on your phone.

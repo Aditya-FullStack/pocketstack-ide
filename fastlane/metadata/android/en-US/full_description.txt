@@ -1,26 +1,33 @@
-PocketWeb IDE turns your Android phone into a small web development machine. Write code, run a local server and preview your site - no laptop, no root, no setup.
+PocketWeb IDE turns your Android phone into a real web development machine: write code, run a local server and preview your site - no laptop, no root, no setup.
 
-WHAT RUNS
-* HTML/CSS/JS - instant preview with desktop mode
-* PHP 8 through a bundled FastCGI runtime, with php.ini and a memory limit you control
-* Node.js with npm install
-* Python with pip and requirements.txt; wheels are cached, so the second run starts instantly
+FOUR RUNTIMES, ALL BUNDLED AND OFFLINE
+* PHP 8 - a real php-cgi runtime on FastCGI, with php.ini, a memory limit you set, and the PHP version selector
+* Node.js - with npm install and package.json support
+* Python 3 - with pip, requirements.txt and a wheel cache, so the second run starts instantly
+* HTML/CSS/JS - static sites preview instantly, with a desktop mode
+
+No separate app, no Termux, no terminal commands. Tap run and the site is live on 127.0.0.1.
 
 EDITOR
-* Syntax highlighting, line numbers, find and replace (single file or whole project)
-* Optional CodeMirror engine, or plain text for large files
+* Syntax highlighting, line numbers, find and replace (single file or the whole project)
+* Three engines to choose from: Default, Plain text (fast) or CodeMirror
 * Auto-indent, bracket auto-close, autosave, live reload on save
 
 PROJECTS
-* Everything lives in /sdcard/PocketWeb - your files, in your storage
+* Everything lives in /sdcard/PocketWeb - your files, in your own storage
 * Templates: landing page, blog, shop, PHP notes app, Flask starter
-* Import a project from a ZIP or straight from a GitHub repository
-* Push back to GitHub with a personal access token
+* Import from a ZIP or straight from a GitHub repository
+* Push to GitHub with a personal access token
 * Duplicate, rename, export as ZIP
 
-PREVIEW
+PREVIEW AND DEBUGGING
 * Local server on your phone, reachable from other devices on the same Wi-Fi
 * Console drawer with the server log, plus eruda devtools inside the page
-* Share the preview link with anyone on your network
+* Share the preview link, open in a real browser, reload, desktop mode
 
-Built for students and freelancers who want to build and show a site from the device in their pocket. The app is free and open source (Apache-2.0).
+PRIVACY
+* No accounts, no analytics, no ads, no tracking
+* Runs fully offline after install; network is used only when you install packages or push to GitHub
+* Free and open source (Apache-2.0)
+
+Built for students and freelancers who want to build, run and show a site from the device in their pocket.
