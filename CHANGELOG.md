@@ -8,7 +8,13 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.28 — not built yet
+## 2026.12.29 — not built yet
+
+- Editor function bar: the `[` and `]` keys are gone; in their place is a blue **play icon** (44dp
+  touch target, no text). Tapping it starts the runtime if needed and previews **the file that is
+  open** (`/index.html`, `/about.php`, ...), not just the project root.
+
+## 2026.12.28
 
 - Project cards no longer show the `index.php - Apache + php-fpm` / `server.js - port 3000` line.
 - Type badge (WEB / PHP / NODE / PY) is bigger (58dp min width, 12sp bold) with a bordered chip and

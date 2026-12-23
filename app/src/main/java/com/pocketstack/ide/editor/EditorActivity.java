@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
@@ -45,7 +46,7 @@ public class EditorActivity extends AppCompatActivity {
     private static final String KEY_FONT = "font_sp";
 
     private static final String[] FUNC_SYMBOLS = {
-            "Tab", "\u21B5", "<", ">", "{", "}", "[", "]", "(", ")"
+            "Tab", "\u21B5", "<", ">", "{", "}", "(", ")"
     };
     private static final String[] MORE_SYMBOLS = {
             "$", "#", "&", "|", "=", ";", ":", "\"", "'", "/", "*", "+", "-", ".",
@@ -187,9 +188,15 @@ public class EditorActivity extends AppCompatActivity {
                 }
             }, 17f, false));
         }
-        TextView run = glyph("\u25B6", v -> runProject(), 18f, true);
-        run.setTextColor(0xFFFFFFFF);
-        run.setBackgroundResource(R.drawable.bg_chip_active);
+        ImageView run = new ImageView(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
+        params.setMargins(dp(4), 0, dp(8), 0);
+        run.setLayoutParams(params);
+        run.setImageResource(R.drawable.ic_play);
+        run.setColorFilter(getColor(R.color.accent));
+        run.setBackgroundResource(R.drawable.bg_chip);
+        run.setContentDescription("Preview this file");
+        run.setOnClickListener(v -> previewCurrentFile());
         funcBar.addView(run);
     }
 
@@ -728,6 +735,49 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     // ---- run / export -----------------------------------------------------
+
+    /** Runs the project runtime (if needed) and previews the file that is open. */
+    private void previewCurrentFile() {
+        if (currentIndex < 0 || currentIndex >= openFiles.size()) {
+            return;
+        }
+        final File file = openFiles.get(currentIndex);
+        save(false);
+        String relative = project.dir.toURI().relativize(file.toURI()).getPath();
+        final String path = "/" + relative;
+        final AlertDialog progress = new AlertDialog.Builder(this)
+                .setMessage("Starting " + project.type + " runtime...")
+                .setCancelable(false)
+                .create();
+        progress.show();
+        new Thread(() -> {
+            String error = null;
+            try {
+                if (!RuntimeManager.get(this).isRunning()) {
+                    RuntimeManager.get(this).start(project);
+                    RuntimeService.start(this);
+                }
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String err = error;
+            runOnUiThread(() -> {
+                progress.dismiss();
+                if (err != null) {
+                    new AlertDialog.Builder(this)
+                            .setTitle("Runtime failed")
+                            .setMessage(err)
+                            .setPositiveButton("Open console", (d, w) ->
+                                    startActivity(PreviewActivity.fileIntent(this, project.dir, path,
+                                            true)))
+                            .setNegativeButton("Close", null)
+                            .show();
+                } else {
+                    startActivity(PreviewActivity.fileIntent(this, project.dir, path, false));
+                }
+            });
+        }, "runtime-start").start();
+    }
 
     private void runProject() {
         save(false);

@@ -45,10 +45,19 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     private final android.os.Handler liveHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
 
-    public static Intent intent(android.content.Context ctx, File projectDir, boolean openConsole) {
+    public static final String EXTRA_PATH = "preview_path";
+
+    /** Opens the project root. */
+        public static Intent intent(android.content.Context ctx, File projectDir, boolean openConsole) {
         return new Intent(ctx, PreviewActivity.class)
                 .putExtra(EXTRA_PROJECT, projectDir.getAbsolutePath())
                 .putExtra(EXTRA_OPEN_CONSOLE, openConsole);
+    }
+
+    /** Opens one file inside the project, e.g. /index.html or /about.php. */
+    public static Intent fileIntent(android.content.Context ctx, File projectDir, String relativePath,
+                                    boolean openConsole) {
+        return intent(ctx, projectDir, openConsole).putExtra(EXTRA_PATH, relativePath);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -134,7 +143,13 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
 
     private void loadPreview() {
         final int port = Settings.apachePort(this);
-        final String url = "http://127.0.0.1:" + port + "/";
+        String path = getIntent().getStringExtra(EXTRA_PATH);
+        if (path == null || path.isEmpty()) {
+            path = "/";
+        } else if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+        final String url = "http://127.0.0.1:" + port + path;
         append("loading " + url);
         new Thread(() -> {
             boolean up = RuntimeManager.waitForPort(port, 10000);
