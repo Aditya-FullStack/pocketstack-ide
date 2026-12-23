@@ -70,7 +70,6 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     public void onBindViewHolder(@NonNull VH holder, int position) {
         Project p = items.get(position);
         holder.name.setText(p.name);
-        holder.meta.setText(p.entryFile + "   -   " + portLabel(p));
         holder.badge.setText(badgeFor(p.type));
         holder.badge.setTextColor(colorFor(p.type));
         holder.itemView.setOnClickListener(v -> listener.onOpen(p));
@@ -103,13 +102,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     private static int colorFor(String type) {
         switch (type) {
             case Project.TYPE_PHP:
-                return Color.parseColor("#8B9DFF");
+                return Color.parseColor("#5B45D6");
             case Project.TYPE_NODE:
-                return Color.parseColor("#7CE38B");
+                return Color.parseColor("#17703A");
             case Project.TYPE_PYTHON:
-                return Color.parseColor("#FFD166");
+                return Color.parseColor("#8A5A00");
             default:
-                return Color.parseColor("#8FD3FF");
+                return Color.parseColor("#0B5FBF");
         }
     }
 
@@ -127,13 +126,11 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
 
     static class VH extends RecyclerView.ViewHolder {
         final TextView name;
-        final TextView meta;
         final TextView badge;
 
         VH(@NonNull View itemView) {
             super(itemView);
             name = itemView.findViewById(R.id.project_name);
-            meta = itemView.findViewById(R.id.project_meta);
             badge = itemView.findViewById(R.id.project_badge);
         }
     }

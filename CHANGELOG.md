@@ -8,7 +8,13 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.27 — not built yet
+## 2026.12.28 — not built yet
+
+- Project cards no longer show the `index.php - Apache + php-fpm` / `server.js - port 3000` line.
+- Type badge (WEB / PHP / NODE / PY) is bigger (58dp min width, 12sp bold) with a bordered chip and
+  dark, high-contrast colours instead of pale pastels.
+
+## 2026.12.27
 
 - **Publish website** now opens a chooser: *Export as APK* (existing flow) or *Publish to online*
   (coming soon). The separate "Publish to online" card is gone.

@@ -13,8 +13,8 @@ android {
         // Versioning scheme: versionName = <year>.<month>.<two-digit release number>
         //                    versionCode = <year><month><two-digit release number>
         // Bump the release number every build; never reuse or delete an old release.
-        versionCode 20261227
-        versionName "2026.12.27"
+        versionCode 20261228
+        versionName "2026.12.28"
         // ABIs are declared by the splits block below (ndk abiFilters conflicts with it).
     }
 
