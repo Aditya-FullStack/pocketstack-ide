@@ -29,12 +29,22 @@ public final class Session {
     }
 
     public static void save(Context ctx, String access, String refresh, String userId, String email) {
+        save(ctx, access, refresh, userId, email, System.currentTimeMillis() + 55 * 60 * 1000L);
+    }
+
+    public static void save(Context ctx, String access, String refresh, String userId, String email,
+                            long expiresAt) {
         prefs(ctx).edit()
                 .putString("access_token", access)
                 .putString("refresh_token", refresh)
                 .putString("user_id", userId)
                 .putString("email", email)
+                .putLong("expires_at", expiresAt)
                 .apply();
+    }
+
+    public static long expiresAt(Context ctx) {
+        return prefs(ctx).getLong("expires_at", 0L);
     }
 
     public static void clear(Context ctx) {

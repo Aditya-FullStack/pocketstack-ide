@@ -198,6 +198,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         menu.getMenu().add(0, 8, 7, "Find & replace in project");
         menu.getMenu().add(0, 9, 8, "Push to GitHub");
         menu.getMenu().add(0, 10, 9, "Back up to cloud");
+        menu.getMenu().add(0, 11, 10, "Restore from cloud");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -229,6 +230,9 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                     return true;
                 case 10:
                     backupToCloud();
+                    return true;
+                case 11:
+                    restoreFromCloud();
                     return true;
                 default:
                     loadListing();
@@ -335,6 +339,56 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                         Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this, "Backup failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    /** Lists the backups of this account and imports the one the user picks. */
+    private void restoreFromCloud() {
+        if (!com.nj.pocketweb.auth.AuthGate.requireSignIn(this, "Cloud restore")) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                java.util.List<String[]> rows =
+                        com.nj.pocketweb.cloud.SupabaseStorage.list(this);
+                if (rows.isEmpty()) {
+                    runOnUiThread(() -> Toast.makeText(this, "No backups in this account yet",
+                            Toast.LENGTH_LONG).show());
+                    return;
+                }
+                String[] names = new String[rows.size()];
+                for (int i = 0; i < rows.size(); i++) {
+                    names[i] = rows.get(i)[0];
+                }
+                runOnUiThread(() -> new AlertDialog.Builder(this)
+                        .setTitle("Restore from cloud")
+                        .setItems(names, (d, which) -> downloadBackup(names[which]))
+                        .setNegativeButton("Cancel", null)
+                        .show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Cloud list failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void downloadBackup(String name) {
+        Toast.makeText(this, "Downloading " + name, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                String userId = com.nj.pocketweb.cloud.Session.userId(this);
+                java.io.File target = new java.io.File(getCacheDir(), "restore-" + name);
+                com.nj.pocketweb.cloud.SupabaseStorage.download(this, userId + "/" + name, target);
+                Project created = ProjectStore.importZip(this,
+                        new java.io.FileInputStream(target), name.replace(".zip", ""));
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                runOnUiThread(() -> Toast.makeText(this, "Restored " + created.name,
+                        Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Restore failed: " + e.getMessage(),
                         Toast.LENGTH_LONG).show());
             }
         }).start();

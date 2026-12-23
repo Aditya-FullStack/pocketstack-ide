@@ -15,6 +15,10 @@ update.
   `pocketweb://auth-callback` deep link, and a "Back up to cloud" action that uploads the project zip
   to the `backups` bucket. `supabase/schema.sql` creates profiles, backups, store rows, buckets and
   RLS policies. Steps: `docs/GOOGLE-OAUTH.md`.
+- **Token refresh**: the session stores an expiry and `SupabaseAuth.validToken` exchanges the refresh
+  token before it runs out, so long sessions do not break.
+- **Restore from cloud**: project screen -> Restore from cloud lists this account's backups and
+  imports the one you pick.
 
 - Privacy policy added (`docs/privacy.html`) and corrected to cover the local account system and the
   full permission list (Internet, all-files access, legacy storage, network state, foreground

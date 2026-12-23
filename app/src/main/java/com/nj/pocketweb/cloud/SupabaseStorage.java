@@ -23,7 +23,7 @@ public final class SupabaseStorage {
     /** Uploads a file; returns the object path. */
     public static String upload(Context ctx, File file, String objectName) throws IOException {
         String userId = Session.userId(ctx);
-        String token = Session.accessToken(ctx);
+        String token = SupabaseAuth.validToken(ctx);
         if (userId == null || token == null) {
             throw new IOException("Sign in first");
         }
@@ -53,7 +53,7 @@ public final class SupabaseStorage {
 
     /** Downloads an object into {@code dest}. */
     public static void download(Context ctx, String objectPath, File dest) throws IOException {
-        String token = Session.accessToken(ctx);
+        String token = SupabaseAuth.validToken(ctx);
         HttpURLConnection c = (HttpURLConnection) new URL(SupabaseConfig.URL
                 + "/storage/v1/object/" + BUCKET + "/" + objectPath).openConnection();
         c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
@@ -70,6 +70,57 @@ public final class SupabaseStorage {
                 out.write(buffer, 0, read);
             }
         }
+    }
+
+    /** Lists the backup files of the signed-in user (name, size, updated_at). */
+    public static java.util.List<String[]> list(Context ctx) throws IOException {
+        String userId = Session.userId(ctx);
+        String token = SupabaseAuth.validToken(ctx);
+        if (userId == null || token == null) {
+            throw new IOException("Sign in first");
+        }
+        HttpURLConnection c = (HttpURLConnection) new URL(SupabaseConfig.URL
+                + "/storage/v1/object/list/" + BUCKET).openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setDoOutput(true);
+        try (OutputStream out = c.getOutputStream()) {
+            out.write(("{\"prefix\":\"" + userId + "\",\"limit\":100,\"sortBy\":{\"column\":"
+                    + "\"name\",\"order\":\"asc\"}}").getBytes(StandardCharsets.UTF_8));
+        }
+        if (c.getResponseCode() >= 400) {
+            throw new IOException("List failed: HTTP " + c.getResponseCode() + " " + error(c));
+        }
+        StringBuilder sb = new StringBuilder();
+        try (java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                sb.append(line);
+            }
+        }
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(sb.toString());
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject o = array.getJSONObject(i);
+                String name = o.optString("name", "");
+                if (name.isEmpty()) {
+                    continue;
+                }
+                long size = 0;
+                org.json.JSONObject meta = o.optJSONObject("metadata");
+                if (meta != null) {
+                    size = meta.optLong("size", 0);
+                }
+                rows.add(new String[]{name, String.valueOf(size)});
+            }
+        } catch (org.json.JSONException e) {
+            throw new IOException("Unexpected list response: " + e.getMessage(), e);
+        }
+        return rows;
     }
 
     private static String error(HttpURLConnection c) {

@@ -104,6 +104,59 @@ public final class SupabaseAuth {
         }
     }
 
+    /** Exchanges the refresh token for a new access token; returns it, or null if it failed. */
+    public static String refresh(android.content.Context ctx) {
+        String refresh = Session.refreshToken(ctx);
+        if (refresh == null) {
+            return null;
+        }
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(
+                    SupabaseConfig.URL + "/auth/v1/token?grant_type=refresh_token").openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(new JSONObject().put("refresh_token", refresh).toString()
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+            if (c.getResponseCode() >= 400) {
+                return null;
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+            JSONObject json = new JSONObject(sb.toString());
+            String access = json.optString("access_token", null);
+            String newRefresh = json.optString("refresh_token", refresh);
+            if (access != null) {
+                Session.save(ctx, access, newRefresh, Session.userId(ctx), Session.email(ctx));
+            }
+            return access;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Returns a usable access token, refreshing it when it is close to expiring. */
+    public static String validToken(android.content.Context ctx) {
+        String token = Session.accessToken(ctx);
+        if (token == null) {
+            return null;
+        }
+        if (System.currentTimeMillis() > Session.expiresAt(ctx) - 120_000L) {
+            String fresh = refresh(ctx);
+            return fresh != null ? fresh : token;
+        }
+        return token;
+    }
+
     public static void signOut(android.content.Context ctx) {
         Session.clear(ctx);
     }
