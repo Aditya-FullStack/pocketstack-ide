@@ -8,7 +8,17 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.22 — current
+## 2026.12.23 — current
+
+- **PHP**: FastCGI length encoding was little-endian (spec: big-endian), so long values such as the
+  absolute `SCRIPT_FILENAME` arrived corrupted and php-cgi never saw the script. Fixed, php-cgi
+  STDERR now reaches the console, and a `PHP self-test: ok` probe runs at start.
+- **Apache removed** from the APK (httpd, 13 modules, apr, apr-util, expat): 56 → 39 native files.
+- **No internal files** in the APK: `assets/README.txt` and `assets/apache_modules/` deleted.
+- **R8**: `-repackageclasses 'ps'`, `-overloadaggressively`, `-allowaccessmodification`, source-file
+  rename, resource shrinking.
+
+## 2026.12.22
 
 **PHP**
 

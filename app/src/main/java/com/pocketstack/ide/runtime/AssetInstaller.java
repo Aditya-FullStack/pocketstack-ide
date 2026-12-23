@@ -56,7 +56,7 @@ public final class AssetInstaller {
         mkdirs(pythonHome(ctx));
         mkdirs(tmpDir(ctx));
 
-        copyAssetTree(ctx, "apache_modules", modulesDir(ctx));
+
         // pip ships as a wheel inside the APK; running "python pip.whl install ..." works
         // without ensurepip (Termux's python has no bundled wheels).
         copyAssetFile(ctx, "pip.whl", new File(new File(pythonHome(ctx), "wheels"), "pip.whl"));

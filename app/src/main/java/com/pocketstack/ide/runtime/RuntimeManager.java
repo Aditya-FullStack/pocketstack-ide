@@ -151,6 +151,7 @@ public final class RuntimeManager {
                         + " - check the console for the PHP error");
             }
             log("php-cgi ready on 127.0.0.1:" + phpPort);
+            selfTestPhp(p, phpPort);
         } else if (Project.TYPE_NODE.equals(p.type)) {
             installNodeModules(p);
             launch("node", p.dir,
@@ -193,6 +194,43 @@ public final class RuntimeManager {
         String lan = localIpv4();
         if (lan != null) {
             log("Also reachable on your network at http://" + lan + ":" + port + "/");
+        }
+    }
+
+    /** Runs a one-line script through FastCGI so a broken PHP setup shows up immediately. */
+    private void selfTestPhp(Project p, int phpPort) {
+        File probe = new File(p.dir, ".pocketstack-ping.php");
+        try {
+            ProjectStore.writeText(probe, "<?php echo 'pong';");
+            java.util.Map<String, String> params = new java.util.HashMap<>();
+            params.put("GATEWAY_INTERFACE", "CGI/1.1");
+            params.put("REQUEST_METHOD", "GET");
+            params.put("SCRIPT_FILENAME", probe.getAbsolutePath());
+            params.put("SCRIPT_NAME", "/.pocketstack-ping.php");
+            params.put("REQUEST_URI", "/.pocketstack-ping.php");
+            params.put("QUERY_STRING", "");
+            params.put("DOCUMENT_ROOT", p.dir.getAbsolutePath());
+            params.put("SERVER_PROTOCOL", "HTTP/1.1");
+            params.put("SERVER_SOFTWARE", "PocketStack");
+            params.put("REMOTE_ADDR", "127.0.0.1");
+            java.io.ByteArrayOutputStream err = new java.io.ByteArrayOutputStream();
+            byte[] raw = com.pocketstack.ide.net.FastCgi.request(phpPort, params, new byte[0],
+                    8000, err);
+            String text = new String(raw, StandardCharsets.UTF_8);
+            String errors = err.toString("UTF-8").trim();
+            if (text.contains("pong")) {
+                log("PHP self-test: ok");
+            } else {
+                log("PHP self-test failed: " + (text.isEmpty() ? "(empty reply)" : text));
+            }
+            if (!errors.isEmpty()) {
+                log("PHP self-test stderr: " + errors.replace("\n", " | "));
+            }
+        } catch (Exception e) {
+            log("PHP self-test error: " + e.getMessage());
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            probe.delete();
         }
     }
 

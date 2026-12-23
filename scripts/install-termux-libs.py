@@ -12,13 +12,13 @@ strings in place to the unversioned name and renames the files to match.
 import argparse, glob, os, shutil, struct, subprocess, sys, tarfile, tempfile, zipfile
 
 BINARIES = {           # termux path -> jniLibs name
-    'bin/httpd':    'libhttpd.so',
     'bin/php-cgi':  'libphp-cgi.so',
     'bin/php':      'libphp.so',
     'bin/node':     'libnode.so',
     'bin/python3':  'libpython.so',
 }
-MODULES = ['mod_mpm_prefork', 'mod_dir', 'mod_mime', 'mod_authz_core', 'mod_rewrite',
+MODULES = []  # Apache is gone: the app serves sites with its own Java server
+_UNUSED_MODULES = ['mod_mpm_prefork', 'mod_dir', 'mod_mime', 'mod_authz_core', 'mod_rewrite',
            'mod_proxy', 'mod_proxy_http', 'mod_proxy_fcgi', 'mod_unixd', 'mod_authz_host',
            'mod_log_config']
 SYSTEM = {'libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libstdc++.so'}

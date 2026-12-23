@@ -13,8 +13,8 @@ android {
         // Versioning scheme: versionName = <year>.<month>.<two-digit release number>
         //                    versionCode = <year><month><two-digit release number>
         // Bump the release number every build; never reuse or delete an old release.
-        versionCode 20261222
-        versionName "2026.12.22"
+        versionCode 20261223
+        versionName "2026.12.23"
         // ABIs are declared by the splits block below (ndk abiFilters conflicts with it).
     }
 
@@ -56,7 +56,8 @@ android {
         }
     }
 
-    // Lint runs out of heap in constrained CI containers; failures there must not block a build.
+    // Lint runs out of heap in constrained containers; failures there must not block a build.
+
     lint {
         checkReleaseBuilds false
         abortOnError false

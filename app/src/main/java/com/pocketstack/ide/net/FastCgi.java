@@ -32,6 +32,12 @@ public final class FastCgi {
     /** Sends one request; returns the raw CGI response (headers + blank line + body). */
     public static byte[] request(int port, Map<String, String> params, byte[] body, int timeoutMs)
             throws IOException {
+        return request(port, params, body, timeoutMs, null);
+    }
+
+    /** Same, but collects STDERR into {@code stderrSink} so PHP's own messages are visible. */
+    public static byte[] request(int port, Map<String, String> params, byte[] body, int timeoutMs,
+                                 java.io.ByteArrayOutputStream stderrSink) throws IOException {
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress("127.0.0.1", port), timeoutMs);
             socket.setSoTimeout(timeoutMs);
@@ -75,6 +81,10 @@ public final class FastCgi {
                 }
                 if (type == STDOUT) {
                     response.write(content);
+                } else if (type == STDERR) {
+                    if (stderrSink != null) {
+                        stderrSink.write(content);
+                    }
                 } else if (type == END_REQUEST) {
                     break;
                 }
@@ -88,10 +98,11 @@ public final class FastCgi {
         if (length < 128) {
             out.write(length);
         } else {
-            out.write((length >> 24) | 0x80);
-            out.write(length);
-            out.write(length >> 8);
-            out.write(length >> 16);
+            // Spec: high bit set, then the 31-bit length big-endian.
+            out.write(((length >> 24) & 0x7f) | 0x80);
+            out.write((length >> 16) & 0xff);
+            out.write((length >> 8) & 0xff);
+            out.write(length & 0xff);
         }
     }
 

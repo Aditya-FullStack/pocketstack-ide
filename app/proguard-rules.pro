@@ -48,3 +48,14 @@
 -repackageclasses 'ps'
 -allowaccessmodification
 -optimizationpasses 5
+
+# --- aggressive shrinking/obfuscation for a closed-source build -----------------
+-allowaccessmodification
+-repackageclasses 'ps'
+-overloadaggressively
+-dontpreverify
+
+# Nothing in the app is meant to be debugged from a stack trace.
+-renamesourcefileattribute SourceFile
+-keepattributes SourceFile,LineNumberTable
+-keepattributes *Annotation*

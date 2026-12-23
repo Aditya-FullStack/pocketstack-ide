@@ -253,8 +253,13 @@ public final class LocalServer {
         }
 
         byte[] raw;
+        java.io.ByteArrayOutputStream phpStderr = new java.io.ByteArrayOutputStream();
         try {
-            raw = FastCgi.request(phpPort, params, body, 30000);
+            raw = FastCgi.request(phpPort, params, body, 30000, phpStderr);
+            String errors = phpStderr.toString("UTF-8").trim();
+            if (!errors.isEmpty()) {
+                logger.log("[php] " + errors.replace("\n", " | "));
+            }
         } catch (IOException e) {
             logger.log("[php] " + e.getMessage());
             respond(out, 502, "text/plain; charset=utf-8",
