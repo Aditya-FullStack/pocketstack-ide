@@ -20,7 +20,7 @@
         android:maxSdkVersion="28" />
 
     <application
-        android:name=".PocketStackApp"
+        android:name=".PocketWebApp"
         android:allowBackup="true"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
@@ -43,38 +43,38 @@
         </activity>
 
         <activity
-            android:name="com.pocketstack.ide.files.FileBrowserActivity"
+            android:name="com.nj.pocketweb.files.FileBrowserActivity"
             android:exported="false"
             android:label="Project" />
 
         <activity
-            android:name="com.pocketstack.ide.auth.SignInActivity"
+            android:name="com.nj.pocketweb.auth.SignInActivity"
             android:exported="false"
             android:label="Account"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name="com.pocketstack.ide.files.ImageViewerActivity"
+            android:name="com.nj.pocketweb.files.ImageViewerActivity"
             android:exported="false"
             android:label="Image" />
 
         <activity
-            android:name="com.pocketstack.ide.editor.EditorActivity"
+            android:name="com.nj.pocketweb.editor.EditorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name="com.pocketstack.ide.settings.SettingsActivity"
+            android:name="com.nj.pocketweb.settings.SettingsActivity"
             android:exported="false"
             android:label="Settings" />
 
         <activity
-            android:name="com.pocketstack.ide.preview.PreviewActivity"
+            android:name="com.nj.pocketweb.preview.PreviewActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
         <service
-            android:name="com.pocketstack.ide.runtime.RuntimeService"
+            android:name="com.nj.pocketweb.runtime.RuntimeService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

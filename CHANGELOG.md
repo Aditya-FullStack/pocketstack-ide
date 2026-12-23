@@ -11,9 +11,12 @@ update.
 
 ## 2026.12.27
 
-- **Renamed to PocketWeb IDE** (the PocketStack name is taken). App label and docs changed; the
-  package id stays `com.pocketstack.ide` and the storage folder stays `PocketStack/`, so existing
-  installs keep their projects and can still be updated in place.
+- **Renamed to PocketWeb IDE**, with the package id `com.nj.pocketweb` and the storage folder
+  `/sdcard/PocketWeb`. On first launch the old `/sdcard/PocketStack` folder (projects, cache, config,
+  logs) is moved to `/sdcard/PocketWeb` once, so no project is lost.
+- Because the package id changed this is a **new app** to Android: the previous
+  `com.pocketstack.ide` build stays installed separately and cannot be updated in place - install
+  this one, then uninstall the old one.
 
 - **Publish website** now opens a chooser: *Export as APK* (existing flow) or *Publish to online*
   (coming soon). The separate "Publish to online" card is gone.

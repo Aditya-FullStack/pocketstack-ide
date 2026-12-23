@@ -1,0 +1,689 @@
+package com.nj.pocketweb;
+
+import com.nj.pocketweb.R;
+import com.nj.pocketweb.editor.EditorActivity;
+import com.nj.pocketweb.files.FileBrowserActivity;
+import com.nj.pocketweb.preview.PreviewActivity;
+import com.nj.pocketweb.project.Project;
+import com.nj.pocketweb.project.ProjectStore;
+import com.nj.pocketweb.project.Templates;
+import com.nj.pocketweb.settings.Settings;
+import com.nj.pocketweb.settings.SettingsActivity;
+import com.nj.pocketweb.storage.Storage;
+import com.nj.pocketweb.update.UpdateChecker;
+import com.nj.pocketweb.update.Updater;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.view.GravityCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
+import java.io.IOException;
+import java.util.List;
+
+/** Project list. Storage permission, update check, settings, swipe-to-delete. */
+public class MainActivity extends AppCompatActivity implements ProjectAdapter.Listener {
+
+    private static final int REQ_LEGACY_STORAGE = 41;
+    private static boolean updatePromptShown;
+
+    private ProjectAdapter adapter;
+    private android.widget.EditText searchInput;
+    private final androidx.activity.result.ActivityResultLauncher<String[]> importPicker =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                    this::onImportPicked);
+    private TextView emptyState;
+    private Toolbar toolbar;
+    private RecyclerView list;
+    private boolean storageDialogShowing;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+        }
+        View title = getLayoutInflater().inflate(R.layout.toolbar_title, toolbar, false);
+        toolbar.addView(title, new Toolbar.LayoutParams(GravityCompat.START));
+        animateBadge(title);
+
+        emptyState = findViewById(R.id.empty_state);
+
+        list = findViewById(R.id.project_list);
+        list.setLayoutManager(new LinearLayoutManager(this));
+        searchInput = findViewById(R.id.search_input);
+        if (searchInput != null) {
+            searchInput.addTextChangedListener(new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int a, int b, int c) {
+                }
+
+                @Override
+                public void afterTextChanged(android.text.Editable s) {
+                    if (adapter != null) {
+                        adapter.setQuery(s == null ? "" : s.toString());
+                    }
+                }
+            });
+        }
+        androidx.recyclerview.widget.RecyclerView list = findViewById(R.id.project_list);
+        if (list != null) {
+            list.setItemAnimator(new androidx.recyclerview.widget.DefaultItemAnimator());
+        }
+        adapter = new ProjectAdapter(this);
+        list.setAdapter(adapter);
+        attachSwipeToDelete();
+
+        FloatingActionButton fab = findViewById(R.id.fab_new);
+        fab.setOnClickListener(v -> {
+            v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80).withEndAction(() -> {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                showNewProjectDialog();
+            }).start();
+        });
+        fab.setScaleX(0f);
+        fab.setScaleY(0f);
+        fab.animate().scaleX(1f).scaleY(1f).setDuration(280)
+                .setInterpolator(new OvershootInterpolator(1.4f)).start();
+
+        askForStorageIfNeeded();
+        checkForUpdatesOnStart();
+    }
+
+    private void animateBadge(View titleView) {
+        View badge = titleView.findViewById(R.id.title_badge);
+        badge.setAlpha(0f);
+        badge.setScaleX(0.6f);
+        badge.setScaleY(0.6f);
+        badge.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(220)
+                .setDuration(320).setInterpolator(new OvershootInterpolator(1.6f)).start();
+    }
+
+    private void attachSwipeToDelete() {
+        ItemTouchHelper helper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
+                0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder a,
+                                  @NonNull RecyclerView.ViewHolder b) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+                Project p = adapter.getAt(holder.getBindingAdapterPosition());
+                if (p == null) {
+                    return;
+                }
+                confirmDelete(p);
+            }
+        });
+        helper.attachToRecyclerView(list);
+    }
+
+    // ---- storage permission ----------------------------------------------
+
+    /** Storage access is required - there is no "skip" path. */
+    private void askForStorageIfNeeded() {
+        if (Storage.hasAccess(this)) {
+            ensureFolder();
+            return;
+        }
+        if (Storage.needsLegacyPermission(this)) {
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_LEGACY_STORAGE);
+            return;
+        }
+        showStorageGate();
+    }
+
+    private void showStorageGate() {
+        if (isFinishing() || storageDialogShowing) {
+            return;
+        }
+        storageDialogShowing = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Storage access required")
+                .setMessage("PocketWeb needs \"All files access\" to keep your projects in "
+                        + Storage.publicRoot().getAbsolutePath()
+                        + ".\n\nGrant it to continue.")
+                .setCancelable(false)
+                .setPositiveButton("Grant access", (d, w) -> {
+                    storageDialogShowing = false;
+                    openAllFilesSettings();
+                })
+                .setNegativeButton("Exit", (d, w) -> finishAffinity())
+                .setOnDismissListener(d -> storageDialogShowing = false)
+                .show();
+    }
+
+    private void openAllFilesSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            ensureFolder();
+            return;
+        }
+        try {
+            startActivity(new Intent(Storage.settingsAction(), Storage.settingsUri(this)));
+        } catch (Exception first) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            } catch (Exception second) {
+                Toast.makeText(this, "Open Settings > Apps > PocketWeb IDE > Permissions", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_LEGACY_STORAGE) {
+            return;
+        }
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            ensureFolder();
+        } else {
+            showStorageGate();
+        }
+    }
+
+    private void ensureFolder() {
+        Storage.ensureRoot(this);
+        refresh();
+    }
+
+    // ---- update check -----------------------------------------------------
+
+    private void checkForUpdatesOnStart() {
+        if (updatePromptShown) {
+            return;
+        }
+        UpdateChecker.check(this, result -> {
+            if (!result.hasUpdate) {
+                return;
+            }
+            updatePromptShown = true;
+            String message = "PocketWeb IDE v" + result.latestVersion + " is available. You are on v"
+                    + result.currentVersion + "."
+                    + (result.notes == null || result.notes.trim().isEmpty()
+                    ? "" : "\n\n" + result.notes.trim());
+            new AlertDialog.Builder(this)
+                    .setTitle("Update available")
+                    .setMessage(message)
+                    .setPositiveButton("Download & install", (d, w) -> downloadUpdate(result))
+                    .setNegativeButton("Later", null)
+                    .show();
+        });
+    }
+
+    private void downloadUpdate(UpdateChecker.Result result) {
+        if (result.apkUrl == null || result.apkUrl.isEmpty()) {
+            openUrl(result.downloadUrl);
+            return;
+        }
+        // Already downloaded earlier? Install straight from PocketWeb/cache.
+        java.io.File cached = Updater.cachedUpdate(this);
+        if (cached != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Update ready to install")
+                    .setMessage("The update was already downloaded ("
+                            + (cached.length() / (1024 * 1024)) + " MB). Install now?")
+                    .setPositiveButton("Install", (d, w) -> Updater.install(this, cached))
+                    .setNegativeButton("Download again", (d, w) -> startUpdateDownload(result))
+                    .show();
+            return;
+        }
+        startUpdateDownload(result);
+    }
+
+    private void startUpdateDownload(UpdateChecker.Result result) {
+        final AlertDialog progress = new AlertDialog.Builder(this)
+                .setTitle("Downloading update (" + UpdateChecker.abiToken() + ")")
+                .setMessage("0%")
+                .setCancelable(false)
+                .create();
+        progress.show();
+        new Thread(() -> Updater.download(this, result.apkUrl, new Updater.Listener() {
+            @Override
+            public void onProgress(int percent) {
+                runOnUiThread(() -> progress.setMessage(percent + "%"));
+            }
+
+            @Override
+            public void onDownloaded(java.io.File apk) {
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    Updater.install(MainActivity.this, apk);
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Update failed")
+                            .setMessage(message)
+                            .setPositiveButton("Open release page", (d, w) -> openUrl(result.downloadUrl))
+                            .setNegativeButton("Close", null)
+                            .show();
+                });
+            }
+        }), "update-download").start();
+    }
+
+    private void openUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ignored) {
+            Toast.makeText(this, "No browser installed", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---- menu -------------------------------------------------------------
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        // Sign-in is not implemented yet: the account icon stays visible but greyed out.
+        MenuItem account = menu.findItem(R.id.action_account);
+        if (account != null) {
+            account.setEnabled(true);
+            account.getIcon().setAlpha(com.nj.pocketweb.auth.AuthStore.isSignedIn(this)
+                    ? 255 : 170);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            if (searchInput != null) {
+                boolean show = searchInput.getVisibility() != View.VISIBLE;
+                searchInput.setVisibility(show ? View.VISIBLE : View.GONE);
+                if (show) {
+                    searchInput.requestFocus();
+                } else {
+                    searchInput.setText("");
+                }
+            }
+            return true;
+        }
+        if (item.getItemId() == R.id.action_store) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Published store")
+                    .setMessage("Publish your projects to a public store. Coming soon.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_github) {
+            promptGitHubImport();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_import) {
+            importPicker.launch(new String[]{"application/zip", "application/octet-stream",
+                    "*/*"});
+            return true;
+        }
+        if (item.getItemId() == R.id.action_account) {
+            startActivity(new android.content.Intent(this,
+                    com.nj.pocketweb.auth.SignInActivity.class));
+            return true;
+        }
+        if (item.getItemId() == R.id.action_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    // ---- list -------------------------------------------------------------
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Storage.hasAccess(this)) {
+            ensureFolder();
+        } else {
+            refresh();
+            askForStorageIfNeeded();
+        }
+    }
+
+    private void refresh() {
+        List<Project> projects = ProjectStore.list(this);
+        adapter.submit(projects);
+        emptyState.setVisibility(projects.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!projects.isEmpty()) {
+            list.scheduleLayoutAnimation();
+        }
+    }
+
+    // ---- create / rename / delete ----------------------------------------
+
+    private void showNewProjectDialog() {
+        if (!Storage.hasAccess(this)) {
+            askForStorageIfNeeded();
+            return;
+        }
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+
+        final EditText name = new EditText(this);
+        name.setHint("Project name (must be unique)");
+        name.setInputType(InputType.TYPE_CLASS_TEXT);
+        wrap.addView(name);
+
+        final Spinner type = new Spinner(this);
+        ArrayAdapter<String> types = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"HTML / CSS / JS", "PHP", "Node.js", "Python"});
+        type.setAdapter(types);
+        wrap.addView(type);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("New project")
+                .setView(wrap)
+                .setPositiveButton("Create", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String[] keys = {Project.TYPE_HTML, Project.TYPE_PHP, Project.TYPE_NODE, Project.TYPE_PYTHON};
+                    String projectType = keys[type.getSelectedItemPosition()];
+                    String projectName = name.getText().toString().trim();
+                    if (projectName.isEmpty()) {
+                        name.setError("Enter a name");
+                        return;
+                    }
+                    if (ProjectStore.nameExists(this, projectName)) {
+                        name.setError("A project called \"" + projectName + "\" already exists");
+                        return;
+                    }
+                    try {
+                        Project p = ProjectStore.create(this, projectName, projectType);
+                        dialog.dismiss();
+                        refresh();
+                        chooseTemplate(p);
+                    } catch (IOException e) {
+                        name.setError(e.getMessage());
+                    }
+                }));
+        dialog.show();
+    }
+
+    /** Offers a starter template for the type that was just created. */
+    private void chooseTemplate(Project p) {
+        String[] ids;
+        String[] labels;
+        if (Project.TYPE_PHP.equals(p.type)) {
+            ids = new String[]{"none", "crud"};
+            labels = new String[]{"Blank project", "Notes app (PHP + JSON)"};
+        } else if (Project.TYPE_PYTHON.equals(p.type)) {
+            ids = new String[]{"none", "flask"};
+            labels = new String[]{"Blank project", "Flask starter"};
+        } else if (Project.TYPE_HTML.equals(p.type)) {
+            ids = new String[]{"none", "landing", "blog", "shop"};
+            labels = new String[]{"Blank project", "Landing page", "Blog", "Shop"};
+        } else {
+            ids = new String[]{"none"};
+            labels = new String[]{"Blank project"};
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Start with")
+                .setItems(labels, (d, which) -> {
+                    String id = ids[which];
+                    if (!"none".equals(id)) {
+                        try {
+                            Templates.applyTemplate(p, id);
+                        } catch (IOException e) {
+                            Toast.makeText(this, "Template failed: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
+                    startActivity(FileBrowserActivity.intent(this, p.dir));
+                })
+                .setCancelable(false)
+                .show();
+    }
+
+    /** Pulls a public GitHub repository into a new project. */
+    private void promptGitHubImport() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+        final android.widget.EditText repoField = new android.widget.EditText(this);
+        repoField.setHint("owner/repo");
+        box.addView(repoField);
+        final android.widget.EditText branchField = new android.widget.EditText(this);
+        branchField.setHint("branch");
+        branchField.setText("main");
+        box.addView(branchField);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Import from GitHub")
+                .setView(box)
+                .setPositiveButton("Import", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String spec = repoField.getText().toString().trim();
+                    String branch = branchField.getText().toString().trim();
+                    if (!spec.contains("/")) {
+                        repoField.setError("Use owner/repo");
+                        return;
+                    }
+                    String owner = spec.substring(0, spec.indexOf('/'));
+                    String repo = spec.substring(spec.indexOf('/') + 1);
+                    dialog.dismiss();
+                    importFromGitHub(owner, repo, branch.isEmpty() ? "main" : branch);
+                }));
+        dialog.show();
+    }
+
+    private void importFromGitHub(String owner, String repo, String branch) {
+        Toast.makeText(this, "Downloading " + owner + "/" + repo, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try (java.io.InputStream in =
+                         com.nj.pocketweb.git.GitHubClient.downloadArchive(owner, repo, branch)) {
+                Project created = ProjectStore.importZip(this, in, repo);
+                runOnUiThread(() -> {
+                    refresh();
+                    Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    @Override
+    public void onOpen(Project p) {
+        ProjectStore.touch(p);
+        startActivity(FileBrowserActivity.intent(this, p.dir));
+    }
+
+    private void onImportPicked(android.net.Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        new Thread(() -> {
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) {
+                    throw new java.io.IOException("Cannot read the picked file");
+                }
+                Project created = ProjectStore.importZip(this, in, "imported");
+                runOnUiThread(() -> {
+                    refresh();
+                    Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Import failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void onExportZip(Project p) {
+        new Thread(() -> {
+            try {
+                java.io.File zip = ProjectStore.exportZip(this, p);
+                runOnUiThread(() -> {
+                    android.content.Intent share = new android.content.Intent(
+                            android.content.Intent.ACTION_SEND)
+                            .setType("application/zip")
+                            .putExtra(android.content.Intent.EXTRA_STREAM,
+                                    androidx.core.content.FileProvider.getUriForFile(this,
+                                            getPackageName() + ".fileprovider", zip))
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(android.content.Intent.createChooser(share, "Export " + p.name));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Export failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void onDuplicate(Project p) {
+        new Thread(() -> {
+            try {
+                Project copy = ProjectStore.duplicate(this, p);
+                runOnUiThread(() -> {
+                    refresh();
+                    Toast.makeText(this, "Created " + copy.name, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Duplicate failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    public void onLongPress(Project p) {
+        String[] actions = {"Open project", "Run and preview", "Duplicate", "Export as ZIP",
+                "Rename", "Delete"};
+        new AlertDialog.Builder(this)
+                .setTitle(p.name)
+                .setItems(actions, (d, which) -> {
+                    switch (which) {
+                        case 0:
+                            onOpen(p);
+                            break;
+                        case 1:
+                            startActivity(PreviewActivity.intent(this, p.dir, false));
+                            break;
+                        case 2:
+                            onDuplicate(p);
+                            break;
+                        case 3:
+                            onExportZip(p);
+                            break;
+                        case 4:
+                            promptRename(p);
+                            break;
+                        default:
+                            confirmDelete(p);
+                            break;
+                    }
+                })
+                .show();
+    }
+
+    private void promptRename(Project p) {
+        final EditText input = new EditText(this);
+        input.setText(p.name);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout wrap = new LinearLayout(this);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Rename project")
+                .setView(wrap)
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String newName = input.getText().toString().trim();
+                    if (newName.isEmpty()) {
+                        input.setError("Enter a name");
+                        return;
+                    }
+                    if (ProjectStore.nameExists(this, newName, p)) {
+                        input.setError("A project called \"" + newName + "\" already exists");
+                        return;
+                    }
+                    p.name = newName;
+                    try {
+                        ProjectStore.save(p);
+                        dialog.dismiss();
+                        refresh();
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Rename failed", Toast.LENGTH_SHORT).show();
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void confirmDelete(Project p) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete " + p.name + "?")
+                .setMessage("The project folder and every file in it are removed from this device.")
+                .setPositiveButton("Delete", (d, w) -> {
+                    ProjectStore.delete(p);
+                    refresh();
+                })
+                .setNegativeButton("Cancel", (d, w) -> refresh())
+                .setOnCancelListener(d -> refresh())
+                .show();
+    }
+}

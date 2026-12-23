@@ -25,7 +25,7 @@ genuinely hard.
    `lib*.so` trick, the module loading order, and the rule that PHP extensions must be
    statically linked.
 2. **Scoped storage (Android 11).** The app now asks for `MANAGE_EXTERNAL_STORAGE` so projects can
-   live in a real folder, `/sdcard/PocketStack`. Two consequences worth stating plainly: Google Play
+   live in a real folder, `/sdcard/PocketWeb`. Two consequences worth stating plainly: Google Play
    only grants that permission to file managers, backup tools and similar apps — an IDE usually has
    to justify it or ship outside Play; and if the user declines, the app must still work, which is why
    `Storage.ensureRoot()` silently falls back to `Android/data/<pkg>/files/PocketStack`.

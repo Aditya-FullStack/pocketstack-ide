@@ -7,7 +7,7 @@ without touching the rest.
 | Package | Classes | Responsibility |
 |---|---|---|
 | `com.pocketstack.ide` | `MainActivity`, `ProjectAdapter`, `PocketStackApp` | App shell: project list, storage gate, update prompt, theme bootstrap |
-| `.storage` | `Storage` | Resolves `/sdcard/PocketStack`, permission checks, fallback root |
+| `.storage` | `Storage` | Resolves `/sdcard/PocketWeb`, permission checks, fallback root |
 | `.settings` | `Settings`, `SettingsActivity` | Theme mode, Apache/PHP ports, prefs persistence, settings screen |
 | `.update` | `UpdateChecker` | GitHub releases lookup + semver compare + failure handling |
 | `.project` | `Project`, `ProjectStore`, `Templates` | Project model, `project.json`, CRUD, starter templates, favicon |

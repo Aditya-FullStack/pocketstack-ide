@@ -26,7 +26,7 @@
 -keep class com.android.apksig.internal.** { *; }
 
 # Keep the data model fields: they are written to / read from project.json by name.
--keepclassmembers class com.pocketstack.ide.project.Project { <fields>; }
+-keepclassmembers class com.nj.pocketweb.project.Project { <fields>; }
 
 # Keep enums used with values()/valueOf.
 -keepclassmembers enum * {
@@ -35,7 +35,7 @@
 }
 
 # Entry points that the manifest or a lambda factory reaches indirectly.
--keep class com.pocketstack.ide.PocketStackApp { *; }
+-keep class com.nj.pocketweb.PocketStackApp { *; }
 
 # Strip logging in release builds.
 -assumenosideeffects class android.util.Log {

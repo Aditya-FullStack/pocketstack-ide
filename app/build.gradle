@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.pocketstack.ide'
+    namespace 'com.nj.pocketweb'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.pocketstack.ide"
+        applicationId "com.nj.pocketweb"
         minSdk 26
         targetSdk 34
         // Versioning scheme: versionName = <year>.<month>.<two-digit release number>

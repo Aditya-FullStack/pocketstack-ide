@@ -34,7 +34,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - Real 16×16 `favicon.ico` written into every new project
 
 **Projects**
-- One folder per project in **`/sdcard/PocketStack`** — visible in any file manager, USB, or `adb pull`
+- One folder per project in **`/sdcard/PocketWeb`** — visible in any file manager, USB, or `adb pull`
 - Storage access is requested on first launch (`MANAGE_EXTERNAL_STORAGE` on Android 11+); if you decline,
   the app falls back to `Android/data/com.pocketstack.ide/files/PocketStack` and keeps working
 - **Project names are unique** — creating or renaming to an existing name is rejected inline, not silently suffixed
@@ -83,7 +83,7 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 | Screen / class | Job |
 |---|---|
 | `MainActivity` + `ProjectAdapter` | Project list, storage permission gate, create from template, rename, delete |
-| `Storage` | `/sdcard/PocketStack` resolution with a permission-aware fallback |
+| `Storage` | `/sdcard/PocketWeb` resolution with a permission-aware fallback |
 | `Settings` / `SettingsActivity` | Theme mode, Apache port, PHP port, update check |
 | `UpdateChecker` | GitHub releases lookup, semver compare, graceful failure |
 | `EditorActivity` + `CodeEditorView` | Dark editor, line-number gutter, regex syntax highlighting, file strip, quick-symbol bar |
