@@ -1,8 +1,8 @@
 package com.nj.pocketweb.editor;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.content.Context;
+import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
  * <p>The page and the library ship in {@code assets/codemirror}, so it works offline; the file is
  * handed to the page through JavaScript and read back the same way when saving.
  */
-public class CodeMirrorActivity extends Activity {
+public class CodeMirrorActivity extends AppCompatActivity {
 
     private static final String TAG = "CodeMirrorActivity";
     private static final String EXTRA_FILE = "file";
@@ -80,6 +80,12 @@ public class CodeMirrorActivity extends Activity {
     }
 
     private void loadContent() {
+        if (file.length() > 2 * 1024 * 1024) {
+            Toast.makeText(this, "This file is too large for CodeMirror, using the default editor",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         String text;
         try {
             text = com.nj.pocketweb.project.ProjectStore.readText(file);
@@ -109,7 +115,11 @@ public class CodeMirrorActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        save();
+        try {
+            save();
+        } catch (Exception ignored) {
+            // Never let a save failure crash the editor.
+        }
     }
 
     @Override
