@@ -15,3 +15,6 @@ captures/
 # scripts/install-termux-libs.py (see docs/LIBRARIES.md).
 app/src/main/jniLibs/**/*.so
 app/src/main/jniLibs/**/*.so.*
+
+# private business notes, never pushed
+internal/
