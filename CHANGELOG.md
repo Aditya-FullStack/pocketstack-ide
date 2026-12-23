@@ -11,6 +11,11 @@ update.
 
 ## 2026.12.27
 
+- **Google sign-in through Supabase** (`cloud/` package): Custom Tab OAuth, session storage,
+  `pocketweb://auth-callback` deep link, and a "Back up to cloud" action that uploads the project zip
+  to the `backups` bucket. `supabase/schema.sql` creates profiles, backups, store rows, buckets and
+  RLS policies. Steps: `docs/GOOGLE-OAUTH.md`.
+
 - Privacy policy added (`docs/privacy.html`) and corrected to cover the local account system and the
   full permission list (Internet, all-files access, legacy storage, network state, foreground
   service + data sync, notifications, install packages).

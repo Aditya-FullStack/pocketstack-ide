@@ -51,11 +51,26 @@ public class SignInActivity extends AppCompatActivity {
                     + "The default account is built into the app.");
         }
 
+        android.view.View google = findViewById(R.id.btn_google);
+        if (google != null) {
+            google.setOnClickListener(v -> {
+                try {
+                    com.nj.pocketweb.cloud.SupabaseAuth.start(this);
+                } catch (Exception e) {
+                    Toast.makeText(this, "Google sign-in unavailable: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         findViewById(R.id.btn_logout).setOnClickListener(v -> {
+            com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
             AuthStore.signOut(this);
             Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
             recreate();
         });
+
+        handleCloudRedirect(getIntent());
 
         findViewById(R.id.btn_login).setOnClickListener(v -> {
             String user = username.getText().toString().trim();
@@ -72,5 +87,24 @@ public class SignInActivity extends AppCompatActivity {
                 password.setError("Wrong username or password");
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        handleCloudRedirect(intent);
+    }
+
+    /** Comes back from the Google consent screen with the Supabase session in the URL fragment. */
+    private void handleCloudRedirect(android.content.Intent intent) {
+        try {
+            String email = com.nj.pocketweb.cloud.SupabaseAuth.handleRedirect(this, intent);
+            if (email != null) {
+                Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
+                recreate();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Sign-in failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 }

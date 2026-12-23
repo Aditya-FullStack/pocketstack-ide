@@ -49,9 +49,17 @@
 
         <activity
             android:name="com.nj.pocketweb.auth.SignInActivity"
-            android:exported="false"
+            android:exported="true"
             android:label="Account"
-            android:windowSoftInputMode="adjustResize" />
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pocketweb" android:host="auth-callback" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name="com.nj.pocketweb.files.ImageViewerActivity"

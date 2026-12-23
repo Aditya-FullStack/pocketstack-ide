@@ -1,0 +1,101 @@
+-- PocketWeb IDE - Supabase schema
+-- Run this in the Supabase SQL editor once, after the project is created.
+
+-- 1. Profiles: one row per auth user, created automatically on first sign-in.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  email text,
+  display_name text,
+  owner text,                     -- the name written into project.json
+  plan text not null default 'free',
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "read own profile" on public.profiles;
+create policy "read own profile" on public.profiles
+  for select using (auth.uid() = id);
+
+drop policy if exists "update own profile" on public.profiles;
+create policy "update own profile" on public.profiles
+  for update using (auth.uid() = id);
+
+-- Create the profile row automatically after the first sign-in.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer as $$
+begin
+  insert into public.profiles (id, email, display_name, owner)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email,'@',1)),
+          coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email,'@',1)))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 2. Backups: metadata for each uploaded project archive (the file lives in Storage).
+create table if not exists public.backups (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  project_name text not null,
+  object_path text not null,      -- e.g. <user_id>/<project>.zip
+  size_bytes bigint not null default 0,
+  revision int not null default 1,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists backups_user_idx on public.backups (user_id, created_at desc);
+
+alter table public.backups enable row level security;
+
+drop policy if exists "own backups" on public.backups;
+create policy "own backups" on public.backups
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 3. Published store entries (only projects from the signed-in account are listed).
+create table if not exists public.store_projects (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  project_name text not null,
+  title text,
+  description text,
+  object_path text not null,
+  public_url text,
+  published_at timestamptz not null default now(),
+  unpublished_at timestamptz
+);
+
+alter table public.store_projects enable row level security;
+
+drop policy if exists "read published" on public.store_projects;
+create policy "read published" on public.store_projects
+  for select using (unpublished_at is null or auth.uid() = user_id);
+
+drop policy if exists "write own" on public.store_projects;
+create policy "write own" on public.store_projects
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 4. Storage buckets: private backups, public store files.
+insert into storage.buckets (id, name, public)
+values ('backups', 'backups', false), ('store', 'store', true)
+on conflict (id) do nothing;
+
+drop policy if exists "own backup objects" on storage.objects;
+create policy "own backup objects" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'backups' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'backups' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "store objects readable" on storage.objects;
+create policy "store objects readable" on storage.objects
+  for select using (bucket_id = 'store');
+
+drop policy if exists "store objects writable by owner" on storage.objects;
+create policy "store objects writable by owner" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'store' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'store' and (storage.foldername(name))[1] = auth.uid()::text);

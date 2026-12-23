@@ -197,6 +197,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         menu.getMenu().add(0, 7, 6, "Share preview link");
         menu.getMenu().add(0, 8, 7, "Find & replace in project");
         menu.getMenu().add(0, 9, 8, "Push to GitHub");
+        menu.getMenu().add(0, 10, 9, "Back up to cloud");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -225,6 +226,9 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                     return true;
                 case 9:
                     promptGitHubPush();
+                    return true;
+                case 10:
+                    backupToCloud();
                     return true;
                 default:
                     loadListing();
@@ -314,6 +318,26 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                     }).start();
                 }));
         dialog.show();
+    }
+
+    /** Zips the project and uploads it to Supabase Storage under the signed-in account. */
+    private void backupToCloud() {
+        if (!com.nj.pocketweb.auth.AuthGate.requireSignIn(this, "Cloud backup")) {
+            return;
+        }
+        Toast.makeText(this, "Uploading backup...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                java.io.File zip = ProjectStore.exportZip(this, project);
+                String name = zip.getName();
+                String path = com.nj.pocketweb.cloud.SupabaseStorage.upload(this, zip, name);
+                runOnUiThread(() -> Toast.makeText(this, "Backed up: " + path,
+                        Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Backup failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     private void promptGitHubPush() {
