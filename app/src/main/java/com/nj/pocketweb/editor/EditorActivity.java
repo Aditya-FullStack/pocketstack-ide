@@ -46,7 +46,8 @@ public class EditorActivity extends AppCompatActivity {
     private static final String KEY_FONT = "font_sp";
 
     private static final String[] FUNC_SYMBOLS = {
-            "Tab", "\u21B5", "<", ">", "{", "}", "(", ")"
+            "Tab", "\u21B5", "<", ">", "{", "}", "(", ")", "[", "]", "\"", "'", ";", "=", "/",
+            ":", ".", "$"
     };
     private static final String[] MORE_SYMBOLS = {
             "$", "#", "&", "|", "=", ";", ":", "\"", "'", "/", "*", "+", "-", ".",
@@ -174,30 +175,62 @@ public class EditorActivity extends AppCompatActivity {
 
     // ---- function bar -----------------------------------------------------
 
+    private static final java.util.Map<String, String> PAIRS = new java.util.HashMap<>();
+
+    static {
+        PAIRS.put("(", ")");
+        PAIRS.put("[", "]");
+        PAIRS.put("{", "}");
+        PAIRS.put("\"", "\"");
+        PAIRS.put("'", "'");
+    }
+
+    /** Enter keeps the indentation of the current line. */
+    private void insertNewLineWithIndent() {
+        String text = editor.getText().toString();
+        int caret = Math.max(0, Math.min(editor.getSelectionStart(), text.length()));
+        int lineStart = text.lastIndexOf('\n', Math.max(0, caret - 1)) + 1;
+        StringBuilder indent = new StringBuilder();
+        for (int i = lineStart; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == ' ' || c == '\t') {
+                indent.append(c);
+            } else {
+                break;
+            }
+        }
+        editor.insertAtCursor("\n" + indent);
+    }
+
+    /** Inserts the opening character and its partner, caret in between. */
+    private void insertPair(String open, String close) {
+        int caret = editor.getSelectionStart();
+        editor.insertAtCursor(open + close);
+        if (caret >= 0) {
+            editor.setSelection(caret + open.length());
+        }
+    }
+
     private void buildFuncBar() {
         funcBar.removeAllViews();
-        funcBar.addView(glyph("Func", v -> showMoreSymbols(), 14f, true));
         for (String symbol : FUNC_SYMBOLS) {
             funcBar.addView(glyph(symbol, v -> {
                 if ("Tab".equals(symbol)) {
                     editor.insertAtCursor("    ");
                 } else if ("\u21B5".equals(symbol)) {
-                    editor.insertAtCursor("\n");
+                    insertNewLineWithIndent();
+                } else if (PAIRS.containsKey(symbol)) {
+                    insertPair(symbol, PAIRS.get(symbol));
                 } else {
                     editor.insertAtCursor(symbol);
                 }
             }, 17f, false));
         }
-        ImageView run = new ImageView(this);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
-        params.setMargins(dp(4), 0, dp(8), 0);
-        run.setLayoutParams(params);
-        run.setImageResource(R.drawable.ic_play);
-        run.setColorFilter(getColor(R.color.accent));
-        run.setBackgroundResource(R.drawable.bg_chip);
-        run.setContentDescription("Preview this file");
-        run.setOnClickListener(v -> previewCurrentFile());
-        funcBar.addView(run);
+        ImageView run = findViewById(R.id.btn_run);
+        if (run != null) {
+            run.setColorFilter(getColor(R.color.accent));
+            run.setOnClickListener(v -> previewCurrentFile());
+        }
     }
 
     private TextView glyph(String label, View.OnClickListener click, float size, boolean accent) {

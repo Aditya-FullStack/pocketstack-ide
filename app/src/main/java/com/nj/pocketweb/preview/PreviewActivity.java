@@ -217,6 +217,20 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             }
             return true;
         }
+        if (id == R.id.action_browser) {
+            String url = webView.getUrl();
+            if (url == null || !url.startsWith("http")) {
+                append("nothing loaded yet");
+            } else {
+                try {
+                    startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(url)));
+                } catch (Exception e) {
+                    append("no browser app: " + e.getMessage());
+                }
+            }
+            return true;
+        }
         if (id == R.id.action_console) {
             toggleConsole();
             return true;

@@ -11,6 +11,20 @@ update.
 
 ## 2026.12.27
 
+**Editor**
+
+- The "Func" chip is gone and the symbol bar scrolls, so the blue play button sits outside the
+  scroll view and can no longer be pushed off screen. Symbols are now Tab, Enter, `< > { } ( ) [ ]
+  " ' ; = / : . $`.
+- Enter keeps the indentation of the current line; `( [ { " '` insert their partner with the caret
+  in between.
+- The open file is saved automatically when the editor is paused.
+
+**Preview**
+
+- Hardware back walks the page history before leaving the screen.
+- Menu: "Open in browser" (shares the same URL with the real browser).
+
 - **Python fix**: `pip` failed with `cannot locate symbol "XML_SetHashSalt16Bytes"` because
   `libexpat.so` was dropped from the APK when Apache was removed, so `pyexpat` fell back to the
   older system copy. `libexpat` (and the other libraries only the Python extension modules need)
