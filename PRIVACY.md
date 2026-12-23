@@ -1,7 +1,6 @@
 # Privacy Policy
 
-Full policy: [docs/privacy.html](docs/privacy.html)
+Short version: your projects and password stay on your phone, nothing is tracked, and data leaves the
+device only when you ask for it (package installs, GitHub, backup, publishing).
 
-Summary: the app has a local-only account (password stored as salted SHA-256 on the device), keeps
-projects in `/sdcard/PocketWeb`, and uses the network only for pip/npm installs, GitHub actions and
-the update check. No analytics, no ads, no trackers, no backend.
+Full policy: [docs/privacy.html](docs/privacy.html)
