@@ -33,7 +33,6 @@ public class SignInActivity extends AppCompatActivity {
         View avatar = findViewById(R.id.avatar);
         TextView signInTitle = findViewById(R.id.signin_title);
         TextView welcome = findViewById(R.id.welcome);
-        TextView welcomeSub = findViewById(R.id.welcome_sub);
 
         String current = AuthStore.currentUser(this);
         if (current != null) {
@@ -41,11 +40,8 @@ public class SignInActivity extends AppCompatActivity {
             signInForm.setVisibility(View.GONE);
             avatar.setVisibility(View.GONE);
             signInTitle.setVisibility(View.GONE);
-            welcome.setText("Welcome Back ! " + current);
-            String owner = AuthStore.currentOwner(this);
-            welcomeSub.setText("Owner: " + (owner == null ? "-" : owner)
-                    + "  \u00B7  projects you create are attributed to this account");
-            hint.setText("Log out to sign in with another account.");
+            welcome.setText("Signed in as " + current);
+            hint.setText("");
         } else {
             signedInPanel.setVisibility(View.GONE);
             signInForm.setVisibility(View.VISIBLE);
