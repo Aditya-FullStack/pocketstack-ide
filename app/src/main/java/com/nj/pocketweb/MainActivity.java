@@ -364,6 +364,9 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             return true;
         }
         if (item.getItemId() == R.id.action_store) {
+            if (!com.nj.pocketweb.auth.AuthGate.requireSignIn(this, "The published store")) {
+                return true;
+            }
             new AlertDialog.Builder(this)
                     .setTitle("Published store")
                     .setMessage("Publish your projects to a public store. Coming soon.")

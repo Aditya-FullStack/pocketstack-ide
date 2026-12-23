@@ -746,7 +746,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 .setItems(options, (d, which) -> {
                     if (which == 0) {
                         publish();
-                    } else {
+                    } else if (com.nj.pocketweb.auth.AuthGate.requireSignIn(this,
+                            "Publishing online")) {
                         Toast.makeText(this, "Hosting partner arrives in a later update",
                                 Toast.LENGTH_SHORT).show();
                     }

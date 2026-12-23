@@ -89,8 +89,12 @@ public class SettingsActivity extends AppCompatActivity {
         int premiumId = getResources().getIdentifier("row_premium", "id", getPackageName());
         View premiumRow = premiumId == 0 ? null : findViewById(premiumId);
         if (premiumRow != null) {
-            premiumRow.setOnClickListener(v -> Toast.makeText(this,
-                    "Premium arrives in a later update", Toast.LENGTH_SHORT).show());
+            premiumRow.setOnClickListener(v -> {
+                if (com.nj.pocketweb.auth.AuthGate.requireSignIn(this, "Premium")) {
+                    Toast.makeText(this, "Premium arrives in a later update",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
         }
         setupPhp();
 
