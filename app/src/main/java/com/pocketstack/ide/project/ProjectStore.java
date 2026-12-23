@@ -160,6 +160,161 @@ public final class ProjectStore {
         }
     }
 
+    /** Marks a project as just opened (drives the recent-first ordering). */
+    public static void touch(Project p) {
+        p.lastOpened = System.currentTimeMillis();
+        try {
+            save(p);
+        } catch (IOException ignored) {
+            // Not fatal: ordering is cosmetic.
+        }
+    }
+
+    /** Copies a project folder under a new, unique name. */
+    public static Project duplicate(Context ctx, Project source) throws IOException {
+        String base = source.name + " copy";
+        String name = base;
+        int n = 2;
+        while (nameExists(ctx, name)) {
+            name = base + " " + n++;
+        }
+        File target = new File(projectsRoot(ctx), sanitize(name));
+        if (target.exists()) {
+            throw new IOException("A folder called " + target.getName() + " already exists");
+        }
+        copyTree(source.dir, target);
+        Project copy = load(target);
+        copy.name = name;
+        save(copy);
+        return copy;
+    }
+
+    /** Zips the project into PocketStack/Exports/<name>.zip and returns the file. */
+    public static File exportZip(Context ctx, Project p) throws IOException {
+        File outDir = new File(Storage.ensureRoot(ctx), "Exports");
+        if (!outDir.exists() && !outDir.mkdirs()) {
+            throw new IOException("Cannot create " + outDir);
+        }
+        File out = new File(outDir, sanitize(p.name) + ".zip");
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(
+                new java.io.BufferedOutputStream(new java.io.FileOutputStream(out)))) {
+            zipTree(p.dir, p.dir, zip);
+        }
+        return out;
+    }
+
+    /** Imports a zip as a new project; returns the project that was created. */
+    public static Project importZip(Context ctx, java.io.InputStream in, String suggestedName)
+            throws IOException {
+        String base = suggestedName == null || suggestedName.trim().isEmpty()
+                ? "imported" : suggestedName.trim();
+        String name = base;
+        int n = 2;
+        while (nameExists(ctx, name)) {
+            name = base + " " + n++;
+        }
+        File target = new File(projectsRoot(ctx), sanitize(name));
+        if (!target.mkdirs()) {
+            throw new IOException("Cannot create " + target);
+        }
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(in)) {
+            java.util.zip.ZipEntry entry;
+            byte[] buffer = new byte[64 * 1024];
+            while ((entry = zip.getNextEntry()) != null) {
+                File out = new File(target, entry.getName());
+                String canonical = out.getCanonicalPath();
+                if (!canonical.startsWith(target.getCanonicalPath())) {
+                    continue;
+                }
+                if (entry.isDirectory()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    out.mkdirs();
+                    continue;
+                }
+                File parent = out.getParentFile();
+                if (parent != null && !parent.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    parent.mkdirs();
+                }
+                try (java.io.FileOutputStream fileOut = new java.io.FileOutputStream(out)) {
+                    int read;
+                    while ((read = zip.read(buffer)) > 0) {
+                        fileOut.write(buffer, 0, read);
+                    }
+                }
+            }
+        }
+        if (!new File(target, CONFIG).isFile()) {
+            // A zip without project.json still becomes a usable project.
+            Project created = new Project(target, name, Project.TYPE_HTML,
+                    Project.defaultEntryFor(Project.TYPE_HTML), defaultOwner(ctx),
+                    System.currentTimeMillis(), Project.defaultPortFor(Project.TYPE_HTML));
+            save(created);
+            return created;
+        }
+        Project imported = load(target);
+        imported.name = name;
+        save(imported);
+        return imported;
+    }
+
+    private static String defaultOwner(Context ctx) {
+        String owner = com.pocketstack.ide.auth.AuthStore.currentOwner(ctx);
+        return owner == null ? com.pocketstack.ide.auth.AuthStore.DEFAULT_OWNER : owner;
+    }
+
+    private static void copyTree(File from, File to) throws IOException {
+        if (!to.exists() && !to.mkdirs()) {
+            throw new IOException("Cannot create " + to);
+        }
+        File[] children = from.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            File target = new File(to, child.getName());
+            if (child.isDirectory()) {
+                copyTree(child, target);
+            } else {
+                try (java.io.InputStream in = new java.io.FileInputStream(child);
+                     java.io.OutputStream out = new java.io.FileOutputStream(target)) {
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void zipTree(File root, File dir, java.util.zip.ZipOutputStream zip)
+            throws IOException {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            if (child.getName().equals(".pylibs") || child.getName().equals("node_modules")) {
+                continue;
+            }
+            if (child.isDirectory()) {
+                zipTree(root, child, zip);
+            } else {
+                String path = root.toURI().relativize(child.toURI()).getPath();
+                zip.putNextEntry(new java.util.zip.ZipEntry(path));
+                try (java.io.InputStream in = new java.io.FileInputStream(child)) {
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) {
+                        zip.write(buffer, 0, read);
+                    }
+                }
+                zip.closeEntry();
+            }
+        }
+    }
+
     public static void save(Project p) throws IOException {
         String json;
         try {
@@ -190,6 +345,7 @@ public final class ProjectStore {
         Project p = new Project(dir, display, type,
                 Project.defaultEntryFor(type),
                 owner == null ? com.pocketstack.ide.auth.AuthStore.DEFAULT_OWNER : owner,
+                System.currentTimeMillis(),
                 Project.defaultPortFor(type));
         Templates.scaffold(ctx, p);
         save(p);

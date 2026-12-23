@@ -23,7 +23,9 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
         void onLongPress(Project p);
     }
 
+    private final List<Project> all = new ArrayList<>();
     private final List<Project> items = new ArrayList<>();
+    private String query = "";
     private final Listener listener;
 
     public ProjectAdapter(Listener listener) {
@@ -31,8 +33,29 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     }
 
     public void submit(List<Project> projects) {
+        all.clear();
+        all.addAll(projects);
+        all.sort((a, b) -> {
+            if (a.lastOpened != b.lastOpened) {
+                return Long.compare(b.lastOpened, a.lastOpened);
+            }
+            return a.name.compareToIgnoreCase(b.name);
+        });
+        applyFilter();
+    }
+
+    public void setQuery(String text) {
+        query = text == null ? "" : text.trim().toLowerCase(java.util.Locale.US);
+        applyFilter();
+    }
+
+    private void applyFilter() {
         items.clear();
-        items.addAll(projects);
+        for (Project p : all) {
+            if (query.isEmpty() || p.name.toLowerCase(java.util.Locale.US).contains(query)) {
+                items.add(p);
+            }
+        }
         notifyDataSetChanged();
     }
 

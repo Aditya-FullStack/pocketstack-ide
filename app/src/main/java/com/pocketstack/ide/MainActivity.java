@@ -52,6 +52,11 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     private static boolean updatePromptShown;
 
     private ProjectAdapter adapter;
+    private android.widget.EditText searchInput;
+    private final androidx.activity.result.ActivityResultLauncher<String[]> importPicker =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                    this::onImportPicked);
     private TextView emptyState;
     private Toolbar toolbar;
     private RecyclerView list;
@@ -75,6 +80,25 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
         list = findViewById(R.id.project_list);
         list.setLayoutManager(new LinearLayoutManager(this));
+        searchInput = findViewById(R.id.search_input);
+        if (searchInput != null) {
+            searchInput.addTextChangedListener(new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int a, int b, int c) {
+                }
+
+                @Override
+                public void afterTextChanged(android.text.Editable s) {
+                    if (adapter != null) {
+                        adapter.setQuery(s == null ? "" : s.toString());
+                    }
+                }
+            });
+        }
         adapter = new ProjectAdapter(this);
         list.setAdapter(adapter);
         attachSwipeToDelete();
@@ -312,6 +336,23 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            if (searchInput != null) {
+                boolean show = searchInput.getVisibility() != View.VISIBLE;
+                searchInput.setVisibility(show ? View.VISIBLE : View.GONE);
+                if (show) {
+                    searchInput.requestFocus();
+                } else {
+                    searchInput.setText("");
+                }
+            }
+            return true;
+        }
+        if (item.getItemId() == R.id.action_import) {
+            importPicker.launch(new String[]{"application/zip", "application/octet-stream",
+                    "*/*"});
+            return true;
+        }
         if (item.getItemId() == R.id.action_account) {
             startActivity(new android.content.Intent(this,
                     com.pocketstack.ide.auth.SignInActivity.class));
@@ -404,12 +445,70 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
     @Override
     public void onOpen(Project p) {
+        ProjectStore.touch(p);
         startActivity(FileBrowserActivity.intent(this, p.dir));
     }
 
-    @Override
+    private void onImportPicked(android.net.Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        new Thread(() -> {
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) {
+                    throw new java.io.IOException("Cannot read the picked file");
+                }
+                Project created = ProjectStore.importZip(this, in, "imported");
+                runOnUiThread(() -> {
+                    refresh();
+                    Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Import failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void onExportZip(Project p) {
+        new Thread(() -> {
+            try {
+                java.io.File zip = ProjectStore.exportZip(this, p);
+                runOnUiThread(() -> {
+                    android.content.Intent share = new android.content.Intent(
+                            android.content.Intent.ACTION_SEND)
+                            .setType("application/zip")
+                            .putExtra(android.content.Intent.EXTRA_STREAM,
+                                    androidx.core.content.FileProvider.getUriForFile(this,
+                                            getPackageName() + ".fileprovider", zip))
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(android.content.Intent.createChooser(share, "Export " + p.name));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Export failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void onDuplicate(Project p) {
+        new Thread(() -> {
+            try {
+                Project copy = ProjectStore.duplicate(this, p);
+                runOnUiThread(() -> {
+                    refresh();
+                    Toast.makeText(this, "Created " + copy.name, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Duplicate failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
     public void onLongPress(Project p) {
-        String[] actions = {"Open project", "Run and preview", "Rename", "Duplicate", "Delete"};
+        String[] actions = {"Open project", "Run and preview", "Duplicate", "Export as ZIP",
+                "Rename", "Delete"};
         new AlertDialog.Builder(this)
                 .setTitle(p.name)
                 .setItems(actions, (d, which) -> {
@@ -421,10 +520,13 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                             startActivity(PreviewActivity.intent(this, p.dir, false));
                             break;
                         case 2:
-                            promptRename(p);
+                            onDuplicate(p);
                             break;
                         case 3:
-                            duplicate(p);
+                            onExportZip(p);
+                            break;
+                        case 4:
+                            promptRename(p);
                             break;
                         default:
                             confirmDelete(p);
@@ -472,45 +574,6 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     }
                 }));
         dialog.show();
-    }
-
-    private void duplicate(Project p) {
-        try {
-            String copyName = p.name + " copy";
-            int n = 2;
-            while (ProjectStore.nameExists(this, copyName)) {
-                copyName = p.name + " copy " + n;
-                n++;
-            }
-            Project copy = ProjectStore.create(this, copyName, p.type);
-            copyFiles(p.dir, copy.dir);
-            copy.entryFile = p.entryFile;
-            copy.port = p.port;
-            ProjectStore.save(copy);
-            refresh();
-            Toast.makeText(this, "Duplicated as " + copyName, Toast.LENGTH_SHORT).show();
-        } catch (IOException e) {
-            Toast.makeText(this, "Duplicate failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void copyFiles(java.io.File from, java.io.File to) throws IOException {
-        java.io.File[] children = from.listFiles();
-        if (children == null) {
-            return;
-        }
-        for (java.io.File child : children) {
-            java.io.File target = new java.io.File(to, child.getName());
-            if (child.isDirectory()) {
-                if (target.mkdirs()) {
-                    copyFiles(child, target);
-                }
-            } else if (!ProjectStore.CONFIG.equals(child.getName())) {
-                try (java.io.InputStream in = new java.io.FileInputStream(child)) {
-                    ProjectStore.copyStream(in, target);
-                }
-            }
-        }
     }
 
     private void confirmDelete(Project p) {

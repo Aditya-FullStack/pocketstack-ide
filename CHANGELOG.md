@@ -8,7 +8,25 @@ Version scheme: `versionName = <year>.<month>.<two-digit release>` and
 number increases on every published build, so `versionCode` always grows and Android accepts the
 update.
 
-## 2026.12.23 — current
+## 2026.12.24 — not built yet
+
+**Project list**
+
+- **Search**: magnifier in the toolbar filters projects by name.
+- **Recent first**: projects are ordered by when they were last opened (`lastOpened` in project.json).
+- **Duplicate** (long press) and **Export as ZIP** (`PocketStack/Exports/<name>.zip`, shared through
+  the chooser). `node_modules` and `.pylibs` are skipped in the zip.
+- **Import project** from a zip (toolbar → Import), creating a unique project folder.
+
+**Preview**
+
+- **Share preview link** in the project screen's overflow: shares `http://<lan-ip>:<port>/`.
+
+**Placeholders**
+
+- Greyed **Premium** crown in the toolbar and a greyed **Published store** card in the project screen.
+
+## 2026.12.23
 
 - **PHP**: FastCGI length encoding was little-endian (spec: big-endian), so long values such as the
   absolute `SCRIPT_FILENAME` arrived corrupted and php-cgi never saw the script. Fixed, php-cgi

@@ -193,6 +193,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         menu.getMenu().add(0, 4, 3, "Sort: newest");
         menu.getMenu().add(0, 5, 4, "Sort: size");
         menu.getMenu().add(0, 6, 5, "Refresh");
+        menu.getMenu().add(0, 7, 6, "Share preview link");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -213,6 +214,9 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                     sortMode = 2;
                     loadListing();
                     return true;
+                case 7:
+                    sharePreviewLink();
+                    return true;
                 default:
                     loadListing();
                     return true;
@@ -222,6 +226,42 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     }
 
     /** Entry file + port for this project. */
+    /** Shares the URL the site is reachable at, so a phone/tablet on the same Wi-Fi can open it. */
+    private void sharePreviewLink() {
+        int port = Settings.apachePort(this);
+        String ip = localIpv4();
+        String url = ip == null
+                ? "http://127.0.0.1:" + port + "/"
+                : "http://" + ip + ":" + port + "/";
+        Intent share = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, project.name + " - " + url);
+        startActivity(Intent.createChooser(share, "Share preview link"));
+    }
+
+    private static String localIpv4() {
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> interfaces =
+                    java.net.NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                java.net.NetworkInterface iface = interfaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback()) {
+                    continue;
+                }
+                java.util.Enumeration<java.net.InetAddress> addresses = iface.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    java.net.InetAddress address = addresses.nextElement();
+                    if (!address.isLoopbackAddress() && address instanceof java.net.Inet4Address) {
+                        return address.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // No network.
+        }
+        return null;
+    }
+
     private void projectSettings() {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
