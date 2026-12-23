@@ -198,9 +198,8 @@ public class SettingsActivity extends AppCompatActivity {
         android.widget.TextView value = findViewById(valueId);
         value.setText(labelFor(Settings.editorMode(this)));
         row.setOnClickListener(v -> {
-            String[] modes = {Settings.EDITOR_DEFAULT, Settings.EDITOR_PLAIN,
-                    Settings.EDITOR_CODEMIRROR};
-            String[] labels = {"Default (highlighting)", "Plain text (fast)", "CodeMirror"};
+            String[] modes = {Settings.EDITOR_DEFAULT, Settings.EDITOR_PLAIN};
+            String[] labels = {"Default (highlighting)", "Plain text (fast)"};
             int current = 0;
             for (int i = 0; i < modes.length; i++) {
                 if (modes[i].equals(Settings.editorMode(this))) {
@@ -222,9 +221,6 @@ public class SettingsActivity extends AppCompatActivity {
     private String labelFor(String mode) {
         if (Settings.EDITOR_PLAIN.equals(mode)) {
             return "Plain text (fast)";
-        }
-        if (Settings.EDITOR_CODEMIRROR.equals(mode)) {
-            return "CodeMirror";
         }
         return "Default (highlighting)";
     }

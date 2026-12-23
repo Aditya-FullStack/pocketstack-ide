@@ -9,6 +9,16 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
+## 2026.12.28
+
+- **CodeMirror removed.** The WebView editor crashed on device, so the engine, its assets, the
+  activity and the Settings option are gone. Editor choice is now Default (highlighting) or Plain
+  text.
+- **Sign in with Google is enabled.** The button was still `android:enabled="false"` in the layout, so
+  the click handler never fired. It is live now and goes through Supabase.
+- Account screen title reads "Sign in to PocketWeb IDE", and the hint explains that an account is
+  needed for cloud backup, publishing and premium.
+
 ## 2026.12.27
 
 - **Google sign-in through Supabase** (`cloud/` package): Custom Tab OAuth, session storage,

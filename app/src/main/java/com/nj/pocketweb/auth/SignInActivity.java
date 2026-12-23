@@ -47,8 +47,8 @@ public class SignInActivity extends AppCompatActivity {
             signInForm.setVisibility(View.VISIBLE);
             avatar.setVisibility(View.VISIBLE);
             signInTitle.setVisibility(View.VISIBLE);
-            hint.setText("Sign up, Google and Facebook arrive later. "
-                    + "The default account is built into the app.");
+            hint.setText("Use the built-in account, or continue with Google. "
+                    + "An account is needed for cloud backup, publishing and premium.");
         }
 
         android.view.View google = findViewById(R.id.btn_google);

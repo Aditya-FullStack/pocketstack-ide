@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:gravity="center"
-                android:text="Sign in to PocketStack"
+                android:text="Sign in to PocketWeb IDE"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -148,8 +148,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:alpha="0.45"
-                android:enabled="false"
                 android:text="Sign in with Google" />
 
             <com.google.android.material.button.MaterialButton

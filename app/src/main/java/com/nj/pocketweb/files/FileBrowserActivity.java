@@ -23,7 +23,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.nj.pocketweb.R;
-import com.nj.pocketweb.editor.CodeMirrorActivity;
 import com.nj.pocketweb.editor.EditorActivity;
 import com.nj.pocketweb.export.ApkExporter;
 import com.nj.pocketweb.preview.PreviewActivity;
@@ -570,11 +569,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
             Toast.makeText(this, entry.name + " is a binary file - not opened in the editor",
                     Toast.LENGTH_SHORT).show();
         } else {
-            if (Settings.EDITOR_CODEMIRROR.equals(Settings.editorMode(this))) {
-                startActivity(CodeMirrorActivity.intent(this, entry.file));
-            } else {
-                startActivity(EditorActivity.intent(this, project.dir, entry.file));
-            }
+            startActivity(EditorActivity.intent(this, project.dir, entry.file));
         }
     }
 

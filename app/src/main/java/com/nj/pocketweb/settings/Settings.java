@@ -124,7 +124,6 @@ public final class Settings {
 
     public static final String EDITOR_DEFAULT = "default";
     public static final String EDITOR_PLAIN = "plain";
-    public static final String EDITOR_CODEMIRROR = "codemirror";
 
     public static String editorMode(Context ctx) {
         return prefs(ctx).getString("editor_mode", EDITOR_DEFAULT);
