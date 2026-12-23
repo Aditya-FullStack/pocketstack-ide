@@ -29,13 +29,18 @@ store, and what never leaves your device.</p>
 app keeps a random salt and <code>SHA-256(salt + username + password)</code> in its private storage
 and compares hashes when you sign in. The username becomes the <em>owner</em> of projects you create
 and is written into <code>project.json</code>.</p>
-<p><strong>Online account (server).</strong> When you create or sign in to an online account, these
-details are sent to our server and stored there:</p>
+<p><strong>Your local password never leaves the phone.</strong> The sign-in screen is a lock for the
+app; the password and its hash stay in the app's private storage and are never sent anywhere, not even
+when you use online features.</p>
+<p><strong>Online account (server), when you choose to use it.</strong> Cloud backup and publishing
+need a server-side identity, and that is a separate sign-in: an email address verified with a one-time
+code, or Google sign-in. We never ask you to send your local password, and we cannot read it. What the
+server holds is:</p>
 <ul>
-  <li>username and email address, and the password <strong>only as a salted hash</strong> - the
-      plain password is never stored or logged;</li>
-  <li>the owner name attached to your projects;</li>
+  <li>the email address you verified, and a display name you pick;</li>
+  <li>a random session token for your device (revocable from the app);</li>
   <li>if you turn on cloud backup: your project files, compressed, plus a per-file manifest;</li>
+  <li>if you publish a project: that project's files, title, description and the owner name;</li>
   <li>dates of sign-in and app version, for support and abuse prevention.</li>
 </ul>
 <p>Cloud backup is optional and off unless you switch it on. It is used to restore your projects when
