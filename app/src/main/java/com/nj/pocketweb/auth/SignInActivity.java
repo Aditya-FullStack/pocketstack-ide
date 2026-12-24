@@ -120,20 +120,25 @@ public class SignInActivity extends AppCompatActivity {
             try {
                 java.util.List<String[]> rows =
                         com.nj.pocketweb.cloud.SupabaseAuth.adminListUsers(this);
-                String[] labels = new String[rows.size() + 1];
+                String[] labels = new String[rows.size() + 2];
                 labels[0] = "Add account";
+                labels[1] = "Cloud backups";
                 for (int i = 0; i < rows.size(); i++) {
-                    labels[i + 1] = rows.get(i)[0] + "  \u00B7  " + rows.get(i)[2]
-                            + (Boolean.parseBoolean(rows.get(i)[3]) ? "" : "  (disabled)");
+                    String[] row = rows.get(i);
+                    labels[i + 2] = row[0] + "  \u00B7  " + row[2]
+                            + (Boolean.parseBoolean(row[3]) ? "" : "  (disabled)")
+                            + (Boolean.parseBoolean(row[4]) ? "  \u00B7  PREMIUM" : "");
                 }
                 runOnUiThread(() -> new androidx.appcompat.app.AlertDialog.Builder(this)
                         .setTitle("Accounts")
                         .setItems(labels, (d, which) -> {
                             if (which == 0) {
-                                editAccount(null, null);
+                                editAccount(null, null, false);
+                            } else if (which == 1) {
+                                openBackupManager();
                             } else {
-                                String[] row = rows.get(which - 1);
-                                editAccount(row[0], row[1]);
+                                String[] row = rows.get(which - 2);
+                                editAccount(row[0], row[1], Boolean.parseBoolean(row[4]));
                             }
                         })
                         .setNeutralButton("Close", null)
@@ -146,7 +151,54 @@ public class SignInActivity extends AppCompatActivity {
     }
 
     /** Add (username == null) or edit an account: username, password, enable/disable, delete. */
-    private void editAccount(String username, String password) {
+    /** Main owner only: every cloud backup in the app, with delete. */
+    private void openBackupManager() {
+        new Thread(() -> {
+            try {
+                java.util.List<String[]> rows =
+                        com.nj.pocketweb.cloud.SupabaseAuth.adminListBackups(this);
+                if (rows.isEmpty()) {
+                    runOnUiThread(() -> Toast.makeText(this, "No cloud backups yet",
+                            Toast.LENGTH_SHORT).show());
+                    return;
+                }
+                String[] labels = new String[rows.size()];
+                for (int i = 0; i < rows.size(); i++) {
+                    String[] r = rows.get(i);
+                    labels[i] = r[2] + "  \u00B7  " + r[1] + "  \u00B7  " + (r[3].equals("0")
+                            ? "0 B" : (Integer.parseInt(r[3]) / 1024) + " KB");
+                }
+                runOnUiThread(() -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Cloud backups")
+                        .setItems(labels, (d, which) -> confirmDeleteBackup(rows.get(which)))
+                        .setNeutralButton("Close", null)
+                        .show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Cannot load backups: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void confirmDeleteBackup(String[] row) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Delete backup")
+                .setMessage(row[2] + " from " + row[1] + "?")
+                .setPositiveButton("Delete", (d, w) -> new Thread(() -> {
+                    try {
+                        com.nj.pocketweb.cloud.SupabaseAuth.adminDeleteBackup(this, row[0]);
+                        runOnUiThread(() -> Toast.makeText(this, "Backup deleted",
+                                Toast.LENGTH_SHORT).show());
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(this,
+                                "Delete failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                }).start())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void editAccount(String username, String password, boolean premium) {
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -167,6 +219,11 @@ public class SignInActivity extends AppCompatActivity {
         active.setText("Account active");
         active.setChecked(true);
         box.addView(active);
+
+        android.widget.Switch premiumSwitch = new android.widget.Switch(this);
+        premiumSwitch.setText("Premium");
+        premiumSwitch.setChecked(premium);
+        box.addView(premiumSwitch);
 
         androidx.appcompat.app.AlertDialog.Builder builder =
                 new androidx.appcompat.app.AlertDialog.Builder(this)
@@ -201,6 +258,8 @@ public class SignInActivity extends AppCompatActivity {
                         try {
                             com.nj.pocketweb.cloud.SupabaseAuth.adminSetUser(this, u, p,
                                     active.isChecked());
+                            com.nj.pocketweb.cloud.SupabaseAuth.adminSetPremium(this, u,
+                                    premiumSwitch.isChecked());
                             runOnUiThread(() -> Toast.makeText(this, "Saved " + u,
                                     Toast.LENGTH_SHORT).show());
                         } catch (Exception e) {

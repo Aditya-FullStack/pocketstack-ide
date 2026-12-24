@@ -225,12 +225,69 @@ public final class SupabaseAuth {
                         o.optString("username", ""),
                         o.optString("password", ""),
                         o.optString("owner", ""),
-                        String.valueOf(o.optBoolean("is_active", true))});
+                        String.valueOf(o.optBoolean("is_active", true)),
+                        String.valueOf(o.optBoolean("premium", false))});
             }
         } catch (org.json.JSONException e) {
             throw new IOException("Unexpected list response", e);
         }
         return rows;
+    }
+
+    /** Turns premium on or off for an account (main owner only). */
+    public static void adminSetPremium(android.content.Context ctx, String username,
+                                       boolean premium) throws IOException {
+        String token = validToken(ctx);
+        if (token == null) {
+            throw new IOException("Sign in with Google first");
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_username", username);
+            body.put("p_premium", premium);
+            rpc(ctx, token, "app_admin_set_premium", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+    }
+
+    /** Every cloud backup of every user (main owner only). */
+    public static java.util.List<String[]> adminListBackups(android.content.Context ctx)
+            throws IOException {
+        String token = validToken(ctx);
+        if (token == null) {
+            throw new IOException("Sign in with Google first");
+        }
+        String raw = rpc(ctx, token, "app_admin_list_backups", new JSONObject());
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject o = array.getJSONObject(i);
+                rows.add(new String[]{
+                        o.optString("id", ""),
+                        o.optString("email", ""),
+                        o.optString("project_name", ""),
+                        String.valueOf(o.optLong("size_bytes", 0))});
+            }
+        } catch (org.json.JSONException e) {
+            throw new IOException("Unexpected backup list", e);
+        }
+        return rows;
+    }
+
+    public static void adminDeleteBackup(android.content.Context ctx, String id) throws IOException {
+        String token = validToken(ctx);
+        if (token == null) {
+            throw new IOException("Sign in with Google first");
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_id", id);
+            rpc(ctx, token, "app_admin_delete_backup", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
     }
 
     public static void adminSetUser(android.content.Context ctx, String username, String password,

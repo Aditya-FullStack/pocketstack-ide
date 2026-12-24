@@ -11,6 +11,16 @@ update.
 
 ## 2026.12.29
 
+**Main owner extras**
+
+- `app_users.premium` column; the account list shows a `PREMIUM` marker and the edit dialog has a
+  Premium switch, so premium can be granted or taken away by hand.
+- "Cloud backups" entry in the account manager: lists every backup in the app (project, email,
+  size) and deletes one (row + the stored file).
+- Server side: `app_admin_list_backups`, `app_admin_delete_backup`, `app_admin_set_premium` all
+  require `app_is_admin()`; storage policies let the main owner read and delete every object in the
+  `backups` bucket.
+
 **Owner vs. normal accounts**
 
 - `njgroups.business@gmail.com` (signed in with Google) is the **main app owner**: the account
