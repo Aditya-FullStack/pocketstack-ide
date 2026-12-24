@@ -6,6 +6,8 @@ import java.util.Locale;
 public final class ExportOptions {
 
     public String appName = "";
+    public String type = "html";
+    public int port = 47438;
     public String packageName = "";
     public String versionName = "1.0.0";
     public int versionCode = 1;
@@ -24,10 +26,17 @@ public final class ExportOptions {
     public boolean allowMicrophone = false;
 
     public static ExportOptions forProject(String projectName, String entryFile) {
+        return forProject(projectName, entryFile, "html", 47438);
+    }
+
+    public static ExportOptions forProject(String projectName, String entryFile, String type,
+                                           int port) {
         ExportOptions o = new ExportOptions();
         o.appName = projectName;
         o.packageName = packageFor(projectName);
         o.homepage = entryFile == null ? "index.html" : entryFile;
+        o.type = type == null ? "html" : type;
+        o.port = port;
         return o;
     }
 
@@ -45,6 +54,9 @@ public final class ExportOptions {
     /** Written into the exported APK as assets/pocketweb.json; the template reads it on start. */
     public String toJson() {
         return "{"
+                + "\"appName\":\"" + esc(appName) + "\","
+                + "\"type\":\"" + esc(type) + "\","
+                + "\"port\":" + port + ","
                 + "\"homepage\":\"" + esc(homepage) + "\","
                 + "\"titleBarColor\":\"" + esc(titleBarColor) + "\","
                 + "\"rotation\":\"" + esc(rotation) + "\","

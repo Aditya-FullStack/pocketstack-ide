@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private JSONObject config = new JSONObject();
+    private ShellRuntime runtime;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,11 +100,47 @@ public class MainActivity extends Activity {
         }
 
         setContentView(root);
+
+        String type = config.optString("type", "html");
         String home = config.optString("homepage", "index.html");
         if (home.startsWith("/")) {
             home = home.substring(1);
         }
-        webView.loadUrl("file:///android_asset/www/" + home);
+        if ("html".equals(type)) {
+            webView.loadUrl("file:///android_asset/www/" + home);
+        } else {
+            startShellRuntime(type, home);
+        }
+    }
+
+    /** PHP, Node and Python projects: run the runtime, then load the local server. */
+    private void startShellRuntime(String type, String entry) {
+        ShellProject project = new ShellProject();
+        project.name = config.optString("appName", "PocketWeb app");
+        project.type = type;
+        project.entryFile = entry;
+        project.port = config.optInt("port", 3000);
+        runtime = new ShellRuntime(this, project);
+        Thread starter = new Thread(() -> {
+            try {
+                runtime.start();
+                runOnUiThread(() -> webView.loadUrl(
+                        "http://127.0.0.1:" + project.port + "/"));
+            } catch (Exception e) {
+                final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                runOnUiThread(() -> showRuntimeError(msg));
+            }
+        }, "shell-runtime");
+        starter.start();
+    }
+
+    private void showRuntimeError(String message) {
+        TextView error = new TextView(this);
+        error.setText("The app could not start its server.\n\n" + message);
+        error.setPadding(48, 48, 48, 48);
+        error.setTextSize(14f);
+        FrameLayout parent = (FrameLayout) webView.getParent();
+        parent.addView(error);
     }
 
     private boolean opt(String key, boolean fallback) {
@@ -135,6 +172,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (runtime != null) {
+            runtime.stop();
+        }
         if (webView != null) {
             webView.destroy();
         }

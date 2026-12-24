@@ -4,7 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:usesCleartextTraffic="true"
         android:label="POCKETWEB_APP_NAME"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">

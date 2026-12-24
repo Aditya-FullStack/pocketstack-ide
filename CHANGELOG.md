@@ -11,6 +11,16 @@ update.
 
 ## 2026.12.30
 
+**Export APK now runs PHP, Node and Python projects too**
+
+- The exported app ships the runtime it needs: for PHP the php-cgi closure (34 libs), for Node
+  libnode + its 11 libs, for Python libpython + the stdlib zip. The template shell got the server
+  (ShellServer), the FastCGI client and a small ShellRuntime that starts php-cgi -b / node /
+  python, waits for the port and loads http://127.0.0.1:<port>/ in the WebView.
+- Project files are unpacked from assets/www to filesDir/www so PHP, Node and Python see real files.
+- The "static only" guard is gone; export works for every project type (exported APK is bigger
+  because it carries the runtime).
+
 - **Export APK is limited to static sites**: for PHP/Node/Python projects the app now explains that
   the exported shell has no runtimes and offers no export, instead of producing a broken app.
 - Landing page: version 2026.12.29, arm64/arm32 sizes and GitHub release link (the old MediaFire

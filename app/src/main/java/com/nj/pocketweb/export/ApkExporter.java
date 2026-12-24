@@ -124,7 +124,63 @@ public final class ApkExporter {
             }
             writeEntry(zos, "assets/pocketweb.json",
                     options.toJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), false);
+            addRuntime(ctx, zos, p.type);
             zos.finish();
+        }
+    }
+
+    /** Runtime libraries + their assets, so the exported app can run PHP / Node / Python too. */
+    private static void addRuntime(Context ctx, ZipOutputStream zos, String type)
+            throws IOException {
+        if (Project.TYPE_HTML.equals(type) || type == null) {
+            return;
+        }
+        String abi = android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64-v8a";
+        String a = abi.startsWith("arm64") ? "arm64-v8a" : "armeabi-v7a";
+        File libDir = new File(ctx.getApplicationInfo().nativeLibraryDir);
+        java.util.List<String> libs = new java.util.ArrayList<>();
+        if (Project.TYPE_PHP.equals(type)) {
+            libs.addAll(java.util.Arrays.asList(
+                    "libphp-cgi.so", "libandroid-support.so", "libbz2.so", "libc++_shared.so",
+                    "libcapstone.so", "libcrypto.so", "libcurl.so", "libexslt.so", "libffi.so",
+                    "libgmp.so", "libiconv.so", "libicudata.so", "libicui18n.so", "libicuio.so",
+                    "libicuuc.so", "liblzma.so", "libncursesw.so", "libnghttp2.so",
+                    "libnghttp3.so", "libngtcp2.so", "libngtcp2_crypto_ossl.so", "libonig.so",
+                    "libpcre2-8.so", "libreadline.so", "libresolv_wrapper.so", "libsqlite3.so",
+                    "libssh2.so", "libssl.so", "libtidy.so", "libxml2.so", "libxslt.so",
+                    "libz.so", "libzip.so", "libzstd.so"));
+        } else if (Project.TYPE_NODE.equals(type)) {
+            libs.addAll(java.util.Arrays.asList(
+                    "libnode.so", "libc++_shared.so", "libcares.so", "libcrypto.so", "libffi.so",
+                    "libicudata.so", "libicui18n.so", "libicuuc.so", "libsqlite3.so", "libssl.so",
+                    "libz.so"));
+        } else if (Project.TYPE_PYTHON.equals(type)) {
+            libs.addAll(java.util.Arrays.asList(
+                    "libpython.so", "libpython3.14.so", "libandroid-support.so"));
+        }
+        for (String name : libs) {
+            File f = new File(libDir, name);
+            if (!f.isFile()) {
+                continue;
+            }
+            writeEntry(zos, "lib/" + a + "/" + name, readAll(new java.io.FileInputStream(f)),
+                    false);
+        }
+        // assets the runtime needs
+        if (Project.TYPE_PYTHON.equals(type)) {
+            copyAsset(ctx, zos, "python_stdlib-" + (abi.startsWith("arm64") ? "arm64" : "arm")
+                    + ".zip", "assets/python_stdlib-" + (abi.startsWith("arm64") ? "arm64" : "arm")
+                    + ".zip");
+        }
+    }
+
+    private static void copyAsset(Context ctx, ZipOutputStream zos, String asset, String entry)
+            throws IOException {
+        try (java.io.InputStream in = ctx.getAssets().open(asset)) {
+            writeEntry(zos, entry, readAll(in), false);
+        } catch (IOException e) {
+            // asset missing: skip quietly
         }
     }
 
