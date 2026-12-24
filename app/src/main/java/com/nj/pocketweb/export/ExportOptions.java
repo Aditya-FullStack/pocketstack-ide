@@ -9,6 +9,8 @@ public final class ExportOptions {
     public String type = "html";
     public int port = 47438;
     public String packageName = "";
+    public int minSdk = 26;
+    public int targetSdk = 34;
     public String versionName = "1.0.0";
     public int versionCode = 1;
     public String homepage = "index.html";

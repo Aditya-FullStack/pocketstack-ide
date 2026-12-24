@@ -51,6 +51,32 @@ public final class ExportDialog {
                 : "landscape".equals(start.rotation) ? 2 : 0);
         form.addView(rotation);
 
+        final String[] sdkLabels = {
+                "Android 4.4 (API 19)", "Android 5.0 (API 21)", "Android 6.0 (API 23)",
+                "Android 7.0 (API 24)", "Android 8.0 (API 26)", "Android 9 (API 28)",
+                "Android 10 (API 29)", "Android 11 (API 30)", "Android 12 (API 31)",
+                "Android 13 (API 33)", "Android 14 (API 34)", "Android 15 (API 35)",
+                "Android 16 (API 36)"};
+        final int[] sdkCodes = {19, 21, 23, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36};
+
+        TextView minLabel = new TextView(ctx);
+        minLabel.setText("Minimum Android version");
+        form.addView(minLabel);
+        Spinner minSdk = new Spinner(ctx);
+        minSdk.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item,
+                sdkLabels));
+        minSdk.setSelection(indexOfSdk(sdkCodes, start.minSdk));
+        form.addView(minSdk);
+
+        TextView targetLabel = new TextView(ctx);
+        targetLabel.setText("Target Android version");
+        form.addView(targetLabel);
+        Spinner targetSdk = new Spinner(ctx);
+        targetSdk.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item,
+                sdkLabels));
+        targetSdk.setSelection(indexOfSdk(sdkCodes, start.targetSdk));
+        form.addView(targetSdk);
+
         Switch fullscreen = toggle(ctx, form, "Fullscreen mode", start.fullscreen);
         Switch hideTitle = toggle(ctx, form, "Hide title bar", start.hideTitleBar);
         Switch longPress = toggle(ctx, form, "Allow long press", start.allowLongPress);
@@ -104,6 +130,13 @@ public final class ExportDialog {
                     o.swipeRefresh = swipe.isChecked();
                     o.allowCamera = camera.isChecked();
                     o.allowMicrophone = mic.isChecked();
+                    o.minSdk = sdkCodes[minSdk.getSelectedItemPosition()];
+                    o.targetSdk = sdkCodes[targetSdk.getSelectedItemPosition()];
+                    if (o.targetSdk < o.minSdk) {
+                        Toast.makeText(activity, "Target Android must be at least the minimum",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     o.runtimePhp = rtPhp.isChecked();
                     o.runtimeNode = rtNode.isChecked();
                     o.runtimePython = rtPython.isChecked();
@@ -118,6 +151,15 @@ public final class ExportDialog {
                     done.run(o);
                 }));
         dialog.show();
+    }
+
+    private static int indexOfSdk(int[] codes, int sdk) {
+        for (int i = 0; i < codes.length; i++) {
+            if (codes[i] == sdk) {
+                return i;
+            }
+        }
+        return 4;
     }
 
     private static EditText field(Context ctx, LinearLayout form, String hint, String value,

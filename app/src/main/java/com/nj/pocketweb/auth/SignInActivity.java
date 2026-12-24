@@ -298,30 +298,44 @@ public class SignInActivity extends AppCompatActivity {
     }
 
     private void handleCloudRedirect(android.content.Intent intent) {
-        try {
-            String email = com.nj.pocketweb.cloud.SupabaseAuth.handleRedirect(this, intent);
-            if (email == null) {
-                if (intent != null && intent.getData() != null) {
-                    Toast.makeText(this, "Sign-in was cancelled", Toast.LENGTH_SHORT).show();
-                }
-                return;
-            }
-            if (!AuthStore.isAllowed(email)) {
-                com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
-                new androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("Not available yet")
-                        .setMessage("Sign-in is open to a small group of users while we finish "
-                                + "testing. Your account is not on the list yet - it will work "
-                                + "for everyone soon.")
-                        .setPositiveButton("OK", null)
-                        .show();
-                return;
-            }
-            AuthStore.signIn(this, email);
-            Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
-            recreate();
-        } catch (Exception e) {
-            Toast.makeText(this, "Sign-in failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        if (intent == null || intent.getData() == null) {
+            return;
         }
+        final android.net.Uri data = intent.getData();
+        // The code exchange and the profile call are network work: never on the UI thread
+        // (NetworkOnMainThreadException has no message, which showed up as "Sign-in failed: null").
+        new Thread(() -> {
+            try {
+                String email = com.nj.pocketweb.cloud.SupabaseAuth.handleRedirect(
+                        this, new android.content.Intent().setData(data));
+                runOnUiThread(() -> onCloudResult(email));
+            } catch (Exception e) {
+                final String message = e.getMessage() == null
+                        ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> Toast.makeText(this, "Sign-in failed: " + message,
+                        Toast.LENGTH_LONG).show());
+            }
+        }, "google-signin").start();
+    }
+
+    private void onCloudResult(String email) {
+        if (email == null) {
+            Toast.makeText(this, "Sign-in was cancelled", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!AuthStore.isAllowed(email)) {
+            com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Not available yet")
+                    .setMessage("Sign-in is open to a small group of users while we finish "
+                            + "testing. Your account is not on the list yet - it will work "
+                            + "for everyone soon.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+        AuthStore.signIn(this, email);
+        Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
+        recreate();
     }
 }

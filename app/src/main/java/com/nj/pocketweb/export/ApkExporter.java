@@ -116,6 +116,10 @@ public final class ApkExporter {
                 byte[] data = readAll(zip.getInputStream(entry));
                 if ("AndroidManifest.xml".equals(name)) {
                     data = AxmlStringPatcher.patch(data, replacements);
+                    Map<String, Integer> sdk = new HashMap<>();
+                    sdk.put("minSdkVersion", options.minSdk);
+                    sdk.put("targetSdkVersion", options.targetSdk);
+                    data = AxmlIntPatcher.patch(data, sdk);
                 }
                 writeEntry(zos, name, data, entry.getMethod() == ZipEntry.STORED, counter);
             }

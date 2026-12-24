@@ -11,6 +11,14 @@ update.
 
 ## 2026.12.31
 
+- **Export APK: Minimum and Target Android selectable** (Android 4.4 API 19 up to Android 16 API 36).
+  The exporter patches `minSdkVersion` / `targetSdkVersion` in the manifest of the exported APK
+  (new `AxmlIntPatcher`); target below the minimum is refused.
+- **Sign in with Google works**: the code exchange and the profile call ran on the UI thread and
+  threw NetworkOnMainThreadException (message null -> "Sign-in failed: null"). They now run on a
+  background thread and the result is posted back.
+- Account screen: the user icon is dark (`text_primary`) instead of grey.
+
 - **Export APK installs again**: Android 11+ requires `resources.arsc` to be stored uncompressed
   and 4-byte aligned. The exporter rewrote the template with plain ZipOutputStream, which lost the
   alignment -> "Installation failed -124 ... resources.arsc ... aligned on a 4-byte boundary".
