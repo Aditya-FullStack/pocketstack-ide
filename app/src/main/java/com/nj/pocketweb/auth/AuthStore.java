@@ -37,9 +37,15 @@ public final class AuthStore {
     }
 
     public static void signIn(Context ctx, String email) {
+        signIn(ctx, email, ownerFor(email));
+    }
+
+    /** Stores the session with the owner returned by the server (the permanent account). */
+    public static void signIn(Context ctx, String email, String owner) {
         prefs(ctx).edit()
                 .putString(KEY_USER, email)
-                .putString(KEY_OWNER, ownerFor(email))
+                .putString(KEY_OWNER, owner == null || owner.trim().isEmpty()
+                        ? ownerFor(email) : owner.trim())
                 .apply();
     }
 

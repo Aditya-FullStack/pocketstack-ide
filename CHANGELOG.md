@@ -14,9 +14,10 @@ update.
 **Account screen**
 
 - The hint paragraph under the buttons is gone (it described internal behaviour).
-- Username/password accounts live in Supabase (`public.app_users`, bcrypt hashes). The app calls the
-  `app_login` RPC; the admin adds users with `app_set_user(...)` from the SQL editor. Nothing is
-  baked into the APK.
+- Username/password accounts live in Supabase (`public.app_users`, plaintext passwords so the admin
+  can add them by hand). The app calls the `app_login` RPC and stores the owner it returns; every
+  account belongs to the permanent owner `njgroups.business@gmail.com`. Add users with
+  `app_add_users('user:pass' || chr(10) || 'user2:pass2')` or `app_set_user('user','pass')`.
 - Google sign-in is limited to the allow-list (currently njgroups.business@gmail.com); any other
   account gets a "Not available yet" dialog and is signed out. Sign up and Facebook stay disabled
   until they are built.

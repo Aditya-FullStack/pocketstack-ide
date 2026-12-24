@@ -81,7 +81,7 @@ public class SignInActivity extends AppCompatActivity {
                             this, user, pass);
                     runOnUiThread(() -> {
                         if (owner != null) {
-                            AuthStore.signIn(this, user);
+                            AuthStore.signIn(this, user, owner);
                             Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
                             recreate();
                         } else {
