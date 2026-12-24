@@ -55,8 +55,8 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 
 **Settings (gear icon on the project list)**
 - Theme: System / Light / Dark, applied instantly and remembered
-- **Apache port** and **PHP (php-fpm) port**, editable and validated (1024-65535, must differ)
-- Apache always binds `0.0.0.0:<port>` so the same site is reachable from the phone and from any
+- **Server port** and **PHP (FastCGI) port**, editable and validated (1024-65535, must differ)
+- The server binds `0.0.0.0:<port>` so the same site is reachable from the phone and from any
   device on the same Wi-Fi; the console logs the LAN URL
 - Update check against GitHub releases, plus the storage path and version
 - On startup the app checks for a newer release, then offers **Download & install**: it downloads
@@ -68,14 +68,15 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 - Swipe a project card left or right to delete it
 
 **Run and export**
-- Apache on `0.0.0.0:47438` (configurable), reverse-proxying PHP (9000), Node (3000) and Python (5000)
-- WebView preview with a live console drawer (Apache, runtimes, JS console)
+- Java HTTP server on `0.0.0.0:47438` (configurable): static files, PHP through a persistent
+  `php-cgi -b 127.0.0.1:9000` FastCGI worker, Node (3000) and Python (5000) proxied
+- WebView preview with a live console drawer (server, runtimes, JS console)
 - **Bundled eruda devtools**: the "Eruda" button in the preview injects a full in-page console
   (Elements, Network, Sources) from `assets/eruda.min.js` — works offline
 - On-device APK export with `apksig` v1+v2 signing and installer hand-off
-- Builds are signed with the **NJ** key (`keystore/nj-release.jks`); APKs exported from inside
-  the app use a key you import in Settings → Signing key — nothing is bundled, the public Android
-  debug certificate is refused, and every exported APK is verified before it is offered
+- Builds are signed with the **NJ** key (`keystore/nj-release.jks`); APKs exported from inside the
+  app are signed with a debug key bundled in the app (`assets/export-debug.p12`) — re-sign them with
+  `apksigner` if you need your own key
 - Release builds run **R8**: shrinking, obfuscation, class repackaging, resource shrinking
 
 ## What is in the box
@@ -84,12 +85,12 @@ This repository is a complete Android Studio project (Java, Gradle 8.5, AGP 8.2.
 |---|---|
 | `MainActivity` + `ProjectAdapter` | Project list, storage permission gate, create from template, rename, delete |
 | `Storage` | `/sdcard/PocketWeb` resolution with a permission-aware fallback |
-| `Settings` / `SettingsActivity` | Theme mode, Apache port, PHP port, update check |
+| `Settings` / `SettingsActivity` | Theme, editor engine, server + PHP ports, PHP version/memory, PHP error log, update check |
 | `UpdateChecker` | GitHub releases lookup, semver compare, graceful failure |
 | `EditorActivity` + `CodeEditorView` | Dark editor, line-number gutter, regex syntax highlighting, file strip, quick-symbol bar |
-| `RuntimeManager` | Starts/stops Apache + php-fpm / Node / Python, streams stdout/stderr into a ring-buffer log |
-| `HttpdConfigWriter` | Generates a fresh `httpd.conf`, `php-fpm.conf` and `php.ini` for every run |
-| `PreviewActivity` | Full-screen WebView on `127.0.0.1:8080` with a collapsible live console |
+| `RuntimeManager` | Starts/stops the Java server + php-cgi / Node / Python, streams output into a ring-buffer log |
+| `HttpdConfigWriter` | Writes `php.ini` into `PocketWeb/config` |
+| `PreviewActivity` | Full-screen WebView on `127.0.0.1:<server port>` with a collapsible live console |
 | `ApkExporter` + `AxmlStringPatcher` | Injects the project into `template.apk`, renames package/label/version in the binary manifest, signs with `apksig` |
 
 ## Native runtimes in one command
@@ -153,3 +154,34 @@ Every binary is shipped as a `lib*.so` inside `jniLibs/arm64-v8a` so Android ext
 Apache License 2.0 — see [LICENSE](LICENSE). Bundled Apache/PHP/Node/Python binaries keep their
 own licences (Apache 2.0, PHP 3.01, MIT, PSF); see [docs/LIBRARIES.md](docs/LIBRARIES.md) for the
 full table, and ship their notices when you redistribute a built APK.
+
+## PHP extensions
+
+The bundled `php-cgi` (Termux PHP 8.5) has these compiled in:
+
+`curl`, `openssl`, `mbstring`, `sqlite3`, `pdo_sqlite`, `mysqli`, `pdo_mysql`, `zip`, `intl`,
+`exif`, `fileinfo`, `xml`, `dom`, `bcmath`, `iconv`, `session`, `tokenizer`, `calendar`, `ffi`,
+`opcache` — plus everything built into PHP 8 (`json`, `filter`, `ctype`, `hash`, `pcre`, ...).
+
+Not available: `gd`, `sodium`. SQLite runs on the device; MySQL/MariaDB can only be used as a
+client to a remote server.
+
+## Checking a download
+
+Every release lists the APKs. To verify one against the source:
+
+```bash
+sha256sum pocketweb-<version>-arm64.apk
+```
+
+The same value is printed in the release notes for that version.
+
+## Android 12 and newer
+
+Android can stop child processes (PHP, Node, Python) a few minutes after you leave the app — the
+"phantom process killer". The app runs a foreground service and shows a reminder on first launch:
+
+1. Settings → Developer options
+2. Turn on **Disable child process restrictions**
+
+Your files are never affected; reopening the app and pressing run starts the runtime again.

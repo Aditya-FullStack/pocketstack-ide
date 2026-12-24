@@ -295,6 +295,31 @@
             </LinearLayout>
 
             <TextView style="@style/SectionLabel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="Logs" />
+
+            <LinearLayout
+                android:id="@+id/row_php_log"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/RowTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="PHP error log" />
+
+                <TextView
+                    style="@style/RowSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Tap to see the last lines from PocketWeb/logs" />
+            </LinearLayout>
+
+            <TextView style="@style/SectionLabel" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="Updates" />
 
             <LinearLayout

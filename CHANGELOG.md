@@ -11,6 +11,13 @@ update.
 
 ## 2026.12.30
 
+- **Phantom process reminder**: on Android 12+ the app explains once, on first launch, that Android
+  can stop PHP/Node/Python in the background, and how to turn off child process restrictions.
+- **PHP error log viewer**: Settings -> Logs -> PHP error log shows the last lines of
+  `PocketWeb/logs/php-error.log`.
+- README: PHP extension list, checksum instructions, Android 12 note; `scripts/checksums.sh` prints
+  the SHA-256 of each release APK.
+
 **Production pass**
 
 - `android:allowBackup="false"` so session tokens do not ride along in a device backup.

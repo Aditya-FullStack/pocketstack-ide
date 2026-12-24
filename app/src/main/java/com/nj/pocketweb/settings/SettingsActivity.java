@@ -76,6 +76,12 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
+        int logRowId = getResources().getIdentifier("row_php_log", "id", getPackageName());
+        View logRow = logRowId == 0 ? null : findViewById(logRowId);
+        if (logRow != null) {
+            logRow.setOnClickListener(v -> showPhpErrorLog());
+        }
+
         setupEditorChoice();
         int premiumId = getResources().getIdentifier("row_premium", "id", getPackageName());
         View premiumRow = premiumId == 0 ? null : findViewById(premiumId);
@@ -142,6 +148,42 @@ public class SettingsActivity extends AppCompatActivity {
             return "Plain text (fast)";
         }
         return "Default (highlighting)";
+    }
+
+    /** Last lines of PocketWeb/logs/php-error.log (and crash.log when it exists). */
+    private void showPhpErrorLog() {
+        String text;
+        try {
+            File log = new File(com.nj.pocketweb.project.ProjectStore.logsRoot(this),
+                    "php-error.log");
+            if (!log.isFile() || log.length() == 0) {
+                text = "No PHP errors logged yet.";
+            } else {
+                String all = com.nj.pocketweb.project.ProjectStore.readText(log);
+                String[] lines = all.split("\n");
+                int from = Math.max(0, lines.length - 60);
+                StringBuilder sb = new StringBuilder();
+                for (int i = from; i < lines.length; i++) {
+                    sb.append(lines[i]).append('\n');
+                }
+                text = sb.toString();
+            }
+        } catch (Exception e) {
+            text = "Could not read the log: " + e.getMessage();
+        }
+        android.widget.TextView body = new android.widget.TextView(this);
+        body.setText(text);
+        body.setTextSize(11f);
+        body.setTypeface(android.graphics.Typeface.MONOSPACE);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        body.setPadding(pad, pad, pad, pad);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(body);
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("PHP error log")
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     private void setupPhp() {

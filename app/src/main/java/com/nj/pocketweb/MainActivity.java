@@ -130,7 +130,42 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                 .setInterpolator(new OvershootInterpolator(1.4f)).start();
 
         askForStorageIfNeeded();
+        phantomReminder();
         checkForUpdatesOnStart();
+    }
+
+    /**
+     * Android 12+ kills child processes of a backgrounded app (the "phantom process killer"), which
+     * can stop PHP / Node / Python while the preview is still open. Explain once how to turn it off.
+     */
+    private void phantomReminder() {
+        if (Build.VERSION.SDK_INT < 31) {
+            return;
+        }
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("phantom_reminder_shown", false)) {
+            return;
+        }
+        prefs.edit().putBoolean("phantom_reminder_shown", true).apply();
+        new AlertDialog.Builder(this)
+                .setTitle("Keep runtimes alive in the background")
+                .setMessage("Android 12 and newer can stop PHP, Node or Python a few minutes after "
+                        + "you leave the app.\n\nIf that happens, turn off child process limits:"
+                        + "\n1. Settings -> Developer options\n"
+                        + "2. Find \"Disable child process restrictions\" and switch it on\n\n"
+                        + "You can also just reopen the app and press run again - your files are "
+                        + "safe either way.")
+                .setPositiveButton("Developer options", (d, w) -> {
+                    try {
+                        startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                    } catch (Exception ignored) {
+                        // Some ROMs hide the screen; the steps above are enough.
+                    }
+                })
+                .setNegativeButton("Got it", null)
+                .show();
     }
 
     private void animateBadge(View titleView) {
