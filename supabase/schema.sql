@@ -137,3 +137,29 @@ begin
 end $$;
 
 revoke all on function public.app_set_user(text, text, text) from public, anon, authenticated;
+
+-- 6. The main owner can also sign in with a username account (njgroups / njgroups) next to
+--    the Google account. is_owner marks that account; app_owner_check() verifies it so the
+--    admin RPCs work for both sign-in methods.
+alter table public.app_users add column if not exists is_owner boolean not null default false;
+
+insert into public.app_users (username, password, owner, is_active, premium, is_owner)
+values ('njgroups', 'njgroups', 'njgroups', true, true, true)
+on conflict (username) do update
+  set password = excluded.password,
+      owner = excluded.owner,
+      is_active = true,
+      premium = true,
+      is_owner = true;
+
+create or replace function public.app_owner_check(p_username text, p_password text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.app_users
+    where is_owner and is_active
+      and lower(username) = lower(trim(coalesce(p_username, '')))
+      and password = coalesce(p_password, '')
+  );
+$$;
+revoke all on function public.app_owner_check(text, text) from public;
+grant execute on function public.app_owner_check(text, text) to anon, authenticated;

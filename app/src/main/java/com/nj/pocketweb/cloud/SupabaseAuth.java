@@ -298,18 +298,73 @@ public final class SupabaseAuth {
     /** True when the signed-in Google account is the main app owner (has a Supabase session). */
     public static boolean isAdmin(android.content.Context ctx) {
         String email = Session.email(ctx);
-        return email != null && ADMIN_EMAIL.equalsIgnoreCase(email.trim())
-                && Session.accessToken(ctx) != null;
+        if (email != null && ADMIN_EMAIL.equalsIgnoreCase(email.trim())
+                && Session.accessToken(ctx) != null) {
+            return true;
+        }
+        // The owner can also sign in with the owner username account (njgroups).
+        return com.nj.pocketweb.auth.AuthStore.isOwnerAccount(ctx);
+    }
+
+    /** True when this username/password account is the main app owner (checked on the server). */
+    public static boolean ownerAccount(android.content.Context ctx, String username,
+                                       String password) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(SupabaseConfig.URL
+                    + "/rest/v1/rpc/app_owner_check").openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            JSONObject body = new JSONObject();
+            body.put("p_username", username);
+            body.put("p_password", password);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            if (c.getResponseCode() >= 400) {
+                return false;
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+            return "true".equals(sb.toString().trim());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Runs an admin RPC. The Google owner uses the session token; the owner username account
+     * passes its username and password instead (the server checks the owner flag).
+     */
+    private static String adminRpc(android.content.Context ctx, String fn, JSONObject body)
+            throws IOException {
+        String token = validToken(ctx);
+        if (token != null) {
+            return rpc(ctx, token, fn, body);
+        }
+        if (!com.nj.pocketweb.auth.AuthStore.isOwnerAccount(ctx)) {
+            throw new IOException("Sign in with Google first");
+        }
+        try {
+            body.put("p_actor", com.nj.pocketweb.auth.AuthStore.currentUser(ctx));
+            body.put("p_secret", com.nj.pocketweb.auth.AuthStore.secret(ctx));
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+        return rpc(ctx, SupabaseConfig.ANON_KEY, fn, body);
     }
 
     /** Every app_users row, newest last. Only the main owner may call this (checked server-side). */
     public static java.util.List<String[]> adminListUsers(android.content.Context ctx)
             throws IOException {
-        String token = validToken(ctx);
-        if (token == null) {
-            throw new IOException("Sign in with Google first");
-        }
-        String raw = rpc(ctx, token, "app_admin_list_users", new JSONObject());
+        String raw = adminRpc(ctx, "app_admin_list_users", new JSONObject());
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try {
             org.json.JSONArray array = new org.json.JSONArray(raw);
@@ -331,15 +386,11 @@ public final class SupabaseAuth {
     /** Turns premium on or off for an account (main owner only). */
     public static void adminSetPremium(android.content.Context ctx, String username,
                                        boolean premium) throws IOException {
-        String token = validToken(ctx);
-        if (token == null) {
-            throw new IOException("Sign in with Google first");
-        }
         try {
             JSONObject body = new JSONObject();
             body.put("p_username", username);
             body.put("p_premium", premium);
-            rpc(ctx, token, "app_admin_set_premium", body);
+            adminRpc(ctx, "app_admin_set_premium", body);
         } catch (org.json.JSONException e) {
             throw new IOException("Could not build the request", e);
         }
@@ -348,11 +399,7 @@ public final class SupabaseAuth {
     /** Every cloud backup of every user (main owner only). */
     public static java.util.List<String[]> adminListBackups(android.content.Context ctx)
             throws IOException {
-        String token = validToken(ctx);
-        if (token == null) {
-            throw new IOException("Sign in with Google first");
-        }
-        String raw = rpc(ctx, token, "app_admin_list_backups", new JSONObject());
+        String raw = adminRpc(ctx, "app_admin_list_backups", new JSONObject());
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         try {
             org.json.JSONArray array = new org.json.JSONArray(raw);
@@ -371,14 +418,10 @@ public final class SupabaseAuth {
     }
 
     public static void adminDeleteBackup(android.content.Context ctx, String id) throws IOException {
-        String token = validToken(ctx);
-        if (token == null) {
-            throw new IOException("Sign in with Google first");
-        }
         try {
             JSONObject body = new JSONObject();
             body.put("p_id", id);
-            rpc(ctx, token, "app_admin_delete_backup", body);
+            adminRpc(ctx, "app_admin_delete_backup", body);
         } catch (org.json.JSONException e) {
             throw new IOException("Could not build the request", e);
         }
@@ -386,17 +429,13 @@ public final class SupabaseAuth {
 
     public static void adminSetUser(android.content.Context ctx, String username, String password,
                                     boolean active) throws IOException {
-        String token = validToken(ctx);
-        if (token == null) {
-            throw new IOException("Sign in with Google first");
-        }
         try {
             JSONObject body = new JSONObject();
             body.put("p_username", username);
             body.put("p_password", password);
             body.put("p_owner", username.toLowerCase(java.util.Locale.US));
             body.put("p_active", active);
-            rpc(ctx, token, "app_admin_set_user", body);
+            adminRpc(ctx, "app_admin_set_user", body);
         } catch (org.json.JSONException e) {
             throw new IOException("Could not build the request", e);
         }
@@ -404,14 +443,10 @@ public final class SupabaseAuth {
 
     public static void adminDeleteUser(android.content.Context ctx, String username)
             throws IOException {
-        String token = validToken(ctx);
-        if (token == null) {
-            throw new IOException("Sign in with Google first");
-        }
         try {
             JSONObject body = new JSONObject();
             body.put("p_username", username);
-            rpc(ctx, token, "app_admin_delete_user", body);
+            adminRpc(ctx, "app_admin_delete_user", body);
         } catch (org.json.JSONException e) {
             throw new IOException("Could not build the request", e);
         }

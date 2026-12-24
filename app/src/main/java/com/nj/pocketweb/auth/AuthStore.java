@@ -13,6 +13,8 @@ public final class AuthStore {
     private static final String PREFS = "auth";
     private static final String KEY_USER = "signed_in_user";
     private static final String KEY_OWNER = "signed_in_owner";
+    private static final String KEY_SECRET = "signed_in_secret";
+    private static final String KEY_OWNER_ACCOUNT = "owner_account";
 
     /** Accounts allowed to sign in while the feature is in limited rollout. */
     private static final String[] ALLOWED_EMAILS = {"njgroups.business@gmail.com"};
@@ -86,8 +88,26 @@ public final class AuthStore {
         prefs(ctx).edit().putBoolean("premium", premium).apply();
     }
 
+    /** True when the signed-in username account is the main app owner. */
+    public static boolean isOwnerAccount(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_OWNER_ACCOUNT, false);
+    }
+
+    /** Remembers the owner username login (username + password are checked on the server). */
+    public static void setOwnerAccount(Context ctx, boolean owner, String secret) {
+        prefs(ctx).edit()
+                .putBoolean(KEY_OWNER_ACCOUNT, owner)
+                .putString(KEY_SECRET, owner ? secret : null)
+                .apply();
+    }
+
+    public static String secret(Context ctx) {
+        return prefs(ctx).getString(KEY_SECRET, null);
+    }
+
     public static void signOut(Context ctx) {
-        prefs(ctx).edit().remove(KEY_USER).remove(KEY_OWNER).apply();
+        prefs(ctx).edit().remove(KEY_USER).remove(KEY_OWNER)
+                .remove(KEY_SECRET).remove(KEY_OWNER_ACCOUNT).apply();
     }
 
     private static SharedPreferences prefs(Context ctx) {

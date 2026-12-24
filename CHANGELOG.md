@@ -11,6 +11,11 @@ update.
 
 ## 2026.12.31
 
+- **Owner username account**: `njgroups` / `njgroups` is in `app_users` and flagged `is_owner`.
+  The owner can sign in either with Google (njgroups.business@gmail.com) or with this username
+  account; both give the owner screens (accounts, premium, cloud backups), the verified tick and
+  the rainbow name. Admin RPCs accept the owner credentials when there is no Google session.
+
 - **Exported apps install on Android 5.0 (API 21) and up**: the template shell is built with
   minSdk 21 (was 26), the ABI lookup falls back to `Build.CPU_ABI` below API 21, and the export
   form's default minimum is 21.

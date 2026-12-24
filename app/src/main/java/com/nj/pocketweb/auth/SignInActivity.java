@@ -101,10 +101,13 @@ public class SignInActivity extends AppCompatActivity {
                             this, user, pass);
                     boolean premium = owner != null && com.nj.pocketweb.cloud.SupabaseAuth
                             .premiumFor(this, user, pass);
+                    boolean ownerAccount = owner != null && com.nj.pocketweb.cloud.SupabaseAuth
+                            .ownerAccount(this, user, pass);
                     runOnUiThread(() -> {
                         if (owner != null) {
                             AuthStore.signIn(this, user, owner);
-                            AuthStore.setPremium(this, premium);
+                            AuthStore.setOwnerAccount(this, ownerAccount, pass);
+                            AuthStore.setPremium(this, premium || ownerAccount);
                             Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
                             recreate();
                         } else {
@@ -335,6 +338,7 @@ public class SignInActivity extends AppCompatActivity {
             return;
         }
         AuthStore.signIn(this, email);
+        AuthStore.setOwnerAccount(this, false, null);
         Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
         recreate();
     }
