@@ -24,9 +24,6 @@ public class SignInActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        EditText username = findViewById(R.id.username);
-        EditText password = findViewById(R.id.password);
-        TextView hint = findViewById(R.id.hint);
 
         View signedInPanel = findViewById(R.id.signed_in_panel);
         View signInForm = findViewById(R.id.signin_form);
@@ -41,14 +38,11 @@ public class SignInActivity extends AppCompatActivity {
             avatar.setVisibility(View.GONE);
             signInTitle.setVisibility(View.GONE);
             welcome.setText("Signed in as " + current);
-            hint.setText("");
         } else {
             signedInPanel.setVisibility(View.GONE);
             signInForm.setVisibility(View.VISIBLE);
             avatar.setVisibility(View.VISIBLE);
             signInTitle.setVisibility(View.VISIBLE);
-            hint.setText("Use the built-in account, or continue with Google. "
-                    + "An account is needed for cloud backup, publishing and premium.");
         }
 
         android.view.View google = findViewById(R.id.btn_google);
@@ -72,21 +66,6 @@ public class SignInActivity extends AppCompatActivity {
 
         handleCloudRedirect(getIntent());
 
-        findViewById(R.id.btn_login).setOnClickListener(v -> {
-            String user = username.getText().toString().trim();
-            String pass = password.getText().toString();
-            if (TextUtils.isEmpty(user) || TextUtils.isEmpty(pass)) {
-                Toast.makeText(this, "Enter username and password", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (AuthStore.verify(user, pass)) {
-                AuthStore.signIn(this, user);
-                Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
-                finish();
-            } else {
-                password.setError("Wrong username or password");
-            }
-        });
     }
 
     @Override
@@ -99,10 +78,23 @@ public class SignInActivity extends AppCompatActivity {
     private void handleCloudRedirect(android.content.Intent intent) {
         try {
             String email = com.nj.pocketweb.cloud.SupabaseAuth.handleRedirect(this, intent);
-            if (email != null) {
-                Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
-                recreate();
+            if (email == null) {
+                return;
             }
+            if (!AuthStore.isAllowed(email)) {
+                com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Not available yet")
+                        .setMessage("Sign-in is open to a small group of users while we finish "
+                                + "testing. Your account is not on the list yet - it will work "
+                                + "for everyone soon.")
+                        .setPositiveButton("OK", null)
+                        .show();
+                return;
+            }
+            AuthStore.signIn(this, email);
+            Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
+            recreate();
         } catch (Exception e) {
             Toast.makeText(this, "Sign-in failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
