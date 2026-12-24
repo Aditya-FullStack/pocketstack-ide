@@ -63,8 +63,8 @@ public class SettingsActivity extends AppCompatActivity {
                 .setText(Storage.ensureRoot(this).getAbsolutePath()));
 
         ((TextView) findViewById(R.id.about_text)).setText(
-                "PocketStack BETA v" + UpdateChecker.currentVersion()
-                        + "\nApache + PHP, Node.js and Python runtimes on the phone."
+                "PocketWeb IDE v" + UpdateChecker.currentVersion()
+                        + "\nPHP, Node.js and Python runtimes on the phone."
                         + "\n\nTap to open the project page on GitHub.");
 
         findViewById(R.id.about_text).setOnClickListener(v -> {
@@ -156,7 +156,7 @@ public class SettingsActivity extends AppCompatActivity {
             String[] labels = new String[versions.length];
             for (int i = 0; i < versions.length; i++) {
                 labels[i] = versions[i] + (com.nj.pocketweb.runtime.PhpRuntime
-                        .isInstalled(this, versions[i]) ? "  (in PocketStack/config)" : "  (bundled)");
+                        .isInstalled(this, versions[i]) ? "  (in PocketWeb/config)" : "  (bundled)");
             }
             new AlertDialog.Builder(this)
                     .setTitle("PHP version")
@@ -166,7 +166,7 @@ public class SettingsActivity extends AppCompatActivity {
                                 + "  \u00B7  tap to change");
                         if (!com.nj.pocketweb.runtime.PhpRuntime.isInstalled(this, versions[which])) {
                             Toast.makeText(this, "Using the bundled php-cgi until a build for "
-                                    + versions[which] + " is placed in PocketStack/config/php/"
+                                    + versions[which] + " is placed in PocketWeb/config/php/"
                                     + versions[which] + "/", Toast.LENGTH_LONG).show();
                         }
                     })

@@ -100,7 +100,7 @@ public final class Settings {
     /** Android (like any Unix) refuses ports below 1024 without root. */
     // ---- php runtime ------------------------------------------------------
 
-    /** Bundled runtime; other versions can be dropped into PocketStack/config/php/<version>/. */
+    /** Bundled runtime; other versions can be dropped into PocketWeb/config/php/<version>/. */
     public static final String DEFAULT_PHP_VERSION = "8.5";
 
     public static String phpVersion(Context ctx) {

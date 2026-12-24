@@ -94,9 +94,9 @@ public final class ApkExporter {
         Map<String, String> replacements = new HashMap<>();
         // The template's own package name and the two manifest literals are rewritten here.
         replacements.put("com.nj.pocketweb.export.app", options.packageName);
-        replacements.put("POCKETSTACK_APP_NAME", options.appName);
-        replacements.put("POCKETSTACK_VERSION", options.versionName);
-        replacements.put("POCKETSTACK_VERSION_CODE", String.valueOf(options.versionCode));
+        replacements.put("POCKETWEB_APP_NAME", options.appName);
+        replacements.put("POCKETWEB_VERSION", options.versionName);
+        replacements.put("POCKETWEB_VERSION_CODE", String.valueOf(options.versionCode));
 
         try (ZipFile zip = new ZipFile(template);
              ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(output)))) {

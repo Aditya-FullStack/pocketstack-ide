@@ -11,6 +11,16 @@ update.
 
 ## 2026.12.30
 
+**Production pass**
+
+- `android:allowBackup="false"` (session tokens must not ride along in a device backup) and a
+  `network_security_config` that allows cleartext only for `127.0.0.1` / `localhost` instead of the
+  blanket `usesCleartextTraffic`.
+- `CrashLog`: an uncaught exception is written to `PocketWeb/logs/crash.log` before the default
+  handler runs, so a report can include the file.
+- Old brand removed everywhere: `PocketStack` strings, the about text ("Apache + PHP ...") and the
+  template placeholders (`POCKETWEB_APP_NAME` etc.).
+
 - **Google sign-in fixed**: the flow now uses PKCE (code_challenge + verifier, code exchanged for a
   session) and still accepts the older fragment response. Errors from the redirect are shown, a
   cancelled sign-in says so, and a browser without Custom Tabs falls back to a normal tab.

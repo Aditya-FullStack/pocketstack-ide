@@ -10,6 +10,7 @@ public class PocketWebApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        CrashLog.install(this);
         Settings.applyTheme(this);
     }
 }

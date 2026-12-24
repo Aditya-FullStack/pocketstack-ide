@@ -85,7 +85,7 @@ public final class UpdateChecker {
         connection.setConnectTimeout(7000);
         connection.setReadTimeout(7000);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
-        connection.setRequestProperty("User-Agent", "PocketStack/" + current);
+        connection.setRequestProperty("User-Agent", "PocketWeb/" + current);
         try {
             int code = connection.getResponseCode();
             if (code == 404) {

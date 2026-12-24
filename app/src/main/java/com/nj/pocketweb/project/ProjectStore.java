@@ -30,8 +30,8 @@ public final class ProjectStore {
     private ProjectStore() {
     }
 
-    /** {@code /sdcard/PocketStack} when storage access is granted, app storage otherwise. */
-    /** Logs land in PocketStack/logs so they can be read from any file manager. */
+    /** {@code /sdcard/PocketWeb} when storage access is granted, app storage otherwise. */
+    /** Logs land in PocketWeb/logs so they can be read from any file manager. */
     public static File logsRoot(Context ctx) {
         File root = new File(Storage.ensureRoot(ctx), "logs");
         if (!root.exists() && !root.mkdirs()) {
@@ -40,7 +40,7 @@ public final class ProjectStore {
         return root;
     }
 
-    /** Everything configurable lives next to the projects: PocketStack/config/. */
+    /** Everything configurable lives next to the projects: PocketWeb/config/. */
     public static File configRoot(Context ctx) {
         File root = new File(Storage.ensureRoot(ctx), "config");
         if (!root.exists() && !root.mkdirs()) {
@@ -49,7 +49,7 @@ public final class ProjectStore {
         return root;
     }
 
-    /** Projects live in PocketStack/projects; cache and config sit next to it. */
+    /** Projects live in PocketWeb/projects; cache and config sit next to it. */
     public static File projectsRoot(Context ctx) {
         File root = new File(Storage.ensureRoot(ctx), "projects");
         if (!root.exists() && !root.mkdirs()) {
@@ -59,7 +59,7 @@ public final class ProjectStore {
         return root;
     }
 
-    /** One-time move of project folders that used to sit directly in PocketStack/. */
+    /** One-time move of project folders that used to sit directly in PocketWeb/. */
     private static void migrateOldLayout(Context ctx, File storageRoot, File projectsRoot) {
         if (ctx.getSharedPreferences("layout", Context.MODE_PRIVATE)
                 .getBoolean("projects_moved", false)) {
@@ -112,7 +112,7 @@ public final class ProjectStore {
         return false;
     }
 
-    /** Folders under PocketStack/ that belong to the app, not to the user. */
+    /** Folders under PocketWeb/ that belong to the app, not to the user. */
     private static final java.util.Set<String> RESERVED =
             new java.util.HashSet<>(Arrays.asList("cache", "config", "logs", "php", "trash",
                     "projects"));
@@ -189,7 +189,7 @@ public final class ProjectStore {
         return copy;
     }
 
-    /** Zips the project into PocketStack/Exports/<name>.zip and returns the file. */
+    /** Zips the project into PocketWeb/Exports/<name>.zip and returns the file. */
     public static File exportZip(Context ctx, Project p) throws IOException {
         File outDir = new File(Storage.ensureRoot(ctx), "Exports");
         if (!outDir.exists() && !outDir.mkdirs()) {

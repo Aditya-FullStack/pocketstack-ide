@@ -74,7 +74,7 @@ public final class Updater {
             connection = (HttpURLConnection) new URL(apkUrl).openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
-            connection.setRequestProperty("User-Agent", "PocketStack/" + UpdateChecker.currentVersion());
+            connection.setRequestProperty("User-Agent", "PocketWeb/" + UpdateChecker.currentVersion());
             connection.setInstanceFollowRedirects(true);
             if (already > 0) {
                 connection.setRequestProperty("Range", "bytes=" + already + "-");
@@ -184,7 +184,7 @@ public final class Updater {
     public static void install(Context ctx, File apk) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && !ctx.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(ctx, "Allow \"Install unknown apps\" for PocketStack, then retry",
+            Toast.makeText(ctx, "Allow \"Install unknown apps\" for PocketWeb, then retry",
                     Toast.LENGTH_LONG).show();
             try {
                 ctx.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

@@ -23,7 +23,7 @@ public final class Storage {
     public static final String FOLDER = "PocketWeb";
 
     /** Folder used by builds before the rename; migrated once on first run. */
-    private static final String LEGACY_FOLDER = "PocketStack";
+    private static final String LEGACY_FOLDER = "PocketWeb";
 
     private Storage() {
     }
@@ -37,7 +37,7 @@ public final class Storage {
     }
 
     /**
-     * Moves {@code /sdcard/PocketStack} to {@code /sdcard/PocketWeb} once, so projects, config and
+     * Moves {@code /sdcard/PocketWeb} to {@code /sdcard/PocketWeb} once, so projects, config and
      * logs survive the app rename. A rename is atomic on the same volume; if it fails the folders
      * are copied instead.
      */

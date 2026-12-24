@@ -99,7 +99,7 @@ public final class GitHubClient {
         URL url = new URL("https://codeload.github.com/" + owner + "/" + repo + "/zip/refs/heads/"
                 + branch);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setRequestProperty("User-Agent", "PocketStack");
+        connection.setRequestProperty("User-Agent", "PocketWeb");
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(60000);
         if (connection.getResponseCode() != 200) {
@@ -145,7 +145,7 @@ public final class GitHubClient {
         connection.setRequestMethod(method);
         connection.setRequestProperty("Authorization", "Bearer " + token);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
-        connection.setRequestProperty("User-Agent", "PocketStack");
+        connection.setRequestProperty("User-Agent", "PocketWeb");
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(60000);
         if (body != null) {

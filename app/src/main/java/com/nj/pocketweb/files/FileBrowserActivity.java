@@ -372,7 +372,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                             java.util.List<String> log = new java.util.ArrayList<>();
                             com.nj.pocketweb.git.GitHubClient.push(project, o, r,
                                     b.isEmpty() ? "main" : b, t,
-                                    "Update from PocketStack", log);
+                                    "Update from PocketWeb", log);
                             runOnUiThread(() -> Toast.makeText(this,
                                     log.isEmpty() ? "Pushed" : log.get(log.size() - 1),
                                     Toast.LENGTH_LONG).show());
@@ -779,7 +779,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     private void sharePath() {
         Intent share = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, "PocketStack project \"" + project.name + "\"\n"
+                .putExtra(Intent.EXTRA_TEXT, "PocketWeb project \"" + project.name + "\"\n"
                         + project.dir.getAbsolutePath());
         startActivity(Intent.createChooser(share, "Share project path"));
     }
