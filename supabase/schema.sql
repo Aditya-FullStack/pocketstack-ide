@@ -99,3 +99,41 @@ create policy "store objects writable by owner" on storage.objects
   for all to authenticated
   using (bucket_id = 'store' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'store' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 5. App accounts: username/password added by the admin (plain text on purpose).
+create table if not exists public.app_users (
+  id uuid primary key default gen_random_uuid(),
+  username text not null unique,
+  password text not null default '',
+  owner text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.app_users enable row level security;
+
+create or replace function public.app_login(p_username text, p_password text)
+returns text language plpgsql security definer set search_path = public as $$
+declare v_owner text;
+begin
+  select coalesce(owner, username) into v_owner
+  from public.app_users
+  where lower(username) = lower(trim(p_username)) and is_active and password = p_password;
+  return v_owner;
+end $$;
+
+revoke all on function public.app_login(text, text) from public;
+grant execute on function public.app_login(text, text) to anon, authenticated;
+
+create or replace function public.app_set_user(p_username text, p_password text, p_owner text default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.app_users (username, password, owner)
+  values (lower(trim(p_username)), p_password, p_owner)
+  on conflict (username) do update
+    set password = excluded.password,
+        owner = coalesce(p_owner, public.app_users.owner),
+        is_active = true;
+end $$;
+
+revoke all on function public.app_set_user(text, text, text) from public, anon, authenticated;
