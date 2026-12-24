@@ -13,9 +13,9 @@ update.
 
 **Production pass**
 
-- `android:allowBackup="false"` (session tokens must not ride along in a device backup) and a
-  `network_security_config` that allows cleartext only for `127.0.0.1` / `localhost` instead of the
-  blanket `usesCleartextTraffic`.
+- `android:allowBackup="false"` so session tokens do not ride along in a device backup.
+  `usesCleartextTraffic` stays on: the preview server is plain http on the device and on the local
+  network, and a strict network security config blocked those pages.
 - `CrashLog`: an uncaught exception is written to `PocketWeb/logs/crash.log` before the default
   handler runs, so a report can include the file.
 - Old brand removed everywhere: `PocketStack` strings, the about text ("Apache + PHP ...") and the
