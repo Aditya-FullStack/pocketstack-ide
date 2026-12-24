@@ -11,6 +11,19 @@ update.
 
 ## 2026.12.29
 
+**Export APK**
+
+- New export form before building: application name, package name, version name, version code,
+  homepage, title bar colour, screen rotation, and the switches (fullscreen, hide title bar, allow
+  long press, show loading UI, allow zoom, PC mode, media autoplay, swipe to refresh, camera,
+  microphone).
+- The options are written into the APK as `assets/pocketweb.json`; the template shell reads them on
+  start and applies the title bar, rotation, zoom, PC user agent, loading spinner and long-press
+  behaviour.
+- **Signing key option removed from Settings.** Every exported APK is signed with a debug key bundled
+  in the app (`assets/export-debug.p12`). For a store build, sign the exported APK yourself with
+  `apksigner`.
+
 - **PHP fix**: the pooled FastCGI socket broke PHP with "php-cgi returned no headers". php-cgi closes
   a connection after one request unless the request asks for keep-alive, so the reused socket was
   dead on the second request. The BEGIN_REQUEST now sets `FCGI_KEEP_CONN`, and a request that still

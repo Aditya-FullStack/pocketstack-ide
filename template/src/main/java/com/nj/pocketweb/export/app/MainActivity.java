@@ -1,20 +1,49 @@
 package com.nj.pocketweb.export.app;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
-/** Shows the website that was bundled into assets/www by PocketStack's exporter. */
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+
+/**
+ * Shows the website that was bundled into assets/www by the PocketWeb exporter.
+ * The export options live in assets/pocketweb.json and are applied here on start.
+ */
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private JSONObject config = new JSONObject();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        config = readConfig();
+
+        if (opt("fullscreen", false)) {
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        }
+        String rotation = config.optString("rotation", "auto");
+        if ("portrait".equals(rotation)) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } else if ("landscape".equals(rotation)) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
+
+        FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -23,9 +52,76 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setSupportZoom(opt("allowZoom", true));
+        settings.setBuiltInZoomControls(opt("allowZoom", true));
+        settings.setDisplayZoomControls(false);
+        settings.setMediaPlaybackRequiresUserGesture(!opt("mediaAutoplay", false));
+        if (opt("pcMode", false)) {
+            settings.setUserAgentString(settings.getUserAgentString() + " PC");
+            settings.setUseWideViewPort(true);
+            settings.setLoadWithOverviewMode(true);
+        }
+        webView.setLongClickable(opt("allowLongPress", true));
+        webView.setOnLongClickListener(v -> !opt("allowLongPress", true));
         webView.setWebViewClient(new WebViewClient());
-        setContentView(webView);
-        webView.loadUrl("file:///android_asset/www/index.html");
+        root.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        if (!opt("hideTitleBar", false)) {
+            TextView title = new TextView(this);
+            title.setText(getApplicationInfo().loadLabel(getPackageManager()));
+            title.setTextColor(Color.WHITE);
+            title.setTextSize(18f);
+            title.setPadding(28, 24, 28, 24);
+            try {
+                title.setBackgroundColor(Color.parseColor(
+                        config.optString("titleBarColor", "#3F51B5")));
+            } catch (Exception e) {
+                title.setBackgroundColor(Color.parseColor("#3F51B5"));
+            }
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            root.addView(title, lp);
+            webView.setPadding(0, 96, 0, 0);
+        }
+
+        if (opt("showLoading", true)) {
+            ProgressBar spinner = new ProgressBar(this);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(96, 96);
+            lp.gravity = android.view.Gravity.CENTER;
+            root.addView(spinner, lp);
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    spinner.setVisibility(View.GONE);
+                }
+            });
+        }
+
+        setContentView(root);
+        String home = config.optString("homepage", "index.html");
+        if (home.startsWith("/")) {
+            home = home.substring(1);
+        }
+        webView.loadUrl("file:///android_asset/www/" + home);
+    }
+
+    private boolean opt(String key, boolean fallback) {
+        return config.optBoolean(key, fallback);
+    }
+
+    private JSONObject readConfig() {
+        try (InputStream in = getAssets().open("pocketweb.json")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            return new JSONObject(out.toString("UTF-8"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
     }
 
     @Override

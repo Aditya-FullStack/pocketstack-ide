@@ -842,6 +842,12 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     }
 
     private void exportApk() {
+        com.nj.pocketweb.export.ExportOptions start =
+                com.nj.pocketweb.export.ExportOptions.forProject(project.name, project.entryFile);
+        com.nj.pocketweb.export.ExportDialog.show(this, start, this::exportApkWith);
+    }
+
+    private void exportApkWith(com.nj.pocketweb.export.ExportOptions options) {
         final AlertDialog progress = new AlertDialog.Builder(this)
                 .setMessage("Building APK on device...")
                 .setCancelable(false)
@@ -849,7 +855,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         progress.show();
         new Thread(() -> {
             try {
-                File apk = ApkExporter.export(this, project);
+                File apk = ApkExporter.export(this, project, options);
                 runOnUiThread(() -> {
                     progress.dismiss();
                     ApkExporter.promptInstall(this, apk);

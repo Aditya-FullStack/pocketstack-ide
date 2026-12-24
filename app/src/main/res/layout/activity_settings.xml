@@ -286,37 +286,11 @@
                 android:orientation="vertical"
                 android:padding="14dp">
 
-                <LinearLayout
-                    android:id="@+id/row_signing"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="4dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_save"
-                        app:tint="@color/text_secondary" />
-
-                    <TextView
-                        style="@style/RowTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Signing key" />
-                </LinearLayout>
-
                 <TextView
-                    android:id="@+id/signing_status"
                     style="@style/RowSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp" />
+                    android:text="Exported APKs are signed with the built-in debug key. For a store build, sign the APK yourself with apksigner." />
             </LinearLayout>
 
             <TextView style="@style/SectionLabel" android:layout_width="match_parent"

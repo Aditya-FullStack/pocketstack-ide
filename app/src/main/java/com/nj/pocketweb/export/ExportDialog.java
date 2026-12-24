@@ -1,0 +1,129 @@
+package com.nj.pocketweb.export;
+
+import android.app.Activity;
+import android.content.Context;
+import android.text.InputType;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+
+/** The "Export APK" form: app identity, look and the WebView switches. */
+public final class ExportDialog {
+
+    public interface OnDone {
+        void run(ExportOptions options);
+    }
+
+    private ExportDialog() {
+    }
+
+    public static void show(Activity activity, ExportOptions start, OnDone done) {
+        Context ctx = activity;
+        int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
+
+        LinearLayout form = new LinearLayout(ctx);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(pad, pad / 2, pad, 0);
+
+        EditText appName = field(ctx, form, "Application name", start.appName, pad);
+        EditText packageName = field(ctx, form, "Package name", start.packageName, pad);
+        EditText versionName = field(ctx, form, "Version name", start.versionName, pad);
+        EditText versionCode = field(ctx, form, "Version code", String.valueOf(start.versionCode), pad);
+        versionCode.setInputType(InputType.TYPE_CLASS_NUMBER);
+        EditText homepage = field(ctx, form, "Homepage", start.homepage, pad);
+        EditText titleColor = field(ctx, form, "Title bar colour", start.titleBarColor, pad);
+
+        TextView rotLabel = new TextView(ctx);
+        rotLabel.setText("Screen rotation");
+        form.addView(rotLabel);
+        Spinner rotation = new Spinner(ctx);
+        rotation.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"Auto rotate", "Portrait", "Landscape"}));
+        rotation.setSelection("portrait".equals(start.rotation) ? 1
+                : "landscape".equals(start.rotation) ? 2 : 0);
+        form.addView(rotation);
+
+        Switch fullscreen = toggle(ctx, form, "Fullscreen mode", start.fullscreen);
+        Switch hideTitle = toggle(ctx, form, "Hide title bar", start.hideTitleBar);
+        Switch longPress = toggle(ctx, form, "Allow long press", start.allowLongPress);
+        Switch loading = toggle(ctx, form, "Show loading UI", start.showLoading);
+        Switch zoom = toggle(ctx, form, "Allow zoom", start.allowZoom);
+        Switch pcMode = toggle(ctx, form, "PC mode", start.pcMode);
+        Switch autoplay = toggle(ctx, form, "Allow media autoplay", start.mediaAutoplay);
+        Switch swipe = toggle(ctx, form, "Allow swipe to refresh", start.swipeRefresh);
+        Switch camera = toggle(ctx, form, "Allow using camera", start.allowCamera);
+        Switch mic = toggle(ctx, form, "Allow using microphone", start.allowMicrophone);
+
+        ScrollView scroll = new ScrollView(ctx);
+        scroll.addView(form);
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("Export APK")
+                .setView(scroll)
+                .setPositiveButton("Export", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    ExportOptions o = new ExportOptions();
+                    o.appName = text(appName, start.appName);
+                    o.packageName = text(packageName, start.packageName);
+                    o.versionName = text(versionName, start.versionName);
+                    try {
+                        o.versionCode = Integer.parseInt(text(versionCode, "1"));
+                    } catch (NumberFormatException e) {
+                        versionCode.setError("A number is needed");
+                        return;
+                    }
+                    o.homepage = text(homepage, start.homepage);
+                    o.titleBarColor = text(titleColor, start.titleBarColor);
+                    o.rotation = rotation.getSelectedItemPosition() == 1 ? "portrait"
+                            : rotation.getSelectedItemPosition() == 2 ? "landscape" : "auto";
+                    o.fullscreen = fullscreen.isChecked();
+                    o.hideTitleBar = hideTitle.isChecked();
+                    o.allowLongPress = longPress.isChecked();
+                    o.showLoading = loading.isChecked();
+                    o.allowZoom = zoom.isChecked();
+                    o.pcMode = pcMode.isChecked();
+                    o.mediaAutoplay = autoplay.isChecked();
+                    o.swipeRefresh = swipe.isChecked();
+                    o.allowCamera = camera.isChecked();
+                    o.allowMicrophone = mic.isChecked();
+                    dialog.dismiss();
+                    done.run(o);
+                }));
+        dialog.show();
+    }
+
+    private static EditText field(Context ctx, LinearLayout form, String hint, String value,
+                                  int pad) {
+        TextView label = new TextView(ctx);
+        label.setText(hint);
+        form.addView(label);
+        EditText field = new EditText(ctx);
+        field.setHint(hint);
+        field.setText(value == null ? "" : value);
+        form.addView(field);
+        return field;
+    }
+
+    private static Switch toggle(Context ctx, LinearLayout form, String label, boolean checked) {
+        Switch sw = new Switch(ctx);
+        sw.setText(label);
+        sw.setChecked(checked);
+        form.addView(sw);
+        return sw;
+    }
+
+    private static String text(EditText field, String fallback) {
+        String value = field.getText().toString().trim();
+        return value.isEmpty() ? fallback : value;
+    }
+}

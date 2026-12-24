@@ -186,27 +186,10 @@ public final class Settings {
         }
     }
 
-    // ---- signing key (imported by the user, never bundled) ----------------
 
-    public static String signingAlias(Context ctx) {
-        return prefs(ctx).getString("signing_alias", "nj");
-    }
 
-    public static String signingStorePass(Context ctx) {
-        return prefs(ctx).getString("signing_store_pass", "");
-    }
 
-    public static String signingKeyPass(Context ctx) {
-        return prefs(ctx).getString("signing_key_pass", "");
-    }
 
-    public static void setSigning(Context ctx, String alias, String storePass, String keyPass) {
-        prefs(ctx).edit()
-                .putString("signing_alias", alias)
-                .putString("signing_store_pass", storePass)
-                .putString("signing_key_pass", keyPass)
-                .apply();
-    }
 
     public static void resetPorts(Context ctx) {
         prefs(ctx).edit()
