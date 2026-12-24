@@ -187,42 +187,18 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     private void showOverflow(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(0, 1, 0, "Project settings");
-        menu.getMenu().add(0, 2, 1, RuntimeManager.get(this).isRunning()
-                ? "Stop server" : "Start server");
-        menu.getMenu().add(0, 3, 2, "Sort: name");
-        menu.getMenu().add(0, 4, 3, "Sort: newest");
-        menu.getMenu().add(0, 5, 4, "Sort: size");
-        menu.getMenu().add(0, 6, 5, "Refresh");
-        menu.getMenu().add(0, 7, 6, "Share preview link");
-        menu.getMenu().add(0, 8, 7, "Find & replace in project");
-        menu.getMenu().add(0, 9, 8, "Push to GitHub");
-        menu.getMenu().add(0, 10, 9, "Back up to cloud");
-        menu.getMenu().add(0, 11, 10, "Restore from cloud");
+        menu.getMenu().add(0, 6, 1, "Refresh");
+        menu.getMenu().add(0, 7, 2, "Share preview link");
+        menu.getMenu().add(0, 9, 3, "Push to GitHub");
+        menu.getMenu().add(0, 10, 4, "Back up to cloud");
+        menu.getMenu().add(0, 11, 5, "Restore from cloud");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
                     projectSettings();
                     return true;
-                case 2:
-                    toggleServer();
-                    return true;
-                case 3:
-                    sortMode = 0;
-                    loadListing();
-                    return true;
-                case 4:
-                    sortMode = 1;
-                    loadListing();
-                    return true;
-                case 5:
-                    sortMode = 2;
-                    loadListing();
-                    return true;
                 case 7:
                     sharePreviewLink();
-                    return true;
-                case 8:
-                    promptProjectReplace();
                     return true;
                 case 9:
                     promptGitHubPush();
@@ -278,50 +254,6 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         return null;
     }
 
-    private void promptProjectReplace() {
-        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        box.setPadding(pad, pad, pad, 0);
-        final android.widget.EditText find = new android.widget.EditText(this);
-        find.setHint("Find");
-        box.addView(find);
-        final android.widget.EditText replace = new android.widget.EditText(this);
-        replace.setHint("Replace with");
-        box.addView(replace);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Find & replace in project")
-                .setView(box)
-                .setPositiveButton("Replace all", null)
-                .setNegativeButton("Cancel", null)
-                .create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    String query = find.getText().toString();
-                    if (query.isEmpty()) {
-                        find.setError("Enter something to find");
-                        return;
-                    }
-                    String replacement = replace.getText().toString();
-                    dialog.dismiss();
-                    new Thread(() -> {
-                        try {
-                            int[] result = ProjectStore.searchReplace(project, query, replacement, true);
-                            runOnUiThread(() -> {
-                                Toast.makeText(this, result[1] + " replacements in "
-                                        + result[0] + " files", Toast.LENGTH_LONG).show();
-                                loadListing();
-                            });
-                        } catch (Exception e) {
-                            runOnUiThread(() -> Toast.makeText(this,
-                                    "Replace failed: " + e.getMessage(),
-                                    Toast.LENGTH_LONG).show());
-                        }
-                    }).start();
-                }));
-        dialog.show();
-    }
 
     /** Zips the project and uploads it to Supabase Storage under the signed-in account. */
     private void backupToCloud() {
@@ -772,33 +704,6 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         }, "preview-site").start();
     }
 
-    private void toggleServer() {
-        RuntimeManager runtime = RuntimeManager.get(this);
-        if (runtime.isRunning()) {
-            runtime.stop();
-            RuntimeService.stop(this);
-            updateServerCard();
-            Toast.makeText(this, "Server stopped", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        serverText.setText("Preview Site\nStarting...");
-        new Thread(() -> {
-            String error = null;
-            try {
-                runtime.start(project);
-                RuntimeService.start(this);
-            } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
-            }
-            final String err = error;
-            runOnUiThread(() -> {
-                updateServerCard();
-                if (err != null) {
-                    Toast.makeText(this, err, Toast.LENGTH_LONG).show();
-                }
-            });
-        }, "browser-server").start();
-    }
 
     private void updateServerCard() {
         boolean running = RuntimeManager.get(this).isRunning();

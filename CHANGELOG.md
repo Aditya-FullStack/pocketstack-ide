@@ -11,6 +11,10 @@ update.
 
 ## 2026.12.29
 
+- Project screen menu trimmed: Start/Stop server, the three Sort entries and Find & replace in
+  project are gone. Left: Project settings, Refresh, Share preview link, Push to GitHub, Back up to
+  cloud, Restore from cloud. The dead `toggleServer` / `promptProjectReplace` methods were removed.
+
 **Main owner badge**
 
 - `njgroups.business@gmail.com` always has premium (no expiry): `AuthStore.isPremium` returns true
