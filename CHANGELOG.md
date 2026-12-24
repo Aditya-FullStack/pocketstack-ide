@@ -11,9 +11,9 @@ update.
 
 ## 2026.12.31
 
-- **Exported apps now install on Android 4.4 (API 19)**: the template shell is built with
-  minSdk 19 (was 26), the ABI lookup falls back to `Build.CPU_ABI` below API 21, and the export
-  form's default minimum is 19.
+- **Exported apps install on Android 5.0 (API 21) and up**: the template shell is built with
+  minSdk 21 (was 26), the ABI lookup falls back to `Build.CPU_ABI` below API 21, and the export
+  form's default minimum is 21.
 
 - **Export APK: Minimum and Target Android selectable** (Android 4.4 API 19 up to Android 16 API 36).
   The exporter patches `minSdkVersion` / `targetSdkVersion` in the manifest of the exported APK
