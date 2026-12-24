@@ -9,6 +9,13 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
+## 2026.12.29
+
+- **PHP fix**: the pooled FastCGI socket broke PHP with "php-cgi returned no headers". php-cgi closes
+  a connection after one request unless the request asks for keep-alive, so the reused socket was
+  dead on the second request. The BEGIN_REQUEST now sets `FCGI_KEEP_CONN`, and a request that still
+  comes back empty retries once on a fresh connection.
+
 ## 2026.12.28
 
 **Faster preview**

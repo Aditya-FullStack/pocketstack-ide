@@ -43,6 +43,27 @@ public final class FastCgi {
     /** Same, but collects STDERR into {@code stderrSink} so PHP's own messages are visible. */
     public static byte[] request(int port, Map<String, String> params, byte[] body, int timeoutMs,
                                  java.io.ByteArrayOutputStream stderrSink) throws IOException {
+        IOException last = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                if (attempt > 0) {
+                    closePooled();
+                }
+                byte[] result = send(port, params, body, timeoutMs, stderrSink);
+                if (result.length > 0 || attempt == 1) {
+                    return result;
+                }
+                // Empty reply: the pooled socket was stale. Retry on a fresh connection.
+            } catch (IOException e) {
+                last = e;
+                closePooled();
+            }
+        }
+        throw last != null ? last : new IOException("php-cgi gave no response");
+    }
+
+    private static byte[] send(int port, Map<String, String> params, byte[] body, int timeoutMs,
+                               java.io.ByteArrayOutputStream stderrSink) throws IOException {
         Socket socket = connect(port, timeoutMs);
         try {
             socket.setSoTimeout(timeoutMs);
@@ -52,6 +73,7 @@ public final class FastCgi {
             byte[] begin = new byte[8];
             begin[0] = (byte) (ROLE_RESPONDER >> 8);
             begin[1] = (byte) ROLE_RESPONDER;
+            begin[2] = 1; // FCGI_KEEP_CONN: php-cgi keeps the socket open for the next request
             writeRecord(out, BEGIN_REQUEST, begin);
 
             ByteArrayOutputStream paramBlock = new ByteArrayOutputStream();
@@ -93,12 +115,11 @@ public final class FastCgi {
                 } else if (type == END_REQUEST) {
                     break;
                 }
-                // STDERR is dropped here; php errors normally arrive in the body.
             }
             return response.toByteArray();
-        } catch (IOException first) {
+        } catch (IOException e) {
             closePooled();
-            throw first;
+            throw e;
         }
     }
 
