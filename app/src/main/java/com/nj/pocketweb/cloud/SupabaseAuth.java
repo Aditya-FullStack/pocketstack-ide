@@ -356,6 +356,38 @@ public final class SupabaseAuth {
         return sb.toString();
     }
 
+    /** True when this username/password account has premium (checked server-side). */
+    public static boolean premiumFor(android.content.Context ctx, String username, String password) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(SupabaseConfig.URL
+                    + "/rest/v1/rpc/app_premium").openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            try (OutputStream out = c.getOutputStream()) {
+                JSONObject body = new JSONObject();
+                body.put("p_username", username);
+                body.put("p_password", password);
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            if (c.getResponseCode() >= 400) {
+                return false;
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+            return "true".equals(sb.toString().trim());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static void signOut(android.content.Context ctx) {
         Session.clear(ctx);
     }

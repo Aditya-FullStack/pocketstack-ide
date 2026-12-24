@@ -11,6 +11,16 @@ update.
 
 ## 2026.12.29
 
+**Main owner badge**
+
+- `njgroups.business@gmail.com` always has premium (no expiry): `AuthStore.isPremium` returns true
+  for the main owner, and the account screen paints his name with a rainbow gradient plus a blue
+  verified tick next to it.
+- Regular accounts get premium when the admin flips the Premium switch; the status is fetched with
+  `app_premium` at login and shown in Settings ("Premium active" / "Free plan").
+- The verified badge and rainbow name are computed from the account, so the store listing can show
+  them the same way later.
+
 **Main owner extras**
 
 - `app_users.premium` column; the account list shows a `PREMIUM` marker and the edit dialog has a

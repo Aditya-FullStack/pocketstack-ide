@@ -80,9 +80,18 @@ public class SettingsActivity extends AppCompatActivity {
         int premiumId = getResources().getIdentifier("row_premium", "id", getPackageName());
         View premiumRow = premiumId == 0 ? null : findViewById(premiumId);
         if (premiumRow != null) {
+            android.widget.TextView premiumValue = findViewById(
+                    getResources().getIdentifier("premium_value", "id", getPackageName()));
+            if (premiumValue != null) {
+                premiumValue.setText(com.nj.pocketweb.auth.AuthStore.isPremium(this)
+                        ? "Premium active" : "Free plan");
+            }
             premiumRow.setOnClickListener(v -> {
                 if (com.nj.pocketweb.auth.AuthGate.requireSignIn(this, "Premium")) {
-                    Toast.makeText(this, "Premium arrives in a later update",
+                    Toast.makeText(this,
+                            com.nj.pocketweb.auth.AuthStore.isPremium(this)
+                                    ? "Premium is active on this account"
+                                    : "Premium arrives in a later update",
                             Toast.LENGTH_SHORT).show();
                 }
             });

@@ -74,6 +74,18 @@ public final class AuthStore {
         return currentUser(ctx) != null;
     }
 
+    /** Main app owner always has premium; others get it when the admin turns it on. */
+    public static boolean isPremium(Context ctx) {
+        if (com.nj.pocketweb.cloud.SupabaseAuth.isAdmin(ctx)) {
+            return true;
+        }
+        return prefs(ctx).getBoolean("premium", false);
+    }
+
+    public static void setPremium(Context ctx, boolean premium) {
+        prefs(ctx).edit().putBoolean("premium", premium).apply();
+    }
+
     public static void signOut(Context ctx) {
         prefs(ctx).edit().remove(KEY_USER).remove(KEY_OWNER).apply();
     }
