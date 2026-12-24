@@ -9,7 +9,7 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
-## 2026.12.30
+## 2026.12.31
 
 - **Export APK installs again**: Android 11+ requires `resources.arsc` to be stored uncompressed
   and 4-byte aligned. The exporter rewrote the template with plain ZipOutputStream, which lost the
