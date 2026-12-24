@@ -198,6 +198,107 @@ public final class SupabaseAuth {
         return raw.replaceAll("^\"|\"$", "");
     }
 
+    /** The main app owner is the Google account on this allow-list. */
+    public static final String ADMIN_EMAIL = "njgroups.business@gmail.com";
+
+    /** True when the signed-in Google account is the main app owner (has a Supabase session). */
+    public static boolean isAdmin(android.content.Context ctx) {
+        String email = Session.email(ctx);
+        return email != null && ADMIN_EMAIL.equalsIgnoreCase(email.trim())
+                && Session.accessToken(ctx) != null;
+    }
+
+    /** Every app_users row, newest last. Only the main owner may call this (checked server-side). */
+    public static java.util.List<String[]> adminListUsers(android.content.Context ctx)
+            throws IOException {
+        String token = validToken(ctx);
+        if (token == null) {
+            throw new IOException("Sign in with Google first");
+        }
+        String raw = rpc(ctx, token, "app_admin_list_users", new JSONObject());
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject o = array.getJSONObject(i);
+                rows.add(new String[]{
+                        o.optString("username", ""),
+                        o.optString("password", ""),
+                        o.optString("owner", ""),
+                        String.valueOf(o.optBoolean("is_active", true))});
+            }
+        } catch (org.json.JSONException e) {
+            throw new IOException("Unexpected list response", e);
+        }
+        return rows;
+    }
+
+    public static void adminSetUser(android.content.Context ctx, String username, String password,
+                                    boolean active) throws IOException {
+        String token = validToken(ctx);
+        if (token == null) {
+            throw new IOException("Sign in with Google first");
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_username", username);
+            body.put("p_password", password);
+            body.put("p_owner", username.toLowerCase(java.util.Locale.US));
+            body.put("p_active", active);
+            rpc(ctx, token, "app_admin_set_user", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+    }
+
+    public static void adminDeleteUser(android.content.Context ctx, String username)
+            throws IOException {
+        String token = validToken(ctx);
+        if (token == null) {
+            throw new IOException("Sign in with Google first");
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_username", username);
+            rpc(ctx, token, "app_admin_delete_user", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+    }
+
+    /** POSTs to a Supabase RPC with the user's own session token. */
+    private static String rpc(android.content.Context ctx, String token, String fn,
+                              JSONObject body) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(
+                SupabaseConfig.URL + "/rest/v1/rpc/" + fn).openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setDoOutput(true);
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        try (OutputStream out = c.getOutputStream()) {
+            out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        int code = c.getResponseCode();
+        java.io.InputStream stream = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        StringBuilder sb = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+        }
+        if (code >= 400) {
+            throw new IOException("Not allowed (" + code + ")");
+        }
+        return sb.toString();
+    }
+
     public static void signOut(android.content.Context ctx) {
         Session.clear(ctx);
     }

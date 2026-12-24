@@ -11,6 +11,16 @@ update.
 
 ## 2026.12.29
 
+**Owner vs. normal accounts**
+
+- `njgroups.business@gmail.com` (signed in with Google) is the **main app owner**: the account
+  screen shows a "Manage accounts" button that lists every `app_users` row and lets him add, edit
+  (password / active) or delete one.
+- Everybody else only sees their own account ("Signed in as <username>") - no list, no editing.
+- Server side: `app_is_admin()` checks `auth.jwt()->>'email'`, and `app_admin_list_users`,
+  `app_admin_set_user`, `app_admin_delete_user` raise unless it is true. Only `authenticated`
+  (a real Supabase session) may call them; anonymous calls get 42501.
+
 **Account screen**
 
 - The hint paragraph under the buttons is gone (it described internal behaviour).
