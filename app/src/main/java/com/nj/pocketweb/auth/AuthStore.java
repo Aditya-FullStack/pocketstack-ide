@@ -40,7 +40,7 @@ public final class AuthStore {
         signIn(ctx, email, ownerFor(email));
     }
 
-    /** Stores the session with the owner returned by the server (the permanent account). */
+    /** Stores the session with the owner returned by the server (the signed-in username). */
     public static void signIn(Context ctx, String email, String owner) {
         prefs(ctx).edit()
                 .putString(KEY_USER, email)
@@ -49,12 +49,12 @@ public final class AuthStore {
                 .apply();
     }
 
+    /** The owner of a project is the account that signed in (username or Google email). */
     public static String ownerFor(String email) {
         if (email == null) {
             return DEFAULT_OWNER;
         }
-        String clean = email.trim();
-        return isAllowed(clean) ? DEFAULT_OWNER : clean;
+        return email.trim();
     }
 
     public static String currentOwner(Context ctx) {
