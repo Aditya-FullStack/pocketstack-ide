@@ -19,6 +19,27 @@ import java.nio.charset.StandardCharsets;
 /** Google sign-in through Supabase Auth, opened in a Custom Tab (no Google SDK needed). */
 public final class SupabaseAuth {
 
+    /** PKCE: the verifier stays in the app, only its SHA-256 goes to Supabase. */
+    private static String newVerifier() {
+        byte[] bytes = new byte[32];
+        new java.security.SecureRandom().nextBytes(bytes);
+        return android.util.Base64.encodeToString(bytes,
+                android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP
+                        | android.util.Base64.NO_PADDING);
+    }
+
+    private static String challengeFor(String verifier) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(verifier.getBytes(StandardCharsets.UTF_8));
+            return android.util.Base64.encodeToString(digest,
+                    android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP
+                            | android.util.Base64.NO_PADDING);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static String authorizeUrl() {
         return SupabaseConfig.URL + "/auth/v1/authorize?provider=google&redirect_to="
                 + Uri.encode(SupabaseConfig.REDIRECT);
@@ -28,8 +49,21 @@ public final class SupabaseAuth {
         if (!SupabaseConfig.isConfigured()) {
             throw new IOException("Supabase is not configured yet");
         }
-        CustomTabsIntent tab = new CustomTabsIntent.Builder().build();
-        tab.launchUrl(activity, Uri.parse(authorizeUrl()));
+        String verifier = newVerifier();
+        Session.saveVerifier(activity, verifier);
+        String challenge = challengeFor(verifier);
+        Uri url = Uri.parse(authorizeUrl())
+                .buildUpon()
+                .appendQueryParameter("flow_type", "pkce")
+                .appendQueryParameter("code_challenge", challenge)
+                .appendQueryParameter("code_challenge_method", "s256")
+                .build();
+        try {
+            new CustomTabsIntent.Builder().build().launchUrl(activity, url);
+        } catch (Exception e) {
+            // No browser with Custom Tabs support: open it in the normal browser instead.
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, url));
+        }
     }
 
     /**
@@ -46,7 +80,23 @@ public final class SupabaseAuth {
         String fragment = data.getFragment();
         String query = data.getEncodedQuery();
         String source = fragment != null && fragment.contains("access_token") ? fragment : query;
-        if (source == null || !source.contains("access_token")) {
+
+        // Errors come back as ?error=...&error_description=...
+        if (query != null && query.contains("error=")) {
+            throw new IOException(value(query, "error_description") != null
+                    ? value(query, "error_description") : value(query, "error"));
+        }
+        if (source == null) {
+            return null;
+        }
+        // PKCE: Supabase sends ?code=..., which is exchanged for tokens with the stored verifier.
+        if (source.contains("code=") && !source.contains("access_token")) {
+            String code = value(source, "code");
+            if (code != null) {
+                return exchangeCode(ctx, code);
+            }
+        }
+        if (!source.contains("access_token")) {
             return null;
         }
         String access = value(source, "access_token");
@@ -54,6 +104,50 @@ public final class SupabaseAuth {
         String user = fetchEmail(access);
         Session.save(ctx, access, refresh, user == null ? "" : userId(access), user);
         return user;
+    }
+
+    /** Exchanges the PKCE code for a session. */
+    private static String exchangeCode(android.content.Context ctx, String code) throws IOException {
+        String verifier = Session.verifier(ctx);
+        if (verifier == null) {
+            throw new IOException("Sign-in expired, please try again");
+        }
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(
+                    SupabaseConfig.URL + "/auth/v1/token?grant_type=pkce").openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            JSONObject body = new JSONObject();
+            body.put("auth_code", code);
+            body.put("code_verifier", verifier);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            if (c.getResponseCode() >= 400) {
+                throw new IOException("Sign-in failed (HTTP " + c.getResponseCode() + ")");
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+            JSONObject json = new JSONObject(sb.toString());
+            String access = json.optString("access_token", null);
+            String refresh = json.optString("refresh_token", null);
+            if (access == null) {
+                throw new IOException("No token in the sign-in response");
+            }
+            String email = fetchEmail(access);
+            Session.save(ctx, access, refresh, userId(access), email);
+            return email;
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not read the sign-in response", e);
+        }
     }
 
     private static String value(String source, String key) {

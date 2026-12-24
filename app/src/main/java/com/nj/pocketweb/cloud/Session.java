@@ -47,6 +47,15 @@ public final class Session {
         return prefs(ctx).getLong("expires_at", 0L);
     }
 
+    /** PKCE code_verifier kept between opening the browser and the redirect coming back. */
+    public static void saveVerifier(Context ctx, String verifier) {
+        prefs(ctx).edit().putString("code_verifier", verifier).apply();
+    }
+
+    public static String verifier(Context ctx) {
+        return prefs(ctx).getString("code_verifier", null);
+    }
+
     public static void clear(Context ctx) {
         prefs(ctx).edit().clear().apply();
     }

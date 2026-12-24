@@ -96,13 +96,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.VH> {
     private static int colorFor(String type) {
         switch (type) {
             case Project.TYPE_PHP:
-                return Color.parseColor("#5B45D6");
+                return Color.parseColor("#5A4FCF");
             case Project.TYPE_NODE:
-                return Color.parseColor("#17703A");
+                return Color.parseColor("#1E6B45");
             case Project.TYPE_PYTHON:
-                return Color.parseColor("#8A5A00");
+                return Color.parseColor("#8A6100");
             default:
-                return Color.parseColor("#0B5FBF");
+                return Color.parseColor("#1F5FAF");
         }
     }
 

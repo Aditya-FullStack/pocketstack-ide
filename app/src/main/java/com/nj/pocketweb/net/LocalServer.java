@@ -64,6 +64,7 @@ public final class LocalServer {
     private final Logger logger;
     private final int phpPort;
     private byte[] erudaScript;
+    private byte[] favicon;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
@@ -72,6 +73,11 @@ public final class LocalServer {
     /** Serves the bundled devtools script to the page, so injection is one small tag. */
     public void setErudaScript(byte[] script) {
         this.erudaScript = script;
+    }
+
+    /** Bundled favicon, served when the project does not have its own. */
+    public void setFavicon(byte[] bytes) {
+        this.favicon = bytes;
     }
 
     public LocalServer(Project project, int port, int phpPort, Logger logger) {
@@ -162,6 +168,11 @@ public final class LocalServer {
             path = java.net.URLDecoder.decode(path, "UTF-8");
         } catch (Exception ignored) {
             // Keep the raw path.
+        }
+        if (favicon != null && "/favicon.ico".equals(path)
+                && !new File(project.dir, "favicon.ico").isFile()) {
+            respond(out, 200, "image/x-icon", favicon);
+            return;
         }
         if (erudaScript != null && "/_pocketstack/eruda.js".equals(path)) {
             respond(out, 200, "application/javascript; charset=utf-8", erudaScript);

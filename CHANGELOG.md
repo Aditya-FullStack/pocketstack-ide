@@ -9,6 +9,15 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
+## 2026.12.30
+
+- **Google sign-in fixed**: the flow now uses PKCE (code_challenge + verifier, code exchanged for a
+  session) and still accepts the older fragment response. Errors from the redirect are shown, a
+  cancelled sign-in says so, and a browser without Custom Tabs falls back to a normal tab.
+- **favicon.ico**: the preview server serves the bundled favicon when a project has none, and the
+  site has its own favicon now.
+- UI: tighter radii (12dp cards, 6dp chips), calmer badge colours, smaller type on the project rows.
+
 ## 2026.12.29
 
 - Project screen menu trimmed: Start/Stop server, the three Sort entries and Find & replace in

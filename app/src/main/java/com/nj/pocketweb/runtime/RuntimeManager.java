@@ -191,6 +191,7 @@ public final class RuntimeManager {
         server = new LocalServer(p, port,
                 Project.TYPE_PHP.equals(p.type) ? phpPort : 0, line -> log(line));
         server.setErudaScript(readAsset("eruda.min.js"));
+        server.setFavicon(readAsset("favicon.ico"));
         try {
             server.start();
         } catch (IOException e) {

@@ -301,6 +301,9 @@ public class SignInActivity extends AppCompatActivity {
         try {
             String email = com.nj.pocketweb.cloud.SupabaseAuth.handleRedirect(this, intent);
             if (email == null) {
+                if (intent != null && intent.getData() != null) {
+                    Toast.makeText(this, "Sign-in was cancelled", Toast.LENGTH_SHORT).show();
+                }
                 return;
             }
             if (!AuthStore.isAllowed(email)) {
