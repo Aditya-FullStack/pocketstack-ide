@@ -135,6 +135,11 @@ public final class FastCgi {
         return socket;
     }
 
+    /** Drops the pooled socket; call it when the php-cgi worker is stopped. */
+    public static synchronized void close() {
+        closePooled();
+    }
+
     private static synchronized void closePooled() {
         if (pooled != null) {
             try {

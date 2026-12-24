@@ -11,6 +11,17 @@ update.
 
 ## 2026.12.30
 
+**Code audit fixes**
+
+- Preview: the live-reload loop kept the Activity alive after it closed (Handler never cleared);
+  it is now stopped in `onDestroy`, which also stops loading and detaches the WebView properly.
+  The 900 ms retry and the reload tick no longer touch a destroyed activity.
+- Back from the preview walks WebView history again before leaving the screen.
+- `RuntimeManager.start` now cleans up on failure: a half-started runtime no longer leaves the
+  "running" flag on or php-cgi / node / python processes behind.
+- The pooled FastCGI socket is closed when the runtime stops (`FastCgi.close()`).
+- Template `ShellRuntime` does the same cleanup when the exported app fails to start its runtime.
+
 - **Runtime switches in the Export APK form**: "Runtimes bundled in the APK" with PHP, Node.js and
   Python toggles. Defaults follow the project type - a plain HTML site has all three off, a PHP
   project has only PHP on, Node only Node, Python only Python. Turning the project's own runtime

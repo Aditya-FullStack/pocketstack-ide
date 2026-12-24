@@ -38,6 +38,15 @@ public class ShellRuntime {
 
     /** Blocking: unpack, start the runtime, start the server. Call on a worker thread. */
     public void start() throws IOException {
+        try {
+            startInternal();
+        } catch (IOException | RuntimeException e) {
+            stop();
+            throw e;
+        }
+    }
+
+    private void startInternal() throws IOException {
         File www = new File(ctx.getFilesDir(), "www");
         unpackWww(www);
         project.dir = www;

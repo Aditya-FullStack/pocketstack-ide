@@ -127,6 +127,16 @@ public final class RuntimeManager {
         current = p;
         clearLog();
         running.set(true);
+        try {
+            startInternal(p);
+        } catch (IOException | RuntimeException e) {
+            // A half-started runtime must not leave processes or "running" behind.
+            stop();
+            throw e;
+        }
+    }
+
+    private void startInternal(Project p) throws IOException {
 
         File libDir = new File(app.getApplicationInfo().nativeLibraryDir);
         log("nativeLibraryDir = " + libDir.getAbsolutePath());
@@ -472,6 +482,7 @@ public final class RuntimeManager {
 
     /** Kills every child process. Safe to call when nothing is running. */
     public void stop() {
+        com.nj.pocketweb.net.FastCgi.close();
         if (server != null) {
             server.stop();
             server = null;

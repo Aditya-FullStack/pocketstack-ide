@@ -164,6 +164,9 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         // Load immediately; if the server was still coming up, retry once shortly after.
         webView.loadUrl(url);
         webView.postDelayed(() -> {
+            if (isFinishing() || isDestroyed() || webView == null) {
+                return;
+            }
             if (webView.getUrl() == null || webView.getProgress() < 100) {
                 webView.loadUrl(url);
             }
@@ -273,7 +276,8 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
                     lastReloadVersion = version;
                 } else if (version != lastReloadVersion) {
                     lastReloadVersion = version;
-                    if (RuntimeManager.get(PreviewActivity.this).isRunning()) {
+                    if (!isFinishing() && !isDestroyed() && webView != null
+                            && RuntimeManager.get(PreviewActivity.this).isRunning()) {
                         webView.reload();
                         append("live reload");
                     }
@@ -302,8 +306,16 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     @Override
     protected void onDestroy() {
         RuntimeManager.get(this).removeSink(this);
+        liveHandler.removeCallbacksAndMessages(null);
         if (webView != null) {
+            webView.stopLoading();
+            webView.setWebChromeClient(null);
+            webView.setWebViewClient(new WebViewClient());
+            if (webView.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) webView.getParent()).removeView(webView);
+            }
             webView.destroy();
+            webView = null;
         }
         super.onDestroy();
     }
@@ -312,6 +324,10 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     public void onBackPressed() {
         if (consolePanel.getVisibility() == View.VISIBLE) {
             consolePanel.setVisibility(View.GONE);
+            return;
+        }
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
             return;
         }
         super.onBackPressed();
