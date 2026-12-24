@@ -14,8 +14,9 @@ update.
 **Account screen**
 
 - The hint paragraph under the buttons is gone (it described internal behaviour).
-- The built-in username/password account is removed: no fields, no Log in button, no embedded
-  credential hash. Google is the way in.
+- The embedded credential (salt + hash baked into the APK) is gone. The username/password fields and
+  the Log in button stay: the first login creates the account on this device and stores only a
+  salted hash of it, later logins check that hash.
 - Google sign-in now finishes inside the app: an allowed account is signed in and the account
   screen shows "Signed in as ...". Any other account gets a short "Not available yet" dialog and is
   signed straight back out.

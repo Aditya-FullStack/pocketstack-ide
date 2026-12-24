@@ -30,6 +30,8 @@ public class SignInActivity extends AppCompatActivity {
         View avatar = findViewById(R.id.avatar);
         TextView signInTitle = findViewById(R.id.signin_title);
         TextView welcome = findViewById(R.id.welcome);
+        EditText username = findViewById(R.id.username);
+        EditText password = findViewById(R.id.password);
 
         String current = AuthStore.currentUser(this);
         if (current != null) {
@@ -65,6 +67,21 @@ public class SignInActivity extends AppCompatActivity {
         });
 
         handleCloudRedirect(getIntent());
+
+        findViewById(R.id.btn_login).setOnClickListener(v -> {
+            String user = username.getText().toString().trim();
+            String pass = password.getText().toString();
+            if (TextUtils.isEmpty(user) || TextUtils.isEmpty(pass)) {
+                Toast.makeText(this, "Enter username and password", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (AuthStore.localSignIn(this, user, pass)) {
+                Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
+                recreate();
+            } else {
+                password.setError("Wrong username or password");
+            }
+        });
 
     }
 
