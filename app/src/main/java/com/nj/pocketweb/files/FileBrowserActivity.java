@@ -747,6 +747,16 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     }
 
     private void exportApk() {
+        if (!Project.TYPE_HTML.equals(project.type)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Export APK is for static sites")
+                    .setMessage("The exported app is a small WebView shell: it can only run HTML, "
+                            + "CSS and JavaScript files. PHP, Node and Python need the runtimes in "
+                            + "PocketWeb IDE, so they cannot run inside an exported APK.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
         com.nj.pocketweb.export.ExportOptions start =
                 com.nj.pocketweb.export.ExportOptions.forProject(project.name, project.entryFile);
         com.nj.pocketweb.export.ExportDialog.show(this, start, this::exportApkWith);

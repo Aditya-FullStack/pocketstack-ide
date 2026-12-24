@@ -11,6 +11,13 @@ update.
 
 ## 2026.12.30
 
+- **Export APK is limited to static sites**: for PHP/Node/Python projects the app now explains that
+  the exported shell has no runtimes and offers no export, instead of producing a broken app.
+- Landing page: version 2026.12.29, arm64/arm32 sizes and GitHub release link (the old MediaFire
+  universal 2026.12.27 link is gone).
+- Privacy policy: says plainly that the app asks GitHub for updates on every launch, and mentions
+  Google sign-in and cloud backup.
+
 - **Phantom process reminder**: on Android 12+ the app explains once, on first launch, that Android
   can stop PHP/Node/Python in the background, and how to turn off child process restrictions.
 - **PHP error log viewer**: Settings -> Logs -> PHP error log shows the last lines of
