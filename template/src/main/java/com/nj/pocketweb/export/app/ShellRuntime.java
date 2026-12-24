@@ -220,6 +220,17 @@ public class ShellRuntime {
         }
     }
 
+    /** Build.SUPPORTED_ABIS is API 21; older phones only have the single CPU_ABI. */
+    @SuppressWarnings("deprecation")
+    private static String firstAbi() {
+        if (android.os.Build.VERSION.SDK_INT >= 21
+                && android.os.Build.SUPPORTED_ABIS.length > 0) {
+            return android.os.Build.SUPPORTED_ABIS[0];
+        }
+        String abi = android.os.Build.CPU_ABI;
+        return abi == null || abi.isEmpty() ? "armeabi-v7a" : abi;
+    }
+
     private void unpackPython() throws IOException {
         File home = new File(ctx.getFilesDir(), "python");
         File marker = new File(home, ".stdlib-ok");
@@ -229,8 +240,7 @@ public class ShellRuntime {
         if (!home.exists() && !home.mkdirs()) {
             throw new IOException("Cannot create " + home);
         }
-        String abi = android.os.Build.SUPPORTED_ABIS.length > 0
-                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64-v8a";
+        String abi = firstAbi();
         String asset = abi.startsWith("arm64") ? "python_stdlib-arm64.zip" : "python_stdlib-arm.zip";
         try (InputStream in = ctx.getAssets().open(asset);
              ZipInputStream zip = new ZipInputStream(in)) {

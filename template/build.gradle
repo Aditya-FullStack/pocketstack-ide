@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId "com.nj.pocketweb.export.app"
-        minSdk 26
+        minSdk 19
         targetSdk 34
         versionCode 1
         versionName "POCKETSTACK_VERSION"
