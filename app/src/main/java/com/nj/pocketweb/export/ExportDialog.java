@@ -11,6 +11,7 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -61,6 +62,13 @@ public final class ExportDialog {
         Switch camera = toggle(ctx, form, "Allow using camera", start.allowCamera);
         Switch mic = toggle(ctx, form, "Allow using microphone", start.allowMicrophone);
 
+        TextView rtLabel = new TextView(ctx);
+        rtLabel.setText("Runtimes bundled in the APK");
+        form.addView(rtLabel);
+        Switch rtPhp = toggle(ctx, form, "PHP runtime", start.runtimePhp);
+        Switch rtNode = toggle(ctx, form, "Node.js runtime", start.runtimeNode);
+        Switch rtPython = toggle(ctx, form, "Python runtime", start.runtimePython);
+
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(form);
 
@@ -96,6 +104,16 @@ public final class ExportDialog {
                     o.swipeRefresh = swipe.isChecked();
                     o.allowCamera = camera.isChecked();
                     o.allowMicrophone = mic.isChecked();
+                    o.runtimePhp = rtPhp.isChecked();
+                    o.runtimeNode = rtNode.isChecked();
+                    o.runtimePython = rtPython.isChecked();
+                    if ("php".equals(o.type) && !o.runtimePhp
+                            || "node".equals(o.type) && !o.runtimeNode
+                            || "python".equals(o.type) && !o.runtimePython) {
+                        Toast.makeText(activity, "This project needs its runtime bundled",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     dialog.dismiss();
                     done.run(o);
                 }));

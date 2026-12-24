@@ -25,6 +25,11 @@ public final class ExportOptions {
     public boolean allowCamera = false;
     public boolean allowMicrophone = false;
 
+    /** Which runtimes are bundled into the exported APK. Only the project's own type is on. */
+    public boolean runtimePhp = false;
+    public boolean runtimeNode = false;
+    public boolean runtimePython = false;
+
     public static ExportOptions forProject(String projectName, String entryFile) {
         return forProject(projectName, entryFile, "html", 47438);
     }
@@ -37,6 +42,9 @@ public final class ExportOptions {
         o.homepage = entryFile == null ? "index.html" : entryFile;
         o.type = type == null ? "html" : type;
         o.port = port;
+        o.runtimePhp = "php".equals(o.type);
+        o.runtimeNode = "node".equals(o.type);
+        o.runtimePython = "python".equals(o.type);
         return o;
     }
 
@@ -69,7 +77,10 @@ public final class ExportOptions {
                 + "\"mediaAutoplay\":" + mediaAutoplay + ","
                 + "\"swipeRefresh\":" + swipeRefresh + ","
                 + "\"allowCamera\":" + allowCamera + ","
-                + "\"allowMicrophone\":" + allowMicrophone
+                + "\"allowMicrophone\":" + allowMicrophone + ","
+                + "\"runtimePhp\":" + runtimePhp + ","
+                + "\"runtimeNode\":" + runtimeNode + ","
+                + "\"runtimePython\":" + runtimePython
                 + "}";
     }
 

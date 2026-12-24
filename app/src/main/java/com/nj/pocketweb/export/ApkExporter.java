@@ -124,14 +124,15 @@ public final class ApkExporter {
             }
             writeEntry(zos, "assets/pocketweb.json",
                     options.toJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), false);
-            addRuntime(ctx, zos, p.type);
+            addRuntime(ctx, zos, options);
             zos.finish();
         }
     }
 
     /** Runtime libraries + their assets, so the exported app can run PHP / Node / Python too. */
-    private static void addRuntime(Context ctx, ZipOutputStream zos, String type)
+    private static void addRuntime(Context ctx, ZipOutputStream zos, ExportOptions options)
             throws IOException {
+        String type = options.type;
         if (Project.TYPE_HTML.equals(type) || type == null) {
             return;
         }
@@ -140,7 +141,7 @@ public final class ApkExporter {
         String a = abi.startsWith("arm64") ? "arm64-v8a" : "armeabi-v7a";
         File libDir = new File(ctx.getApplicationInfo().nativeLibraryDir);
         java.util.List<String> libs = new java.util.ArrayList<>();
-        if (Project.TYPE_PHP.equals(type)) {
+        if (options.runtimePhp) {
             libs.addAll(java.util.Arrays.asList(
                     "libphp-cgi.so", "libandroid-support.so", "libbz2.so", "libc++_shared.so",
                     "libcapstone.so", "libcrypto.so", "libcurl.so", "libexslt.so", "libffi.so",
@@ -150,12 +151,14 @@ public final class ApkExporter {
                     "libpcre2-8.so", "libreadline.so", "libresolv_wrapper.so", "libsqlite3.so",
                     "libssh2.so", "libssl.so", "libtidy.so", "libxml2.so", "libxslt.so",
                     "libz.so", "libzip.so", "libzstd.so"));
-        } else if (Project.TYPE_NODE.equals(type)) {
+        }
+        if (options.runtimeNode) {
             libs.addAll(java.util.Arrays.asList(
                     "libnode.so", "libc++_shared.so", "libcares.so", "libcrypto.so", "libffi.so",
                     "libicudata.so", "libicui18n.so", "libicuuc.so", "libsqlite3.so", "libssl.so",
                     "libz.so"));
-        } else if (Project.TYPE_PYTHON.equals(type)) {
+        }
+        if (options.runtimePython) {
             libs.addAll(java.util.Arrays.asList(
                     "libpython.so", "libpython3.14.so", "libandroid-support.so"));
         }
@@ -168,7 +171,7 @@ public final class ApkExporter {
                     false);
         }
         // assets the runtime needs
-        if (Project.TYPE_PYTHON.equals(type)) {
+        if (options.runtimePython) {
             copyAsset(ctx, zos, "python_stdlib-" + (abi.startsWith("arm64") ? "arm64" : "arm")
                     + ".zip", "assets/python_stdlib-" + (abi.startsWith("arm64") ? "arm64" : "arm")
                     + ".zip");

@@ -11,6 +11,11 @@ update.
 
 ## 2026.12.30
 
+- **Runtime switches in the Export APK form**: "Runtimes bundled in the APK" with PHP, Node.js and
+  Python toggles. Defaults follow the project type - a plain HTML site has all three off, a PHP
+  project has only PHP on, Node only Node, Python only Python. Turning the project's own runtime
+  off is refused, because the exported app needs it.
+
 **Export APK now runs PHP, Node and Python projects too**
 
 - The exported app ships the runtime it needs: for PHP the php-cgi closure (34 libs), for Node
