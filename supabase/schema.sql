@@ -163,3 +163,39 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 revoke all on function public.app_owner_check(text, text) from public;
 grant execute on function public.app_owner_check(text, text) to anon, authenticated;
+
+-- 7. Server-side lists the app reads on start (no app update needed):
+--    allowed_emails, admin_emails, premium_emails (comma separated).
+create table if not exists public.app_config (
+  key text primary key,
+  value text not null default ''
+);
+alter table public.app_config enable row level security;
+grant select on public.app_config to anon, authenticated;
+drop policy if exists "read app config" on public.app_config;
+create policy "read app config" on public.app_config for select using (true);
+
+insert into public.app_config (key, value) values
+  ('allowed_emails', 'njgroups.business@gmail.com'),
+  ('admin_emails', 'njgroups.business@gmail.com'),
+  ('premium_emails', '')
+on conflict (key) do nothing;
+
+create or replace function public.app_config()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) from public.app_config;
+$$;
+revoke all on function public.app_config() from public;
+grant execute on function public.app_config() to anon, authenticated;
+
+-- app_is_admin follows admin_emails instead of a hardcoded address.
+create or replace function public.app_is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.app_config
+    where key = 'admin_emails'
+      and lower(trim(coalesce(auth.jwt() ->> 'email', ''))) = any (
+        select lower(trim(x)) from regexp_split_to_table(value, ',') x
+      )
+  );
+$$;

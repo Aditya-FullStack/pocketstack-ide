@@ -309,6 +309,7 @@ public class SignInActivity extends AppCompatActivity {
         // (NetworkOnMainThreadException has no message, which showed up as "Sign-in failed: null").
         new Thread(() -> {
             try {
+                com.nj.pocketweb.cloud.RemoteConfig.refresh(this);
                 String email = com.nj.pocketweb.cloud.SupabaseAuth.handleRedirect(
                         this, new android.content.Intent().setData(data));
                 runOnUiThread(() -> onCloudResult(email));
@@ -326,7 +327,7 @@ public class SignInActivity extends AppCompatActivity {
             Toast.makeText(this, "Sign-in was cancelled", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!AuthStore.isAllowed(email)) {
+        if (!AuthStore.isAllowed(this, email)) {
             com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
             new androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("Not available yet")

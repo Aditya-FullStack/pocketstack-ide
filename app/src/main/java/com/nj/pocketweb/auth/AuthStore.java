@@ -16,7 +16,7 @@ public final class AuthStore {
     private static final String KEY_SECRET = "signed_in_secret";
     private static final String KEY_OWNER_ACCOUNT = "owner_account";
 
-    /** Accounts allowed to sign in while the feature is in limited rollout. */
+    /** Fallback allow-list used until the server list has been fetched. */
     private static final String[] ALLOWED_EMAILS = {"njgroups.business@gmail.com"};
 
     public static final String DEFAULT_OWNER = "NJ Groups";
@@ -24,10 +24,13 @@ public final class AuthStore {
     private AuthStore() {
     }
 
-    /** True when this email is part of the limited rollout. */
-    public static boolean isAllowed(String email) {
+    /** True when this email is on the server allow-list (or the built-in one). */
+    public static boolean isAllowed(Context ctx, String email) {
         if (email == null) {
             return false;
+        }
+        if (com.nj.pocketweb.cloud.RemoteConfig.isAllowed(ctx, email)) {
+            return true;
         }
         String clean = email.trim().toLowerCase(Locale.US);
         for (String allowed : ALLOWED_EMAILS) {
@@ -79,6 +82,9 @@ public final class AuthStore {
     /** Main app owner always has premium; others get it when the admin turns it on. */
     public static boolean isPremium(Context ctx) {
         if (com.nj.pocketweb.cloud.SupabaseAuth.isAdmin(ctx)) {
+            return true;
+        }
+        if (com.nj.pocketweb.cloud.RemoteConfig.isPremiumEmail(ctx, currentUser(ctx))) {
             return true;
         }
         return prefs(ctx).getBoolean("premium", false);

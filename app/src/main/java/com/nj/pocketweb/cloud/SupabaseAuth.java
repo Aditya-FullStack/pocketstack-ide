@@ -298,8 +298,9 @@ public final class SupabaseAuth {
     /** True when the signed-in Google account is the main app owner (has a Supabase session). */
     public static boolean isAdmin(android.content.Context ctx) {
         String email = Session.email(ctx);
-        if (email != null && ADMIN_EMAIL.equalsIgnoreCase(email.trim())
-                && Session.accessToken(ctx) != null) {
+        if (email != null && Session.accessToken(ctx) != null
+                && (RemoteConfig.isAdminEmail(ctx, email)
+                || ADMIN_EMAIL.equalsIgnoreCase(email.trim()))) {
             return true;
         }
         // The owner can also sign in with the owner username account (njgroups).

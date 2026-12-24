@@ -273,6 +273,9 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     // ---- update check -----------------------------------------------------
 
     private void checkForUpdatesOnStart() {
+        // Server-side lists (allowed / admin / premium emails) - one SQL change is enough.
+        new Thread(() -> com.nj.pocketweb.cloud.RemoteConfig.refresh(this), "remote-config")
+                .start();
         if (updatePromptShown) {
             return;
         }

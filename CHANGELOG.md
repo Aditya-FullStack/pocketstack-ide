@@ -11,6 +11,10 @@ update.
 
 ## 2026.12.31
 
+- **Server-driven lists**: `app_config` table (allowed_emails, admin_emails, premium_emails) + an
+  `app_config()` RPC. The app fetches it on start and after a Google sign-in, so changing a list
+  is one SQL statement and needs no new APK. `app_is_admin()` reads `admin_emails` too.
+
 - **Owner username account**: `njgroups` / `njgroups` is in `app_users` and flagged `is_owner`.
   The owner can sign in either with Google (njgroups.business@gmail.com) or with this username
   account; both give the owner screens (accounts, premium, cloud backups), the verified tick and
