@@ -98,8 +98,10 @@ public final class ApkExporter {
         replacements.put("POCKETWEB_VERSION", options.versionName);
         replacements.put("POCKETWEB_VERSION_CODE", String.valueOf(options.versionCode));
 
+        CountingStream counter = new CountingStream(new BufferedOutputStream(
+                new FileOutputStream(output)));
         try (ZipFile zip = new ZipFile(template);
-             ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(output)))) {
+             ZipOutputStream zos = new ZipOutputStream(counter)) {
 
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
@@ -115,7 +117,7 @@ public final class ApkExporter {
                 if ("AndroidManifest.xml".equals(name)) {
                     data = AxmlStringPatcher.patch(data, replacements);
                 }
-                writeEntry(zos, name, data, entry.getMethod() == ZipEntry.STORED);
+                writeEntry(zos, name, data, entry.getMethod() == ZipEntry.STORED, counter);
             }
 
             for (String rel : ProjectStore.files(p)) {
@@ -189,6 +191,15 @@ public final class ApkExporter {
 
     private static void writeEntry(ZipOutputStream zos, String name, byte[] data, boolean stored)
             throws IOException {
+        writeEntry(zos, name, data, stored, null);
+    }
+
+    /**
+     * Writes one entry. Uncompressed entries (resources.arsc) must start on a 4-byte boundary on
+     * Android 11+, so a padding extra field is added when the current offset is not aligned.
+     */
+    private static void writeEntry(ZipOutputStream zos, String name, byte[] data, boolean stored,
+                                   CountingStream counter) throws IOException {
         ZipEntry out = new ZipEntry(name);
         if (stored) {
             out.setMethod(ZipEntry.STORED);
@@ -196,10 +207,42 @@ public final class ApkExporter {
             CRC32 crc = new CRC32();
             crc.update(data);
             out.setCrc(crc.getValue());
+            if (counter != null) {
+                int nameLen = name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                long base = counter.count + 30 + nameLen;
+                int pad = (int) ((4 - ((base + 4) % 4)) % 4);
+                byte[] extra = new byte[4 + pad];
+                extra[0] = 0x35;
+                extra[1] = (byte) 0xD9;
+                extra[2] = (byte) pad;
+                extra[3] = 0;
+                out.setExtra(extra);
+            }
         }
         zos.putNextEntry(out);
         zos.write(data);
         zos.closeEntry();
+    }
+
+    /** Counts the bytes written so far, so an entry can be aligned before it is added. */
+    private static final class CountingStream extends java.io.FilterOutputStream {
+        long count;
+
+        CountingStream(java.io.OutputStream out) {
+            super(out);
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            out.write(b);
+            count++;
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            out.write(b, off, len);
+            count += len;
+        }
     }
 
     private static String packageFor(String name) {

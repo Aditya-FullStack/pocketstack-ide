@@ -11,6 +11,12 @@ update.
 
 ## 2026.12.30
 
+- **Export APK installs again**: Android 11+ requires `resources.arsc` to be stored uncompressed
+  and 4-byte aligned. The exporter rewrote the template with plain ZipOutputStream, which lost the
+  alignment -> "Installation failed -124 ... resources.arsc ... aligned on a 4-byte boundary".
+  Stored entries now get a padding extra field so the data starts aligned (checked with zipalign
+  after signing).
+
 **Code audit fixes**
 
 - Preview: the live-reload loop kept the Activity alive after it closed (Handler never cleared);
