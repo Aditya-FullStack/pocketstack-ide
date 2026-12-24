@@ -157,6 +157,47 @@ public final class SupabaseAuth {
         return token;
     }
 
+    /**
+     * Username/password login against the app_users table (through the app_login RPC, which checks
+     * a bcrypt hash server-side). Returns the owner name on success, null otherwise.
+     */
+    public static String loginWithPassword(android.content.Context ctx, String username,
+                                           String password) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(SupabaseConfig.URL + "/rest/v1/rpc/app_login")
+                .openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setRequestProperty("Accept", "application/json");
+        c.setDoOutput(true);
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        try (OutputStream out = c.getOutputStream()) {
+            JSONObject body = new JSONObject();
+            body.put("p_username", username);
+            body.put("p_password", password);
+            out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the login request", e);
+        }
+        if (c.getResponseCode() >= 400) {
+            throw new IOException("Login failed: HTTP " + c.getResponseCode());
+        }
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(
+                new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                sb.append(line);
+            }
+        }
+        String raw = sb.toString().trim();
+        if (raw.isEmpty() || "null".equals(raw) || "\"\"".equals(raw)) {
+            return null;
+        }
+        return raw.replaceAll("^\"|\"$", "");
+    }
+
     public static void signOut(android.content.Context ctx) {
         Session.clear(ctx);
     }

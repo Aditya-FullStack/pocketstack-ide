@@ -75,12 +75,24 @@ public class SignInActivity extends AppCompatActivity {
                 Toast.makeText(this, "Enter username and password", Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (AuthStore.localSignIn(this, user, pass)) {
-                Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
-                recreate();
-            } else {
-                password.setError("Wrong username or password");
-            }
+            new Thread(() -> {
+                try {
+                    String owner = com.nj.pocketweb.cloud.SupabaseAuth.loginWithPassword(
+                            this, user, pass);
+                    runOnUiThread(() -> {
+                        if (owner != null) {
+                            AuthStore.signIn(this, user);
+                            Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
+                            recreate();
+                        } else {
+                            password.setError("Wrong username or password");
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Login failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }).start();
         });
 
     }
