@@ -133,11 +133,16 @@ public final class ProjectStore {
             if (RESERVED.contains(name.toLowerCase(java.util.Locale.US)) || name.startsWith(".")) {
                 continue;
             }
-            // A real project always has project.json; anything else is not a project folder.
+            // A folder without project.json is still shown: it is loaded with defaults.
+            Project p = load(child);
             if (!new File(child, CONFIG).isFile()) {
-                continue;
+                try {
+                    save(p);
+                } catch (IOException ignored) {
+                    // Read-only storage: still list it.
+                }
             }
-            out.add(load(child));
+            out.add(p);
         }
         return out;
     }
@@ -145,8 +150,7 @@ public final class ProjectStore {
     public static Project load(File dir) {
         File cfg = new File(dir, CONFIG);
         if (!cfg.isFile()) {
-            return new Project(dir, dir.getName(), Project.TYPE_HTML,
-                    Project.defaultEntryFor(Project.TYPE_HTML), 8080);
+            return defaultProject(dir);
         }
         try (FileInputStream in = new FileInputStream(cfg)) {
             byte[] buf = new byte[(int) cfg.length()];
@@ -244,11 +248,13 @@ public final class ProjectStore {
                 }
             }
         }
+        flattenSingleFolder(target);
         if (!new File(target, CONFIG).isFile()) {
             // A zip without project.json still becomes a usable project.
-            Project created = new Project(target, name, Project.TYPE_HTML,
-                    Project.defaultEntryFor(Project.TYPE_HTML), defaultOwner(ctx),
-                    System.currentTimeMillis(), Project.defaultPortFor(Project.TYPE_HTML));
+            Project created = defaultProject(target);
+            created.name = name;
+            created.owner = defaultOwner(ctx);
+            created.lastOpened = System.currentTimeMillis();
             save(created);
             return created;
         }
@@ -256,6 +262,73 @@ public final class ProjectStore {
         imported.name = name;
         save(imported);
         return imported;
+    }
+
+    /**
+     * GitHub archives wrap everything in one folder (repo-main/). If that is the only thing in the
+     * project folder, its contents are moved up so index.html sits in the project root.
+     */
+    private static void flattenSingleFolder(File dir) {
+        File[] children = dir.listFiles();
+        if (children == null || children.length != 1 || !children[0].isDirectory()) {
+            return;
+        }
+        File inner = children[0];
+        File[] innerChildren = inner.listFiles();
+        if (innerChildren == null) {
+            return;
+        }
+        for (File child : innerChildren) {
+            File dest = new File(dir, child.getName());
+            if (dest.exists()) {
+                return; // would overwrite something - leave the folder as it is
+            }
+        }
+        for (File child : innerChildren) {
+            //noinspection ResultOfMethodCallIgnored
+            child.renameTo(new File(dir, child.getName()));
+        }
+        //noinspection ResultOfMethodCallIgnored
+        inner.delete();
+    }
+
+    /** A project built from what is on disk: entry file and type are guessed from the files. */
+    private static Project defaultProject(File dir) {
+        String entry = null;
+        for (String candidate : new String[]{"index.html", "index.htm", "index.php"}) {
+            if (new File(dir, candidate).isFile()) {
+                entry = candidate;
+                break;
+            }
+        }
+        if (entry == null) {
+            File[] children = dir.listFiles();
+            if (children != null) {
+                java.util.Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+                for (File child : children) {
+                    String n = child.getName().toLowerCase(java.util.Locale.US);
+                    if (child.isFile() && (n.endsWith(".html") || n.endsWith(".htm")
+                            || n.endsWith(".php"))) {
+                        entry = child.getName();
+                        break;
+                    }
+                }
+            }
+        }
+        if (entry == null) {
+            entry = Project.defaultEntryFor(Project.TYPE_HTML);
+        }
+        String type = entry.endsWith(".php") ? Project.TYPE_PHP : Project.TYPE_HTML;
+        if (type.equals(Project.TYPE_HTML) && new File(dir, "package.json").isFile()
+                && new File(dir, "server.js").isFile()) {
+            type = Project.TYPE_NODE;
+            entry = "server.js";
+        } else if (type.equals(Project.TYPE_HTML) && new File(dir, "app.py").isFile()) {
+            type = Project.TYPE_PYTHON;
+            entry = "app.py";
+        }
+        return new Project(dir, dir.getName(), type, entry,
+                Project.defaultPortFor(type));
     }
 
     private static String defaultOwner(Context ctx) {

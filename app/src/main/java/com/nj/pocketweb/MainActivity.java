@@ -116,6 +116,16 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         list.setAdapter(adapter);
         attachSwipeToDelete();
 
+        androidx.swiperefreshlayout.widget.SwipeRefreshLayout refreshLayout =
+                findViewById(R.id.refresh_layout);
+        if (refreshLayout != null) {
+            refreshLayout.setColorSchemeResources(R.color.accent);
+            refreshLayout.setOnRefreshListener(() -> {
+                refresh();
+                refreshLayout.postDelayed(() -> refreshLayout.setRefreshing(false), 350);
+            });
+        }
+
         FloatingActionButton fab = findViewById(R.id.fab_new);
         fab.setOnClickListener(v -> {
             showCreateOptions();
