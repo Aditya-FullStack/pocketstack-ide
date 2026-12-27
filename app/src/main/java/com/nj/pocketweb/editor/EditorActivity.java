@@ -603,9 +603,11 @@ public class EditorActivity extends AppCompatActivity {
             Drafts.clear(this, file);
             draftHandler.removeCallbacks(draftTask);
             if (toast) {
+                com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SAVE);
                 Toast.makeText(this, "Saved " + file.getName(), Toast.LENGTH_SHORT).show();
             }
         } catch (IOException e) {
+            com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.ERROR);
             Toast.makeText(this, "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }

@@ -75,6 +75,7 @@ public class SignInActivity extends AppCompatActivity {
         findViewById(R.id.btn_logout).setOnClickListener(v -> {
             com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
             AuthStore.signOut(this);
+            com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.TAP);
             Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
             recreate();
         });
@@ -111,9 +112,13 @@ public class SignInActivity extends AppCompatActivity {
                         if (owner != null) {
                             AuthStore.signIn(this, user, owner);
                             AuthStore.setSecret(this, pass);
+                            com.nj.pocketweb.Sounds.play(this,
+                                    com.nj.pocketweb.Sounds.SUCCESS);
                             Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
                             recreate();
                         } else {
+                            com.nj.pocketweb.Sounds.play(this,
+                                    com.nj.pocketweb.Sounds.ERROR);
                             password.setError("Wrong username or password");
                         }
                     });

@@ -11,6 +11,9 @@ update.
 
 ## 2026.12.32
 
+- **Event sounds** (synthesised on the phone, no audio files): save, success, error, server start,
+  APK export and a light tap. Settings -> Appearance has an "Event sounds" switch to turn them off.
+
 - **SQLite viewer**: tap a `.db` / `.sqlite` file in the file browser. Lists the tables, tap one to
   see its rows (first 200), and run your own SQL from the box at the top.
 - **Auto-save + crash recovery**: the editor writes a draft 1.5 s after you stop typing. If the app

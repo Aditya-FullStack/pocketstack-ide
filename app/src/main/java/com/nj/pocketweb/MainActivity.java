@@ -129,6 +129,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
 
         FloatingActionButton fab = findViewById(R.id.fab_new);
         fab.setOnClickListener(v -> {
+            com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.TAP);
             showCreateOptions();
         });
         fab.setOnLongClickListener(v -> {
@@ -611,12 +612,15 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                 Project created = ProjectStore.importZip(this, in, repo);
                 runOnUiThread(() -> {
                     refresh();
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
                     Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
                 final String msg = com.nj.pocketweb.NetError.message(e);
-                runOnUiThread(() -> Toast.makeText(this,
-                        "Import failed: " + msg, Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.ERROR);
+                    Toast.makeText(this, "Import failed: " + msg, Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }
@@ -675,6 +679,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                 Project created = ProjectStore.importZip(this, in, "imported");
                 runOnUiThread(() -> {
                     refresh();
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
                     Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
@@ -711,6 +716,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                 Project copy = ProjectStore.duplicate(this, p);
                 runOnUiThread(() -> {
                     refresh();
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
                     Toast.makeText(this, "Created " + copy.name, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {

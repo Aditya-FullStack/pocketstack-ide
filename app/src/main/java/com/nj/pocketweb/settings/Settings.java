@@ -193,6 +193,17 @@ public final class Settings {
 
 
 
+    // ---- event sounds ------------------------------------------------------
+
+    public static boolean soundsEnabled(Context ctx) {
+        return prefs(ctx).getBoolean("event_sounds", true);
+    }
+
+    public static void setSoundsEnabled(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean("event_sounds", on).apply();
+        com.nj.pocketweb.Sounds.setEnabled(on);
+    }
+
     // ---- accent colour -----------------------------------------------------
 
     private static final String KEY_ACCENT = "accent_choice";

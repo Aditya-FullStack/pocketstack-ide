@@ -109,6 +109,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         setupThemeGroup();
         setupAccentRow();
+        setupSounds();
         setupPorts();
         setupUpdateRow();
     }
@@ -278,6 +279,21 @@ public class SettingsActivity extends AppCompatActivity {
             if (newMode != Settings.themeMode(this)) {
                 Settings.setThemeMode(this, newMode);
                 recreate();
+            }
+        });
+    }
+
+    /** Event sounds on/off; tapping the switch plays a short confirmation tone. */
+    private void setupSounds() {
+        android.widget.Switch sw = findViewById(R.id.sw_sounds);
+        if (sw == null) {
+            return;
+        }
+        sw.setChecked(Settings.soundsEnabled(this));
+        sw.setOnCheckedChangeListener((b, on) -> {
+            Settings.setSoundsEnabled(this, on);
+            if (on) {
+                com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
             }
         });
     }

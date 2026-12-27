@@ -12,5 +12,6 @@ public class PocketWebApp extends Application {
         super.onCreate();
         CrashLog.install(this);
         Settings.applyTheme(this);
+        Sounds.setEnabled(Settings.soundsEnabled(this));
     }
 }

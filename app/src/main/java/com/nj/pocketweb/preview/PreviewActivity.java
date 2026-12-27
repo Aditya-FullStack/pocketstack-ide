@@ -149,12 +149,16 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             try {
                 RuntimeManager.get(this).start(project);
                 RuntimeService.start(this);
-                runOnUiThread(this::loadPreview);
+                runOnUiThread(() -> {
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.START);
+                    loadPreview();
+                });
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                 runOnUiThread(() -> {
                     consolePanel.setVisibility(View.VISIBLE);
                     append("ERROR  " + msg);
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.ERROR);
                     Toast.makeText(this, "Runtime failed - see console", Toast.LENGTH_LONG).show();
                 });
             }

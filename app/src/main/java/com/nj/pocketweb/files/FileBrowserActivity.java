@@ -271,8 +271,10 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 java.io.File zip = ProjectStore.exportZip(this, project);
                 String name = zip.getName();
                 String path = com.nj.pocketweb.cloud.SupabaseStorage.upload(this, zip, name);
-                runOnUiThread(() -> Toast.makeText(this, "Backed up: " + path,
-                        Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
+                    Toast.makeText(this, "Backed up: " + path, Toast.LENGTH_LONG).show();
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
                         "Backup failed: " + com.nj.pocketweb.NetError.message(e),
@@ -323,8 +325,10 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                         new java.io.FileInputStream(target), name.replace(".zip", ""));
                 //noinspection ResultOfMethodCallIgnored
                 target.delete();
-                runOnUiThread(() -> Toast.makeText(this, "Restored " + created.name,
-                        Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
+                    Toast.makeText(this, "Restored " + created.name, Toast.LENGTH_LONG).show();
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
                         "Restore failed: " + com.nj.pocketweb.NetError.message(e),
@@ -419,6 +423,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                         title.setText(project.name);
                         pathLabel.setText("/");
                         loadListing();
+                        com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.SUCCESS);
                         Toast.makeText(this, "Renamed to " + project.name,
                                 Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
@@ -824,12 +829,14 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 File apk = ApkExporter.export(this, project, options);
                 runOnUiThread(() -> {
                     progress.dismiss();
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.EXPORT);
                     ApkExporter.promptInstall(this, apk);
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                 runOnUiThread(() -> {
                     progress.dismiss();
+                    com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.ERROR);
                     new AlertDialog.Builder(this).setTitle("Export failed").setMessage(msg)
                             .setPositiveButton("OK", null).show();
                 });
