@@ -51,6 +51,8 @@ public final class AuthStore {
                 .putString(KEY_USER, email)
                 .putString(KEY_OWNER, owner == null || owner.trim().isEmpty()
                         ? ownerFor(email) : owner.trim())
+                // A new account starts without the previous account's local premium flag.
+                .putBoolean("premium", false)
                 .apply();
     }
 
@@ -79,12 +81,19 @@ public final class AuthStore {
         return currentUser(ctx) != null;
     }
 
-    /** Main app owner always has premium; others get it when the admin turns it on. */
+    /**
+     * Main app owner always has premium; others get it when the admin turns it on. Nobody has it
+     * while signed out - the local flag belongs to the signed-in account.
+     */
     public static boolean isPremium(Context ctx) {
+        String user = currentUser(ctx);
+        if (user == null) {
+            return false;
+        }
         if (com.nj.pocketweb.cloud.SupabaseAuth.isAdmin(ctx)) {
             return true;
         }
-        if (com.nj.pocketweb.cloud.RemoteConfig.isPremiumEmail(ctx, currentUser(ctx))) {
+        if (com.nj.pocketweb.cloud.RemoteConfig.isPremiumEmail(ctx, user)) {
             return true;
         }
         return prefs(ctx).getBoolean("premium", false);
@@ -113,7 +122,8 @@ public final class AuthStore {
 
     public static void signOut(Context ctx) {
         prefs(ctx).edit().remove(KEY_USER).remove(KEY_OWNER)
-                .remove(KEY_SECRET).remove(KEY_OWNER_ACCOUNT).apply();
+                .remove(KEY_SECRET).remove(KEY_OWNER_ACCOUNT)
+                .putBoolean("premium", false).apply();
     }
 
     private static SharedPreferences prefs(Context ctx) {

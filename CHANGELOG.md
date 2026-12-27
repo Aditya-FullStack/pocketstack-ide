@@ -11,6 +11,9 @@ update.
 
 ## 2026.12.32
 
+- Premium is tied to the signed-in account: signed out means no premium, and the local premium
+  flag is cleared on sign-out and on a new sign-in, so it no longer leaks to the next account.
+
 - **Debug menu**: a "Debug" button in Settings asks a 4 digit PIN. The PIN comes from the server
   (`app_config` -> `debug_pin`, default 8000) and is refreshed when the button is tapped.
   Inside: toggles for live reload, directory listing and PHP errors on the page; local premium and
