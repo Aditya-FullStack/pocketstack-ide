@@ -25,6 +25,10 @@ public final class RemoteConfig {
     private static final String KEY_ALLOWED = "allowed_emails";
     private static final String KEY_ADMINS = "admin_emails";
     private static final String KEY_PREMIUM = "premium_emails";
+    private static final String KEY_DEBUG_PIN = "debug_pin";
+
+    /** PIN for the debug menu when the server has not sent one yet. */
+    public static final String DEFAULT_DEBUG_PIN = "8000";
 
     private static final String DEFAULT_ALLOWED = "njgroups.business@gmail.com";
     private static final String DEFAULT_ADMINS = "njgroups.business@gmail.com";
@@ -62,6 +66,7 @@ public final class RemoteConfig {
             e.putString(KEY_ALLOWED, json.optString("allowed_emails", DEFAULT_ALLOWED));
             e.putString(KEY_ADMINS, json.optString("admin_emails", DEFAULT_ADMINS));
             e.putString(KEY_PREMIUM, json.optString("premium_emails", ""));
+            e.putString(KEY_DEBUG_PIN, json.optString("debug_pin", DEFAULT_DEBUG_PIN));
             e.apply();
         } catch (Exception ignored) {
             // Offline: keep the cached lists.
@@ -74,6 +79,12 @@ public final class RemoteConfig {
 
     public static boolean isAdminEmail(Context ctx, String email) {
         return inList(prefs(ctx).getString(KEY_ADMINS, DEFAULT_ADMINS), email);
+    }
+
+    /** The 4 digit PIN of the debug menu, kept on the server (app_config -> debug_pin). */
+    public static String debugPin(Context ctx) {
+        String pin = prefs(ctx).getString(KEY_DEBUG_PIN, DEFAULT_DEBUG_PIN);
+        return pin == null || pin.trim().isEmpty() ? DEFAULT_DEBUG_PIN : pin.trim();
     }
 
     public static boolean isPremiumEmail(Context ctx, String email) {

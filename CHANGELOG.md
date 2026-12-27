@@ -9,6 +9,16 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
+## 2026.12.32
+
+- **Debug menu**: a "Debug" button in Settings asks a 4 digit PIN. The PIN comes from the server
+  (`app_config` -> `debug_pin`, default 8000) and is refreshed when the button is tapped.
+  Inside: toggles for live reload, directory listing and PHP errors on the page; local premium and
+  owner-account switches; a local data editor (SharedPreferences files, edit or delete a key);
+  reset local data; and a self-test report (ports, storage, project count, version).
+- The toggles are real: live reload is skipped when off, directory listing answers 403 when off,
+  and php-cgi gets `display_errors=1` only when the PHP error switch is on.
+
 ## 2026.12.31
 
 - **Server-driven lists**: `app_config` table (allowed_emails, admin_emails, premium_emails) + an

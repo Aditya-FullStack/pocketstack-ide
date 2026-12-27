@@ -277,6 +277,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
                 } else if (version != lastReloadVersion) {
                     lastReloadVersion = version;
                     if (!isFinishing() && !isDestroyed() && webView != null
+                            && com.nj.pocketweb.settings.Settings.liveReload(PreviewActivity.this)
                             && RuntimeManager.get(PreviewActivity.this).isRunning()) {
                         webView.reload();
                         append("live reload");

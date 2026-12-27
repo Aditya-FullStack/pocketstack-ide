@@ -77,6 +77,11 @@
             android:label="Settings" />
 
         <activity
+            android:name="com.nj.pocketweb.debug.DebugActivity"
+            android:exported="false"
+            android:label="Debug" />
+
+        <activity
             android:name="com.nj.pocketweb.preview.PreviewActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />

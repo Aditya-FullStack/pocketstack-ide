@@ -157,8 +157,8 @@ public final class RuntimeManager {
                     "-c", ini.getAbsolutePath(),
                     "-d", "memory_limit=" + Settings.phpMemoryMb(app) + "M",
                     // Belt and braces: an old php.ini on disk cannot re-enable error output.
-                    "-d", "display_errors=0",
-                    "-d", "display_startup_errors=0",
+                    "-d", "display_errors=" + (Settings.phpDisplayErrors(app) ? "1" : "0"),
+                    "-d", "display_startup_errors=" + (Settings.phpDisplayErrors(app) ? "1" : "0"),
                     "-d", "log_errors=1");
             if (!waitForPort(phpPort, 15000)) {
                 throw new IOException("php-cgi did not open port " + phpPort
@@ -200,6 +200,7 @@ public final class RuntimeManager {
         }
         server = new LocalServer(p, port,
                 Project.TYPE_PHP.equals(p.type) ? phpPort : 0, line -> log(line));
+        server.setDirectoryListing(Settings.directoryListing(app));
         server.setErudaScript(readAsset("eruda.min.js"));
         server.setFavicon(readAsset("favicon.ico"));
         try {

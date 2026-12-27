@@ -65,10 +65,16 @@ public final class LocalServer {
     private final int phpPort;
     private byte[] erudaScript;
     private byte[] favicon;
+    private boolean directoryListing = true;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private volatile boolean running;
+
+    /** When false a folder without an index answers 403 instead of a file list. */
+    public void setDirectoryListing(boolean enabled) {
+        this.directoryListing = enabled;
+    }
 
     /** Serves the bundled devtools script to the page, so injection is one small tag. */
     public void setErudaScript(byte[] script) {
@@ -188,9 +194,13 @@ public final class LocalServer {
             File index = firstIndexIn(file);
             if (index != null) {
                 file = index;
-            } else {
+            } else if (directoryListing) {
                 respond(out, 200, "text/html; charset=utf-8",
                         listing(file, path).getBytes(StandardCharsets.UTF_8));
+                return;
+            } else {
+                respond(out, 403, "text/plain; charset=utf-8",
+                        "403 - directory listing is off".getBytes(StandardCharsets.UTF_8));
                 return;
             }
         }

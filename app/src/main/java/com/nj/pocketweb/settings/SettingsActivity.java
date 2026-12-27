@@ -82,6 +82,8 @@ public class SettingsActivity extends AppCompatActivity {
             logRow.setOnClickListener(v -> showPhpErrorLog());
         }
 
+        setupDebug();
+
         setupEditorChoice();
         int premiumId = getResources().getIdentifier("row_premium", "id", getPackageName());
         View premiumRow = premiumId == 0 ? null : findViewById(premiumId);
@@ -111,6 +113,49 @@ public class SettingsActivity extends AppCompatActivity {
 
 
 
+
+    /** Hidden debug menu: asks the 4 digit PIN kept on the server (app_config -> debug_pin). */
+    private void setupDebug() {
+        View debugButton = findViewById(R.id.btn_debug);
+        if (debugButton == null) {
+            return;
+        }
+        debugButton.setOnClickListener(v -> new Thread(() -> {
+            // The PIN lives on the server (app_config -> debug_pin); refresh it before asking.
+            com.nj.pocketweb.cloud.RemoteConfig.refresh(this);
+            runOnUiThread(this::askDebugPin);
+        }, "debug-pin").start());
+    }
+
+    private void askDebugPin() {
+        {
+            EditText pin = new EditText(this);
+            pin.setInputType(InputType.TYPE_CLASS_NUMBER);
+            pin.setHint("4 digit PIN");
+            pin.setMaxLines(1);
+            android.text.InputFilter[] filters = {new android.text.InputFilter.LengthFilter(4)};
+            pin.setFilters(filters);
+            int pad = (int) (16 * getResources().getDisplayMetrics().density);
+            pin.setPadding(pad, pad, pad, pad);
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Debug menu")
+                    .setMessage("Enter the debug PIN")
+                    .setView(pin)
+                    .setPositiveButton("Unlock", (d, w) -> {
+                        String entered = pin.getText().toString().trim();
+                        String expected = com.nj.pocketweb.cloud.RemoteConfig.debugPin(this);
+                        if (expected.equals(entered)) {
+                            startActivity(new Intent(this,
+                                    com.nj.pocketweb.debug.DebugActivity.class));
+                        } else {
+                            Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        }
+    }
 
     /** Lets the user pick which editor opens a file. */
     private void setupEditorChoice() {

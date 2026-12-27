@@ -178,7 +178,8 @@ create policy "read app config" on public.app_config for select using (true);
 insert into public.app_config (key, value) values
   ('allowed_emails', 'njgroups.business@gmail.com'),
   ('admin_emails', 'njgroups.business@gmail.com'),
-  ('premium_emails', '')
+  ('premium_emails', ''),
+  ('debug_pin', '8000')
 on conflict (key) do nothing;
 
 create or replace function public.app_config()

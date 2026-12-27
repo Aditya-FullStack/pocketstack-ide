@@ -191,6 +191,32 @@ public final class Settings {
 
 
 
+    // ---- debug menu toggles -----------------------------------------------
+
+    public static boolean liveReload(Context ctx) {
+        return prefs(ctx).getBoolean("debug_live_reload", true);
+    }
+
+    public static void setLiveReload(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean("debug_live_reload", on).apply();
+    }
+
+    public static boolean directoryListing(Context ctx) {
+        return prefs(ctx).getBoolean("debug_dir_listing", true);
+    }
+
+    public static void setDirectoryListing(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean("debug_dir_listing", on).apply();
+    }
+
+    public static boolean phpDisplayErrors(Context ctx) {
+        return prefs(ctx).getBoolean("debug_php_errors", false);
+    }
+
+    public static void setPhpDisplayErrors(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean("debug_php_errors", on).apply();
+    }
+
     public static void resetPorts(Context ctx) {
         prefs(ctx).edit()
                 .putInt(KEY_APACHE_PORT, DEFAULT_SERVER_PORT)
