@@ -11,6 +11,11 @@ update.
 
 ## 2026.12.32
 
+- Debug menu: tap the version line in Settings five times (the GitHub link is gone from there).
+- Debug menu: Premium switch is now a local-only override (this phone, nothing on the server).
+- Debug menu: "Create dummy projects" makes one throwaway project per type (HTML, PHP, Node,
+  Python) for quick testing.
+
 - **Event sounds** (synthesised on the phone, no audio files): save, success, error, server start,
   APK export and a light tap. Settings -> Appearance has an "Event sounds" switch to turn them off.
 

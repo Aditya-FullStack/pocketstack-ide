@@ -56,8 +56,13 @@ public class DebugActivity extends AppCompatActivity {
         });
 
         Switch premium = findViewById(R.id.sw_premium);
-        premium.setChecked(AuthStore.isPremium(this));
-        premium.setOnCheckedChangeListener((b, on) -> setList("premium_emails", on, b));
+        premium.setChecked(Settings.debugPremium(this));
+        premium.setOnCheckedChangeListener((b, on) -> {
+            // Local-only override: nothing is written to the server lists.
+            Settings.setDebugPremium(this, on);
+            Toast.makeText(this, on ? "Premium on (this phone only)" : "Premium override off",
+                    Toast.LENGTH_SHORT).show();
+        });
 
         Switch ownerAccount = findViewById(R.id.sw_owner_account);
         ownerAccount.setChecked(AuthStore.isOwnerAccount(this));
@@ -66,6 +71,7 @@ public class DebugActivity extends AppCompatActivity {
         findViewById(R.id.btn_edit_data).setOnClickListener(v -> pickPrefsFile());
         findViewById(R.id.btn_reset_data).setOnClickListener(v -> confirmReset());
         findViewById(R.id.btn_self_test).setOnClickListener(v -> runSelfTest());
+        findViewById(R.id.btn_dummy_projects).setOnClickListener(v -> createDummyProjects());
     }
 
     /** Adds or removes the signed-in name from a server list, then refreshes the cached lists. */
@@ -93,6 +99,35 @@ public class DebugActivity extends AppCompatActivity {
                 });
             }
         }, "debug-list").start();
+    }
+
+    /** Creates a few throwaway projects so the list, editor and preview can be tested quickly. */
+    private void createDummyProjects() {
+        String[] types = {com.nj.pocketweb.project.Project.TYPE_HTML,
+                com.nj.pocketweb.project.Project.TYPE_PHP,
+                com.nj.pocketweb.project.Project.TYPE_NODE,
+                com.nj.pocketweb.project.Project.TYPE_PYTHON};
+        String stamp = String.valueOf(System.currentTimeMillis() % 10000);
+        int made = 0;
+        StringBuilder failed = new StringBuilder();
+        for (String type : types) {
+            String name = "Dummy " + type + " " + stamp;
+            try {
+                com.nj.pocketweb.project.ProjectStore.create(this, name, type);
+                made++;
+            } catch (Exception e) {
+                failed.append(type).append(": ").append(e.getMessage()).append('\n');
+            }
+        }
+        String msg = made + " dummy project(s) created";
+        if (failed.length() > 0) {
+            msg += "\n" + failed;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Dummy projects")
+                .setMessage(msg)
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     // ---- local data --------------------------------------------------------

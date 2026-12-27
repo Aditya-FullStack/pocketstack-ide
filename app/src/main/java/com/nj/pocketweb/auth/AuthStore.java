@@ -84,6 +84,10 @@ public final class AuthStore {
      * list (premium_emails). No local flag - signed out means no premium.
      */
     public static boolean isPremium(Context ctx) {
+        // Debug menu switch: a local-only override, nothing on the server changes.
+        if (com.nj.pocketweb.settings.Settings.debugPremium(ctx)) {
+            return true;
+        }
         String user = currentUser(ctx);
         if (user == null) {
             return false;

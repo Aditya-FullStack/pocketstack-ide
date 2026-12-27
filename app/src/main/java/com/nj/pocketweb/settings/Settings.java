@@ -242,6 +242,16 @@ public final class Settings {
 
     // ---- debug menu toggles -----------------------------------------------
 
+    /** Local-only premium override (debug menu). Never touches the server lists. */
+    public static boolean debugPremium(Context ctx) {
+        return prefs(ctx).getBoolean("debug_premium", false);
+    }
+
+    public static void setDebugPremium(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean("debug_premium", on).apply();
+    }
+
+
     public static boolean liveReload(Context ctx) {
         return prefs(ctx).getBoolean("debug_live_reload", true);
     }

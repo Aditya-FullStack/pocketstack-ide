@@ -65,15 +65,30 @@ public class SettingsActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.about_text)).setText(
                 "PocketWeb IDE v" + UpdateChecker.currentVersion()
-                        + "\nPHP, Node.js and Python runtimes on the phone."
-                        + "\n\nTap to open the project page on GitHub.");
+                        + "\nPHP, Node.js and Python runtimes on the phone.");
 
-        findViewById(R.id.about_text).setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/" + UpdateChecker.OWNER + "/" + UpdateChecker.REPO)));
-            } catch (Exception ignored) {
-                Toast.makeText(this, "No browser installed", Toast.LENGTH_SHORT).show();
+        // Five taps on the version open the debug menu (PIN asked). The browser link is gone.
+        View versionTap = findViewById(R.id.about_text);
+        versionTap.setOnClickListener(new View.OnClickListener() {
+            private int taps;
+            private long firstTap;
+
+            @Override
+            public void onClick(View v) {
+                long now = System.currentTimeMillis();
+                if (now - firstTap > 4000) {
+                    taps = 0;
+                    firstTap = now;
+                }
+                taps++;
+                if (taps >= 5) {
+                    taps = 0;
+                    Toast.makeText(SettingsActivity.this, "Debug menu", Toast.LENGTH_SHORT).show();
+                    openDebugPin();
+                } else if (taps >= 3) {
+                    Toast.makeText(SettingsActivity.this, (5 - taps) + " more taps...",
+                            Toast.LENGTH_SHORT).show();
+                }
             }
         });
 
@@ -123,11 +138,16 @@ public class SettingsActivity extends AppCompatActivity {
         if (debugButton == null) {
             return;
         }
-        debugButton.setOnClickListener(v -> new Thread(() -> {
+        debugButton.setOnClickListener(v -> openDebugPin());
+    }
+
+    /** Refreshes the server PIN, then asks for it. */
+    private void openDebugPin() {
+        new Thread(() -> {
             // The PIN lives on the server (app_config -> debug_pin); refresh it before asking.
             com.nj.pocketweb.cloud.RemoteConfig.refresh(this);
             runOnUiThread(this::askDebugPin);
-        }, "debug-pin").start());
+        }, "debug-pin").start();
     }
 
     private void askDebugPin() {
