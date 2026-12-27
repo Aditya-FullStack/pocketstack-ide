@@ -485,6 +485,33 @@ public final class ProjectStore {
         return p;
     }
 
+    /**
+     * Renames the project: the folder on disk and the display name in project.json.
+     * The caller gets the updated project back (its dir points at the new folder).
+     */
+    public static Project renameProject(Context ctx, Project p, String newName) throws IOException {
+        String display = newName == null ? "" : newName.trim();
+        if (display.isEmpty()) {
+            throw new IOException("Give the project a name");
+        }
+        if (nameExists(ctx, display, p)) {
+            throw new IOException("A project called \"" + display + "\" already exists");
+        }
+        File target = new File(projectsRoot(ctx), sanitize(display));
+        if (!target.getAbsolutePath().equals(p.dir.getAbsolutePath())) {
+            if (target.exists()) {
+                throw new IOException("The folder \"" + target.getName() + "\" already exists");
+            }
+            if (!p.dir.renameTo(target)) {
+                throw new IOException("Could not rename the project folder");
+            }
+            p.dir = target;
+        }
+        p.name = display;
+        save(p);
+        return p;
+    }
+
     /** Moves a file inside the project; refuses to overwrite an existing file. */
     public static void renameFile(Project p, File from, String newRelativePath) throws IOException {
         File to = new File(p.dir, newRelativePath);

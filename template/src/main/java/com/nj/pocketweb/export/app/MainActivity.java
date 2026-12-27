@@ -86,18 +86,46 @@ public class MainActivity extends Activity {
             webView.setPadding(0, 96, 0, 0);
         }
 
+        // Splash: a coloured panel with the app name that disappears once the page is ready.
+        final View splash;
+        if (opt("showSplash", true)) {
+            FrameLayout splashView = new FrameLayout(this);
+            splashView.setBackgroundColor(splashColor());
+            TextView splashName = new TextView(this);
+            splashName.setText(getApplicationInfo().loadLabel(getPackageManager()));
+            splashName.setTextColor(Color.WHITE);
+            splashName.setTextSize(22f);
+            FrameLayout.LayoutParams nameLp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT);
+            nameLp.gravity = android.view.Gravity.CENTER;
+            splashView.addView(splashName, nameLp);
+            root.addView(splashView, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            splash = splashView;
+        } else {
+            splash = null;
+        }
+
+        final ProgressBar spinner;
         if (opt("showLoading", true)) {
-            ProgressBar spinner = new ProgressBar(this);
+            spinner = new ProgressBar(this);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(96, 96);
             lp.gravity = android.view.Gravity.CENTER;
             root.addView(spinner, lp);
-            webView.setWebViewClient(new WebViewClient() {
-                @Override
-                public void onPageFinished(WebView view, String url) {
+        } else {
+            spinner = null;
+        }
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (spinner != null) {
                     spinner.setVisibility(View.GONE);
                 }
-            });
-        }
+                hideSplash(splash);
+            }
+        });
 
         setContentView(root);
 
@@ -110,6 +138,20 @@ public class MainActivity extends Activity {
             webView.loadUrl("file:///android_asset/www/" + home);
         } else {
             startShellRuntime(type, home);
+        }
+    }
+
+    private int splashColor() {
+        try {
+            return Color.parseColor(config.optString("splashColor", "#1F6FEB"));
+        } catch (Exception e) {
+            return Color.parseColor("#1F6FEB");
+        }
+    }
+
+    private void hideSplash(View splash) {
+        if (splash != null && splash.getParent() != null) {
+            ((android.view.ViewGroup) splash.getParent()).removeView(splash);
         }
     }
 

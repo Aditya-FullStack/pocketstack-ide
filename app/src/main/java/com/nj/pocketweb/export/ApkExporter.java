@@ -98,6 +98,23 @@ public final class ApkExporter {
         replacements.put("POCKETWEB_VERSION", options.versionName);
         replacements.put("POCKETWEB_VERSION_CODE", String.valueOf(options.versionCode));
 
+        // Permissions: the placeholder name becomes the real permission when the option is on,
+        // otherwise an unused name that Android simply ignores.
+        replacements.put("POCKETWEB_PERMISSION_CAMERA", options.allowCamera
+                ? "android.permission.CAMERA" : unusedPermission("CAMERA"));
+        replacements.put("POCKETWEB_PERMISSION_MICROPHONE", options.allowMicrophone
+                ? "android.permission.RECORD_AUDIO" : unusedPermission("MICROPHONE"));
+        replacements.put("POCKETWEB_PERMISSION_STORAGE", options.allowStorage
+                ? "android.permission.READ_EXTERNAL_STORAGE" : unusedPermission("STORAGE"));
+        replacements.put("POCKETWEB_PERMISSION_LOCATION", options.allowLocation
+                ? "android.permission.ACCESS_FINE_LOCATION" : unusedPermission("LOCATION"));
+        replacements.put("POCKETWEB_PERMISSION_NOTIFICATIONS", options.allowNotifications
+                ? "android.permission.POST_NOTIFICATIONS" : unusedPermission("NOTIFICATIONS"));
+        replacements.put("POCKETWEB_PERMISSION_VIBRATE", options.allowVibrate
+                ? "android.permission.VIBRATE" : unusedPermission("VIBRATE"));
+
+        byte[] customIcon = readIcon(options.iconPath);
+
         CountingStream counter = new CountingStream(new BufferedOutputStream(
                 new FileOutputStream(output)));
         try (ZipFile zip = new ZipFile(template);
@@ -114,6 +131,11 @@ public final class ApkExporter {
                     continue; // replaced with this project
                 }
                 byte[] data = readAll(zip.getInputStream(entry));
+                if (customIcon != null && name.startsWith("res/") && name.endsWith(".png")) {
+                    // The launcher icon is the only png resource in the template.
+                    writeEntry(zos, name, customIcon, false);
+                    continue;
+                }
                 if ("AndroidManifest.xml".equals(name)) {
                     data = AxmlStringPatcher.patch(data, replacements);
                     Map<String, Integer> sdk = new HashMap<>();
@@ -132,6 +154,47 @@ public final class ApkExporter {
                     options.toJson().getBytes(java.nio.charset.StandardCharsets.UTF_8), false);
             addRuntime(ctx, zos, options);
             zos.finish();
+        }
+    }
+
+    /** A permission name Android does not know: it is ignored instead of granted. */
+    private static String unusedPermission(String name) {
+        return "com.nj.pocketweb.unused." + name;
+    }
+
+    /** Decodes the picked icon image and scales it to 192x192 png bytes, or null when unusable. */
+    private static byte[] readIcon(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(path, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return null;
+            }
+            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+            int sample = 1;
+            while (bounds.outWidth / sample > 384 || bounds.outHeight / sample > 384) {
+                sample *= 2;
+            }
+            opts.inSampleSize = sample;
+            android.graphics.Bitmap source = android.graphics.BitmapFactory.decodeFile(path, opts);
+            if (source == null) {
+                return null;
+            }
+            android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(
+                    source, 192, 192, true);
+            if (scaled != source) {
+                source.recycle();
+            }
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+            scaled.recycle();
+            return png.toByteArray();
+        } catch (Exception e) {
+            return null;
         }
     }
 

@@ -65,6 +65,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_preview);
 
         String dir = getIntent().getStringExtra(EXTRA_PROJECT);

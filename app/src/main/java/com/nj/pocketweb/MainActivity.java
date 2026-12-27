@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_main);
 
         toolbar = findViewById(R.id.toolbar);
@@ -119,7 +120,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         androidx.swiperefreshlayout.widget.SwipeRefreshLayout refreshLayout =
                 findViewById(R.id.refresh_layout);
         if (refreshLayout != null) {
-            refreshLayout.setColorSchemeResources(R.color.accent);
+            refreshLayout.setColorSchemeColors(com.nj.pocketweb.settings.Settings.accentColor(this));
             refreshLayout.setOnRefreshListener(() -> {
                 refresh();
                 refreshLayout.postDelayed(() -> refreshLayout.setRefreshing(false), 350);

@@ -29,6 +29,7 @@ public class DebugActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_debug);
 
         Toolbar toolbar = findViewById(R.id.toolbar);

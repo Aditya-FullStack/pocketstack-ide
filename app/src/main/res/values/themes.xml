@@ -13,6 +13,14 @@
         <item name="android:windowAnimationStyle">@style/WindowAnimation</item>
     </style>
 
+    <!-- Accent colour choices: each one only overrides colorPrimary, everything else follows. -->
+    <style name="AccentOverlay.Blue" parent=""><item name="colorPrimary">@color/accent</item></style>
+    <style name="AccentOverlay.Green" parent=""><item name="colorPrimary">@color/accent_green</item></style>
+    <style name="AccentOverlay.Purple" parent=""><item name="colorPrimary">@color/accent_purple</item></style>
+    <style name="AccentOverlay.Orange" parent=""><item name="colorPrimary">@color/accent_orange</item></style>
+    <style name="AccentOverlay.Teal" parent=""><item name="colorPrimary">@color/accent_teal</item></style>
+    <style name="AccentOverlay.Red" parent=""><item name="colorPrimary">@color/accent_red</item></style>
+
     <style name="WindowAnimation" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
         <item name="android:activityOpenExitAnimation">@anim/fade_out</item>

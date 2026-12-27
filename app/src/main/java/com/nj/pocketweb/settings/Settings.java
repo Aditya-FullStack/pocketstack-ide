@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.nj.pocketweb.R;
+
 /** App-wide preferences: theme mode and the two runtime ports. */
 public final class Settings {
 
@@ -190,6 +192,42 @@ public final class Settings {
 
 
 
+
+    // ---- accent colour -----------------------------------------------------
+
+    private static final String KEY_ACCENT = "accent_choice";
+
+    /** Names shown in Settings, in the same order as the overlay styles below. */
+    public static final String[] ACCENT_NAMES = {"Blue", "Green", "Purple", "Orange", "Teal", "Red"};
+
+    private static final int[] ACCENT_OVERLAYS = {
+            R.style.AccentOverlay_Blue, R.style.AccentOverlay_Green, R.style.AccentOverlay_Purple,
+            R.style.AccentOverlay_Orange, R.style.AccentOverlay_Teal, R.style.AccentOverlay_Red};
+
+    public static int accentChoice(Context ctx) {
+        int choice = prefs(ctx).getInt(KEY_ACCENT, 0);
+        return choice < 0 || choice >= ACCENT_OVERLAYS.length ? 0 : choice;
+    }
+
+    public static void setAccentChoice(Context ctx, int choice) {
+        prefs(ctx).edit().putInt(KEY_ACCENT, Math.max(0, Math.min(choice, ACCENT_OVERLAYS.length - 1)))
+                .apply();
+    }
+
+    /** Call before setContentView so the chosen accent is used for this screen. */
+    public static void applyAccent(android.app.Activity activity) {
+        activity.getTheme().applyStyle(ACCENT_OVERLAYS[accentChoice(activity)], true);
+    }
+
+    /** The resolved accent colour of the current theme. */
+    public static int accentColor(Context ctx) {
+        android.util.TypedValue value = new android.util.TypedValue();
+        if (ctx.getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, value, true)
+                && value.resourceId != 0) {
+            return androidx.core.content.ContextCompat.getColor(ctx, value.resourceId);
+        }
+        return androidx.core.content.ContextCompat.getColor(ctx, R.color.accent);
+    }
 
     // ---- debug menu toggles -----------------------------------------------
 

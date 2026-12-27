@@ -59,8 +59,10 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.VH> {
         holder.meta.setText(STAMP.format(new Date(entry.modified))
                 + (entry.directory ? "" : "   \u00B7   " + humanSize(entry.size)));
         holder.icon.setImageResource(entry.directory ? R.drawable.ic_folder : R.drawable.ic_file);
-        holder.icon.setColorFilter(holder.itemView.getContext().getColor(
-                entry.directory ? R.color.accent : R.color.text_secondary));
+        android.content.Context ctx = holder.itemView.getContext();
+        holder.icon.setColorFilter(entry.directory
+                ? com.nj.pocketweb.settings.Settings.accentColor(ctx)
+                : ctx.getColor(R.color.text_secondary));
         holder.itemView.setOnClickListener(v -> listener.onOpen(entry));
         holder.itemView.setOnLongClickListener(v -> {
             listener.onLongPress(entry);

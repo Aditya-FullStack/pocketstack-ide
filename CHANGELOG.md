@@ -11,6 +11,21 @@ update.
 
 ## 2026.12.32
 
+- **SQLite viewer**: tap a `.db` / `.sqlite` file in the file browser. Lists the tables, tap one to
+  see its rows (first 200), and run your own SQL from the box at the top.
+- **Auto-save + crash recovery**: the editor writes a draft 1.5 s after you stop typing. If the app
+  was killed with unsaved text, opening the file offers Restore / Discard. The draft is removed on
+  a real save.
+- **Syntax hints**: the editor shows the first obvious problem above the text - unbalanced
+  brackets, an extra closing bracket or an unclosed string (JS, PHP, Python).
+- **Export APK**:
+  - App icon: pick any image from the project (scaled to 192x192) or keep the default.
+  - Splash screen: on by default, with its own colour.
+  - Permission switches: camera, microphone, storage, location, notifications, vibration - only
+    the ones you turn on end up in the APK's manifest.
+- **Rename project** in the file browser menu (folder + display name).
+- **Accent colour** in Settings: Blue, Green, Purple, Orange, Teal, Red - applies across the app.
+
 - Sign-in screen: when an account is not allowed in, the dialog now reads
   "Unspecified Error. Please contact support team" instead of the old explanation.
 

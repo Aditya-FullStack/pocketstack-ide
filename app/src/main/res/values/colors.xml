@@ -4,6 +4,11 @@
     <color name="surface">#FFFFFF</color>
     <color name="surface_alt">#ECEFF5</color>
     <color name="accent">#1F6FEB</color>
+    <color name="accent_green">#1DA34A</color>
+    <color name="accent_purple">#7C3AED</color>
+    <color name="accent_orange">#E07A00</color>
+    <color name="accent_teal">#0E8C8C</color>
+    <color name="accent_red">#D33A2C</color>
     <color name="text_primary">#10141B</color>
     <color name="text_secondary">#5B6472</color>
     <color name="chip_text">#33414F</color>

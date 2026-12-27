@@ -77,6 +77,11 @@
             android:label="Settings" />
 
         <activity
+            android:name="com.nj.pocketweb.files.SqliteActivity"
+            android:exported="false"
+            android:label="SQLite" />
+
+        <activity
             android:name="com.nj.pocketweb.debug.DebugActivity"
             android:exported="false"
             android:label="Debug" />

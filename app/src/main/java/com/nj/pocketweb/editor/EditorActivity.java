@@ -65,6 +65,7 @@ public class EditorActivity extends AppCompatActivity {
     private LinearLayout funcBar;
     private TextView titleView;
     private TextView caretLabel;
+    private TextView lintLabel;
     private LinearLayout findBar;
     private EditText findInput;
     private EditText replaceInput;
@@ -79,6 +80,24 @@ public class EditorActivity extends AppCompatActivity {
     private int matchStart = -1;
     private int matchLength = 0;
 
+    /** Writes the draft 1.5 s after the last keystroke. */
+    private final android.os.Handler draftHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable draftTask = new Runnable() {
+        @Override
+        public void run() {
+            File file = currentFile();
+            if (file == null || editor == null) {
+                return;
+            }
+            CharSequence text = editor.getText();
+            String body = text == null ? "" : text.toString();
+            if (!body.equals(savedText)) {
+                Drafts.save(EditorActivity.this, file, body);
+            }
+        }
+    };
+
     public static Intent intent(Context ctx, File projectDir, File file) {
         return new Intent(ctx, EditorActivity.class)
                 .putExtra(EXTRA_PROJECT, projectDir.getAbsolutePath())
@@ -88,6 +107,7 @@ public class EditorActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_editor);
 
         String dir = getIntent().getStringExtra(EXTRA_PROJECT);
@@ -105,6 +125,7 @@ public class EditorActivity extends AppCompatActivity {
         funcBar = findViewById(R.id.func_bar);
         titleView = findViewById(R.id.editor_title);
         caretLabel = findViewById(R.id.caret_label);
+        lintLabel = findViewById(R.id.lint_label);
         findBar = findViewById(R.id.find_bar);
         findInput = findViewById(R.id.find_input);
         replaceInput = findViewById(R.id.replace_input);
@@ -232,7 +253,7 @@ public class EditorActivity extends AppCompatActivity {
         }
         ImageView run = findViewById(R.id.btn_run);
         if (run != null) {
-            run.setColorFilter(getColor(R.color.accent));
+            run.setColorFilter(Settings.accentColor(this));
             run.setOnClickListener(v -> previewCurrentFile());
         }
     }
@@ -243,7 +264,7 @@ public class EditorActivity extends AppCompatActivity {
         view.setTextSize(size);
         view.setGravity(Gravity.CENTER);
         view.setTypeface(android.graphics.Typeface.MONOSPACE);
-        view.setTextColor(getColor(accent ? R.color.accent : R.color.text_primary));
+        view.setTextColor(accent ? Settings.accentColor(this) : getColor(R.color.text_primary));
         view.setPadding(dp(13), dp(11), dp(13), dp(11));
         view.setOnClickListener(click);
         return view;
@@ -295,6 +316,24 @@ public class EditorActivity extends AppCompatActivity {
             savedText = "";
             Toast.makeText(this, "Cannot read " + file.getName(), Toast.LENGTH_SHORT).show();
         }
+        String draft = Drafts.read(this, file);
+        if (draft != null && !draft.equals(savedText)) {
+            final File target = file;
+            final String pending = draft;
+            new AlertDialog.Builder(this)
+                    .setTitle("Unsaved changes")
+                    .setMessage("An unsaved draft of " + file.getName()
+                            + " was found from an earlier session. Restore it?")
+                    .setPositiveButton("Restore", (d, w) -> {
+                        editor.setText(pending);
+                        editor.setLanguageFromFile(target.getName());
+                        editor.resetHistory(pending);
+                        savedText = pending;
+                    })
+                    .setNegativeButton("Discard", (d, w) -> Drafts.clear(this, target))
+                    .setCancelable(false)
+                    .show();
+        }
         editor.setText(savedText);
         editor.setLanguageFromFile(file.getName());
         editor.resetHistory(savedText);
@@ -302,6 +341,7 @@ public class EditorActivity extends AppCompatActivity {
         matchStart = -1;
         renderTabs();
         updateCaret();
+        runLint();
     }
 
     private void renderTabs() {
@@ -402,6 +442,7 @@ public class EditorActivity extends AppCompatActivity {
             public void afterTextChanged(Editable s) {
                 updateCaret();
                 updateSuggestions();
+                scheduleDraft();
             }
         });
         editor.setOnClickListener(v -> updateCaret());
@@ -409,6 +450,39 @@ public class EditorActivity extends AppCompatActivity {
             updateCaret();
             return false;
         });
+    }
+
+    /** Queues a draft write for after the typing stops. */
+    private void scheduleDraft() {
+        draftHandler.removeCallbacks(draftTask);
+        draftHandler.postDelayed(draftTask, 1500);
+        lintHandler.removeCallbacks(lintTask);
+        lintHandler.postDelayed(lintTask, 900);
+    }
+
+    private final android.os.Handler lintHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable lintTask = new Runnable() {
+        @Override
+        public void run() {
+            runLint();
+        }
+    };
+
+    /** Shows the first obvious syntax problem (unbalanced brackets, open string) above the text. */
+    private void runLint() {
+        if (lintLabel == null || editor == null) {
+            return;
+        }
+        CharSequence value = editor.getText();
+        String body = value == null ? "" : value.toString();
+        String problem = Lint.check(editor.getLanguage(), body);
+        if (problem == null) {
+            lintLabel.setVisibility(View.GONE);
+        } else {
+            lintLabel.setText(problem);
+            lintLabel.setVisibility(View.VISIBLE);
+        }
     }
 
     /** Local dictionary shipped in the APK - no network, no lag. */
@@ -526,6 +600,8 @@ public class EditorActivity extends AppCompatActivity {
         try {
             ProjectStore.writeText(file, body);
             savedText = body;
+            Drafts.clear(this, file);
+            draftHandler.removeCallbacks(draftTask);
             if (toast) {
                 Toast.makeText(this, "Saved " + file.getName(), Toast.LENGTH_SHORT).show();
             }
@@ -875,6 +951,8 @@ public class EditorActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         save(false);
+        draftHandler.removeCallbacks(draftTask);
+        lintHandler.removeCallbacks(lintTask);
         super.onPause();
     }
 

@@ -38,6 +38,14 @@
                 android:text="1:1"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/lint_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/warn"
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <ImageView

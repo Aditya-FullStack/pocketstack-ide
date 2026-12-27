@@ -18,6 +18,7 @@ public class SignInActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_signin);
 
         Toolbar toolbar = findViewById(R.id.toolbar);

@@ -69,6 +69,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_files);
 
         String dir = getIntent().getStringExtra(EXTRA_PROJECT);
@@ -187,6 +188,7 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
     private void showOverflow(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(0, 1, 0, "Project settings");
+        menu.getMenu().add(0, 12, 0, "Rename project");
         menu.getMenu().add(0, 6, 1, "Refresh");
         menu.getMenu().add(0, 7, 2, "Share preview link");
         menu.getMenu().add(0, 9, 3, "Push to GitHub");
@@ -196,6 +198,9 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
             switch (item.getItemId()) {
                 case 1:
                     projectSettings();
+                    return true;
+                case 12:
+                    renameProject();
                     return true;
                 case 7:
                     sharePreviewLink();
@@ -389,6 +394,41 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         dialog.show();
     }
 
+    /** Renames the project folder and its display name. */
+    private void renameProject() {
+        EditText input = new EditText(this);
+        input.setText(project.name);
+        input.setHint("Project name");
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout wrap = new LinearLayout(this);
+        int pad = dp(20);
+        wrap.setPadding(pad, dp(8), pad, 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this)
+                .setTitle("Rename project")
+                .setView(wrap)
+                .setPositiveButton("Rename", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty() || name.equals(project.name)) {
+                        return;
+                    }
+                    try {
+                        project = ProjectStore.renameProject(this, project, name);
+                        currentDir = project.dir;
+                        title.setText(project.name);
+                        pathLabel.setText("/");
+                        loadListing();
+                        Toast.makeText(this, "Renamed to " + project.name,
+                                Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void projectSettings() {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -478,6 +518,12 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 || lower.endsWith(".ico") || lower.endsWith(".heic");
     }
 
+    private static boolean isDatabase(String name) {
+        String lower = name.toLowerCase(java.util.Locale.US);
+        return lower.endsWith(".db") || lower.endsWith(".sqlite") || lower.endsWith(".sqlite3")
+                || lower.endsWith(".db3");
+    }
+
     private static boolean isBinary(String name) {
         String lower = name.toLowerCase(java.util.Locale.US);
         return lower.endsWith(".zip") || lower.endsWith(".apk") || lower.endsWith(".aab")
@@ -500,6 +546,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
             list.scheduleLayoutAnimation();
         } else if (isImage(entry.name)) {
             startActivity(ImageViewerActivity.intent(this, entry.file));
+        } else if (isDatabase(entry.name)) {
+            startActivity(SqliteActivity.intent(this, entry.file));
         } else if (isBinary(entry.name)) {
             Toast.makeText(this, entry.name + " is a binary file - not opened in the editor",
                     Toast.LENGTH_SHORT).show();
@@ -753,7 +801,16 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
         com.nj.pocketweb.export.ExportOptions start =
                 com.nj.pocketweb.export.ExportOptions.forProject(project.name, project.entryFile,
                 project.type, project.port);
-        com.nj.pocketweb.export.ExportDialog.show(this, start, this::exportApkWith);
+        // Any image in the project can be the app icon.
+        java.util.List<String> icons = new java.util.ArrayList<>();
+        for (String rel : ProjectStore.files(project)) {
+            String lower = rel.toLowerCase(java.util.Locale.US);
+            if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                    || lower.endsWith(".webp")) {
+                icons.add(new java.io.File(project.dir, rel).getAbsolutePath());
+            }
+        }
+        com.nj.pocketweb.export.ExportDialog.show(this, start, icons, this::exportApkWith);
     }
 
     private void exportApkWith(com.nj.pocketweb.export.ExportOptions options) {

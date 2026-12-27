@@ -41,6 +41,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.nj.pocketweb.settings.Settings.applyAccent(this);
         setContentView(R.layout.activity_settings);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
@@ -107,6 +108,7 @@ public class SettingsActivity extends AppCompatActivity {
         setupPhp();
 
         setupThemeGroup();
+        setupAccentRow();
         setupPorts();
         setupUpdateRow();
     }
@@ -278,6 +280,26 @@ public class SettingsActivity extends AppCompatActivity {
                 recreate();
             }
         });
+    }
+
+    /** Accent colour picker: six colours, applied through a theme overlay. */
+    private void setupAccentRow() {
+        View row = findViewById(R.id.row_accent);
+        TextView value = findViewById(R.id.accent_value);
+        if (row == null || value == null) {
+            return;
+        }
+        value.setText(Settings.ACCENT_NAMES[Settings.accentChoice(this)]);
+        row.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Accent colour")
+                .setSingleChoiceItems(Settings.ACCENT_NAMES, Settings.accentChoice(this),
+                        (d, which) -> {
+                            Settings.setAccentChoice(this, which);
+                            d.dismiss();
+                            recreate();
+                        })
+                .setNegativeButton("Cancel", null)
+                .show());
     }
 
     private void setupPorts() {

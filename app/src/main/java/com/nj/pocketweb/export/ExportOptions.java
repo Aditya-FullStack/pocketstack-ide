@@ -26,6 +26,14 @@ public final class ExportOptions {
     public boolean swipeRefresh = true;
     public boolean allowCamera = false;
     public boolean allowMicrophone = false;
+    public boolean allowStorage = false;
+    public boolean allowLocation = false;
+    public boolean allowNotifications = false;
+    public boolean allowVibrate = false;
+    public boolean showSplash = true;
+    public String splashColor = "#1F6FEB";
+    /** Absolute path of the icon image the user picked, or null for the default icon. */
+    public String iconPath = null;
 
     /** Which runtimes are bundled into the exported APK. Only the project's own type is on. */
     public boolean runtimePhp = false;
@@ -80,6 +88,12 @@ public final class ExportOptions {
                 + "\"swipeRefresh\":" + swipeRefresh + ","
                 + "\"allowCamera\":" + allowCamera + ","
                 + "\"allowMicrophone\":" + allowMicrophone + ","
+                + "\"allowStorage\":" + allowStorage + ","
+                + "\"allowLocation\":" + allowLocation + ","
+                + "\"allowNotifications\":" + allowNotifications + ","
+                + "\"allowVibrate\":" + allowVibrate + ","
+                + "\"showSplash\":" + showSplash + ","
+                + "\"splashColor\":\"" + esc(splashColor) + "\","
                 + "\"runtimePhp\":" + runtimePhp + ","
                 + "\"runtimeNode\":" + runtimeNode + ","
                 + "\"runtimePython\":" + runtimePython

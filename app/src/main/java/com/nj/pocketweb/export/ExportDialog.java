@@ -26,6 +26,12 @@ public final class ExportDialog {
     }
 
     public static void show(Activity activity, ExportOptions start, OnDone done) {
+        show(activity, start, null, done);
+    }
+
+    /** iconCandidates: absolute paths of images in the project that can be the app icon. */
+    public static void show(Activity activity, ExportOptions start,
+                            java.util.List<String> iconCandidates, OnDone done) {
         Context ctx = activity;
         int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
 
@@ -87,6 +93,30 @@ public final class ExportDialog {
         Switch swipe = toggle(ctx, form, "Allow swipe to refresh", start.swipeRefresh);
         Switch camera = toggle(ctx, form, "Allow using camera", start.allowCamera);
         Switch mic = toggle(ctx, form, "Allow using microphone", start.allowMicrophone);
+        Switch storage = toggle(ctx, form, "Allow storage access", start.allowStorage);
+        Switch location = toggle(ctx, form, "Allow location", start.allowLocation);
+        Switch notifications = toggle(ctx, form, "Allow notifications", start.allowNotifications);
+        Switch vibrate = toggle(ctx, form, "Allow vibration", start.allowVibrate);
+
+        Switch splash = toggle(ctx, form, "Show splash screen", start.showSplash);
+        EditText splashColor = field(ctx, form, "Splash colour", start.splashColor, pad);
+
+        TextView iconLabel = new TextView(ctx);
+        iconLabel.setText("App icon");
+        form.addView(iconLabel);
+        Spinner iconSpinner = new Spinner(ctx);
+        final java.util.List<String> icons = new java.util.ArrayList<>();
+        java.util.List<String> iconLabels = new java.util.ArrayList<>();
+        iconLabels.add("Default icon");
+        if (iconCandidates != null) {
+            for (String path : iconCandidates) {
+                icons.add(path);
+                iconLabels.add(new java.io.File(path).getName());
+            }
+        }
+        iconSpinner.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item,
+                iconLabels));
+        form.addView(iconSpinner);
 
         TextView rtLabel = new TextView(ctx);
         rtLabel.setText("Runtimes bundled in the APK");
@@ -130,6 +160,15 @@ public final class ExportDialog {
                     o.swipeRefresh = swipe.isChecked();
                     o.allowCamera = camera.isChecked();
                     o.allowMicrophone = mic.isChecked();
+                    o.allowStorage = storage.isChecked();
+                    o.allowLocation = location.isChecked();
+                    o.allowNotifications = notifications.isChecked();
+                    o.allowVibrate = vibrate.isChecked();
+                    o.showSplash = splash.isChecked();
+                    o.splashColor = text(splashColor, start.splashColor);
+                    int iconChoice = iconSpinner.getSelectedItemPosition();
+                    o.iconPath = iconChoice > 0 && iconChoice - 1 < icons.size()
+                            ? icons.get(iconChoice - 1) : null;
                     o.minSdk = sdkCodes[minSdk.getSelectedItemPosition()];
                     o.targetSdk = sdkCodes[targetSdk.getSelectedItemPosition()];
                     if (o.targetSdk < o.minSdk) {
