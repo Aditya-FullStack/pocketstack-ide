@@ -41,6 +41,7 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     private View consolePanel;
     private Project project;
     private boolean desktopMode;
+    private static final String PREF_DESKTOP = "preview_desktop_mode";
     private long lastReloadVersion = -1;
     private final android.os.Handler liveHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
@@ -72,6 +73,8 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             return;
         }
         project = ProjectStore.load(new File(dir));
+        desktopMode = getSharedPreferences("preview", MODE_PRIVATE)
+                .getBoolean(PREF_DESKTOP, false);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -98,12 +101,18 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        applyViewport();
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 // The injected eruda tag does not survive a reload.
                 ErudaInjector.reset();
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                applyDesktopViewport();
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -202,6 +211,8 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         int id = item.getItemId();
         if (id == R.id.action_desktop) {
             desktopMode = !desktopMode;
+            getSharedPreferences("preview", MODE_PRIVATE).edit()
+                    .putBoolean(PREF_DESKTOP, desktopMode).apply();
             item.setChecked(desktopMode);
             applyViewport();
             webView.reload();
@@ -239,31 +250,58 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
             toggleConsole();
             return true;
         }
-        if (id == R.id.action_stop) {
-            RuntimeManager.get(this).stop();
-            RuntimeService.stop(this);
-            append("server stopped");
+        if (id == R.id.action_exit) {
+            exitToMain();
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    /** Mobile is the default; desktop mode widens the viewport and sends a desktop user agent. */
+    /** Stops the server and goes back to the project list, clearing the screens behind it. */
+    private void exitToMain() {
+        RuntimeManager.get(this).stop();
+        RuntimeService.stop(this);
+        android.content.Intent home = new android.content.Intent(this,
+                com.nj.pocketweb.MainActivity.class);
+        home.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(home);
+        finish();
+    }
+
+    /**
+     * Mobile is the default; desktop mode sends a desktop user agent and lets the page lay out
+     * at a desktop width (wide viewport), zoomed out to fit the screen.
+     */
     private void applyViewport() {
         WebSettings settings = webView.getSettings();
         if (desktopMode) {
-            settings.setUseWideViewPort(false);
-            settings.setLoadWithOverviewMode(false);
             settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                     + "(KHTML, like Gecko) Chrome/124.0 Safari/537.36");
+            settings.setUseWideViewPort(true);
+            settings.setLoadWithOverviewMode(true);
             settings.setSupportZoom(true);
             settings.setBuiltInZoomControls(true);
             settings.setDisplayZoomControls(false);
+            webView.setInitialScale(0);
         } else {
+            settings.setUserAgentString(null);
             settings.setUseWideViewPort(true);
             settings.setLoadWithOverviewMode(true);
-            settings.setUserAgentString(null);
+            webView.setInitialScale(0);
         }
+    }
+
+    /** Desktop mode: pages that ask for width=device-width are widened to a desktop viewport. */
+    private void applyDesktopViewport() {
+        if (webView == null || !desktopMode) {
+            return;
+        }
+        webView.evaluateJavascript(
+                "(function(){var m=document.querySelector('meta[name=viewport]');"
+                        + "if(!m){m=document.createElement('meta');m.name='viewport';"
+                        + "document.head.appendChild(m);}"
+                        + "m.setAttribute('content','width=1280');})();", null);
     }
 
     /** Reloads the page when the editor saved a file (live reload). */

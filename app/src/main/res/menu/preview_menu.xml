@@ -11,5 +11,5 @@
         app:showAsAction="never" />
     <item android:id="@+id/action_eruda" android:title="Eruda console" app:showAsAction="never" />
     <item android:id="@+id/action_console" android:title="Server log" app:showAsAction="never" />
-    <item android:id="@+id/action_stop" android:title="Stop server" app:showAsAction="never" />
+    <item android:id="@+id/action_exit" android:title="Exit" app:showAsAction="never" />
 </menu>

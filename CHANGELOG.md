@@ -11,6 +11,12 @@ update.
 
 ## 2026.12.32
 
+- Preview menu: "Stop server" is now "Exit" - it stops the server and goes straight back to the
+  project list (clears the screens behind it), so you can never get stuck in the preview.
+- Desktop mode works now: it sends a desktop user agent, keeps the wide viewport, and widens the
+  page to a 1280px viewport after load, so pages with width=device-width also render as desktop.
+  The setting is remembered between previews.
+
 - **Network errors read "Network Error"**: no host, refused connection, no route, SSL failure and
   timeouts all show the same short message instead of the long system text ("Unable to resolve
   host ..."). New `NetError` helper; used by sign-in, cloud backup/restore, GitHub import/push,
