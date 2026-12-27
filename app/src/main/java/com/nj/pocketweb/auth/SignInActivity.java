@@ -333,9 +333,7 @@ public class SignInActivity extends AppCompatActivity {
             com.nj.pocketweb.cloud.SupabaseAuth.signOut(this);
             new androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("Not available yet")
-                    .setMessage("Sign-in is open to a small group of users while we finish "
-                            + "testing. Your account is not on the list yet - it will work "
-                            + "for everyone soon.")
+                    .setMessage("Unspecified Error. Please contact support team")
                     .setPositiveButton("OK", null)
                     .show();
             return;

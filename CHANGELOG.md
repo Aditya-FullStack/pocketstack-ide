@@ -11,6 +11,9 @@ update.
 
 ## 2026.12.32
 
+- Sign-in screen: when an account is not allowed in, the dialog now reads
+  "Unspecified Error. Please contact support team" instead of the old explanation.
+
 - Preview menu: "Stop server" is now "Exit" - it stops the server and goes straight back to the
   project list (clears the screens behind it), so you can never get stuck in the preview.
 - Desktop mode works now: it sends a desktop user agent, keeps the wide viewport, and widens the
