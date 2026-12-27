@@ -144,6 +144,34 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         askForStorageIfNeeded();
         phantomReminder();
         checkForUpdatesOnStart();
+        checkBanOnStart();
+    }
+
+    /** A banned device stays banned after a reinstall: the check is by device id, on the server. */
+    private void checkBanOnStart() {
+        if (getSharedPreferences("ban", MODE_PRIVATE).getBoolean("shown", false)) {
+            return;
+        }
+        new Thread(() -> {
+            final boolean banned = com.nj.pocketweb.cloud.SupabaseAuth.deviceBanned(
+                    this, com.nj.pocketweb.DeviceId.get(this));
+            if (!banned) {
+                return;
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                getSharedPreferences("ban", MODE_PRIVATE).edit()
+                        .putBoolean("shown", true).apply();
+                new AlertDialog.Builder(this)
+                        .setTitle("Access blocked")
+                        .setMessage("This device is blocked. Contact support.")
+                        .setCancelable(false)
+                        .setPositiveButton("Close", (d, w) -> finishAffinity())
+                        .show();
+            });
+        }, "ban-check").start();
     }
 
     /**

@@ -442,17 +442,6 @@
             </LinearLayout>
 
             <TextView style="@style/SectionLabel" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:text="Debug" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_debug"
-                style="@style/Widget.PocketWeb.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:text="Debug" />
-
-            <TextView style="@style/SectionLabel" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="About" />
 
             <LinearLayout

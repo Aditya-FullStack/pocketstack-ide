@@ -11,6 +11,17 @@ update.
 
 ## 2026.12.32
 
+- Settings: the visible "Debug" button is gone - the debug menu opens only from five taps on the
+  version line.
+- Debug menu: red warning at the top ("Unauthorised access is not recommended for the stability of
+  the app and for preventing your account from getting banned").
+- Debug menu needs a signed-in account: without login the tap shows "Unspecified reason (e65)".
+- Every debug menu open is recorded on the server with the account name and the device id, so the
+  owner can see who opened it and when.
+- Device bans: a device id can be banned from the owner's account screen (ban, extend, ban for
+  ever, remove). A banned device sees "Access blocked" on start. The id is built from ANDROID_ID,
+  so clearing app data or reinstalling does not lift it.
+
 - Debug menu: tap the version line in Settings five times (the GitHub link is gone from there).
 - Debug menu: Premium switch is now a local-only override (this phone, nothing on the server).
 - Debug menu: "Create dummy projects" makes one throwaway project per type (HTML, PHP, Node,

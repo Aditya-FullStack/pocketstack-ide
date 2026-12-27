@@ -452,6 +452,98 @@ public final class SupabaseAuth {
         }
     }
 
+    /** Records one debug-menu open on the server (who, which device). */
+    public static void debugLogAdd(android.content.Context ctx, String actor, String deviceId) {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_actor", actor == null ? "" : actor);
+            body.put("p_device", deviceId == null ? "" : deviceId);
+            rpc(ctx, SupabaseConfig.ANON_KEY, "app_debug_log_add", body);
+        } catch (Exception ignored) {
+            // The log is a record, not a gate.
+        }
+    }
+
+    /** True when this device id is banned on the server. */
+    public static boolean deviceBanned(android.content.Context ctx, String deviceId) {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_device", deviceId == null ? "" : deviceId);
+            String raw = rpc(ctx, SupabaseConfig.ANON_KEY, "app_ban_check", body);
+            return "true".equals(raw.trim());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Every debug-menu open (main owner only). Rows: actor, device_id, created_at. */
+    public static java.util.List<String[]> adminDebugLog(android.content.Context ctx)
+            throws IOException {
+        String raw = adminRpc(ctx, "app_admin_debug_log", new JSONObject());
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject o = array.getJSONObject(i);
+                rows.add(new String[]{
+                        o.optString("actor", ""),
+                        o.optString("device_id", ""),
+                        o.optString("created_at", "")});
+            }
+        } catch (org.json.JSONException e) {
+            throw new IOException("Unexpected debug log", e);
+        }
+        return rows;
+    }
+
+    /** Every device ban (main owner only). Rows: device_id, reason, active, banned_by, created_at, expires_at. */
+    public static java.util.List<String[]> adminListBans(android.content.Context ctx)
+            throws IOException {
+        String raw = adminRpc(ctx, "app_admin_list_bans", new JSONObject());
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject o = array.getJSONObject(i);
+                rows.add(new String[]{
+                        o.optString("device_id", ""),
+                        o.optString("reason", ""),
+                        String.valueOf(o.optBoolean("active", true)),
+                        o.optString("banned_by", ""),
+                        o.optString("created_at", ""),
+                        o.optString("expires_at", "")});
+            }
+        } catch (org.json.JSONException e) {
+            throw new IOException("Unexpected ban list", e);
+        }
+        return rows;
+    }
+
+    /** Bans a device. days <= 0 means no expiry. */
+    public static void adminSetBan(android.content.Context ctx, String deviceId, String reason,
+                                   int days) throws IOException {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_device", deviceId);
+            body.put("p_reason", reason == null ? "" : reason);
+            body.put("p_days", days);
+            adminRpc(ctx, "app_admin_set_ban", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+    }
+
+    public static void adminRemoveBan(android.content.Context ctx, String deviceId)
+            throws IOException {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_device", deviceId);
+            adminRpc(ctx, "app_admin_remove_ban", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+    }
+
     /** Adds or removes a name from a server list (admin_emails / premium_emails / allowed_emails). */
     public static void adminSetList(android.content.Context ctx, String key, String name,
                                     boolean on) throws IOException {

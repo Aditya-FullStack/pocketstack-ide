@@ -145,12 +145,14 @@ public class SignInActivity extends AppCompatActivity {
             try {
                 java.util.List<String[]> rows =
                         com.nj.pocketweb.cloud.SupabaseAuth.adminListUsers(this);
-                String[] labels = new String[rows.size() + 2];
+                String[] labels = new String[rows.size() + 4];
                 labels[0] = "Add account";
                 labels[1] = "Cloud backups";
+                labels[2] = "Debug menu opens";
+                labels[3] = "Device bans";
                 for (int i = 0; i < rows.size(); i++) {
                     String[] row = rows.get(i);
-                    labels[i + 2] = row[0] + "  \u00B7  " + row[2]
+                    labels[i + 4] = row[0] + "  \u00B7  " + row[2]
                             + (Boolean.parseBoolean(row[3]) ? "" : "  (disabled)")
                             + (Boolean.parseBoolean(row[4]) ? "  \u00B7  PREMIUM" : "");
                 }
@@ -161,8 +163,12 @@ public class SignInActivity extends AppCompatActivity {
                                 editAccount(null, null, false);
                             } else if (which == 1) {
                                 openBackupManager();
+                            } else if (which == 2) {
+                                openDebugLog();
+                            } else if (which == 3) {
+                                openBanManager();
                             } else {
-                                String[] row = rows.get(which - 2);
+                                String[] row = rows.get(which - 4);
                                 editAccount(row[0], row[1], Boolean.parseBoolean(row[4]));
                             }
                         })
@@ -173,6 +179,172 @@ public class SignInActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    /** Main owner only: who opened the debug menu, from which device and when. */
+    private void openDebugLog() {
+        new Thread(() -> {
+            try {
+                java.util.List<String[]> rows =
+                        com.nj.pocketweb.cloud.SupabaseAuth.adminDebugLog(this);
+                if (rows.isEmpty()) {
+                    runOnUiThread(() -> Toast.makeText(this, "No debug menu opens yet",
+                            Toast.LENGTH_SHORT).show());
+                    return;
+                }
+                String[] labels = new String[rows.size()];
+                for (int i = 0; i < rows.size(); i++) {
+                    String[] r = rows.get(i);
+                    labels[i] = (r[0].isEmpty() ? "(not signed in)" : r[0]) + "  \u00B7  "
+                            + r[1] + "  \u00B7  " + r[2];
+                }
+                runOnUiThread(() -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Debug menu opens")
+                        .setItems(labels, (d, which) -> {
+                            String[] r = rows.get(which);
+                            confirmBanDevice(r[1], r[0]);
+                        })
+                        .setNeutralButton("Close", null)
+                        .show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Cannot load debug log: " + com.nj.pocketweb.NetError.message(e),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    /** Main owner only: ban / extend / remove a device ban. */
+    private void openBanManager() {
+        new Thread(() -> {
+            try {
+                java.util.List<String[]> rows =
+                        com.nj.pocketweb.cloud.SupabaseAuth.adminListBans(this);
+                String[] labels = new String[rows.size() + 1];
+                labels[0] = "Ban a device id";
+                for (int i = 0; i < rows.size(); i++) {
+                    String[] r = rows.get(i);
+                    labels[i + 1] = r[0] + "  \u00B7  " + (r[2].equals("true") ? "BANNED" : "off")
+                            + (r[1].isEmpty() ? "" : "  \u00B7  " + r[1])
+                            + (r[5].isEmpty() ? "" : "  \u00B7  until " + r[5]);
+                }
+                runOnUiThread(() -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Device bans")
+                        .setItems(labels, (d, which) -> {
+                            if (which == 0) {
+                                promptBanDevice();
+                            } else {
+                                editBan(rows.get(which - 1));
+                            }
+                        })
+                        .setNeutralButton("Close", null)
+                        .show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Cannot load bans: " + com.nj.pocketweb.NetError.message(e),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void promptBanDevice() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+
+        EditText device = new EditText(this);
+        device.setHint("Device id");
+        box.addView(device);
+
+        EditText reason = new EditText(this);
+        reason.setHint("Reason");
+        box.addView(reason);
+
+        EditText days = new EditText(this);
+        days.setHint("Days (0 = until removed)");
+        days.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        box.addView(days);
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Ban a device")
+                .setView(box)
+                .setPositiveButton("Ban", (d, w) -> {
+                    String id = device.getText().toString().trim();
+                    if (id.isEmpty()) {
+                        return;
+                    }
+                    int d2 = 0;
+                    try {
+                        d2 = Integer.parseInt(days.getText().toString().trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                    final int p_days = d2;
+                    final String p_reason = reason.getText().toString().trim();
+                    new Thread(() -> {
+                        try {
+                            com.nj.pocketweb.cloud.SupabaseAuth.adminSetBan(this, id,
+                                    p_reason, p_days);
+                            runOnUiThread(() -> Toast.makeText(this, "Device banned",
+                                    Toast.LENGTH_SHORT).show());
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    "Ban failed: " + com.nj.pocketweb.NetError.message(e),
+                                    Toast.LENGTH_LONG).show());
+                        }
+                    }).start();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmBanDevice(String deviceId, String actor) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Ban this device")
+                .setMessage("Ban the device that opened the debug menu"
+                        + (actor.isEmpty() ? "" : " as " + actor) + "?")
+                .setPositiveButton("Ban", (d, w) -> new Thread(() -> {
+                    try {
+                        com.nj.pocketweb.cloud.SupabaseAuth.adminSetBan(this, deviceId,
+                                "debug menu", 0);
+                        runOnUiThread(() -> Toast.makeText(this, "Device banned",
+                                Toast.LENGTH_SHORT).show());
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(this,
+                                "Ban failed: " + com.nj.pocketweb.NetError.message(e),
+                                Toast.LENGTH_LONG).show());
+                    }
+                }).start())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** Extend, shorten or remove a ban. */
+    private void editBan(String[] row) {
+        String[] actions = {"Extend by 30 days", "Ban for ever", "Remove ban"};
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(row[0])
+                .setItems(actions, (d, which) -> new Thread(() -> {
+                    try {
+                        if (which == 0) {
+                            com.nj.pocketweb.cloud.SupabaseAuth.adminSetBan(this, row[0],
+                                    row[1], 30);
+                        } else if (which == 1) {
+                            com.nj.pocketweb.cloud.SupabaseAuth.adminSetBan(this, row[0],
+                                    row[1], 0);
+                        } else {
+                            com.nj.pocketweb.cloud.SupabaseAuth.adminRemoveBan(this, row[0]);
+                        }
+                        runOnUiThread(() -> Toast.makeText(this, "Updated",
+                                Toast.LENGTH_SHORT).show());
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(this,
+                                "Failed: " + com.nj.pocketweb.NetError.message(e),
+                                Toast.LENGTH_LONG).show());
+                    }
+                }).start())
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /** Add (username == null) or edit an account: username, password, enable/disable, delete. */

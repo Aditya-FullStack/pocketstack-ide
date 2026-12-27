@@ -83,7 +83,20 @@ public class SettingsActivity extends AppCompatActivity {
                 taps++;
                 if (taps >= 5) {
                     taps = 0;
-                    Toast.makeText(SettingsActivity.this, "Debug menu", Toast.LENGTH_SHORT).show();
+                    if (com.nj.pocketweb.auth.AuthStore.currentUser(SettingsActivity.this) == null) {
+                        // Not signed in: the debug menu stays closed, and the refusal is logged.
+                        com.nj.pocketweb.Sounds.play(SettingsActivity.this,
+                                com.nj.pocketweb.Sounds.ERROR);
+                        new AlertDialog.Builder(SettingsActivity.this)
+                                .setTitle("Debug menu")
+                                .setMessage("Unspecified reason (e65)")
+                                .setPositiveButton("OK", null)
+                                .show();
+                        new Thread(() -> com.nj.pocketweb.cloud.SupabaseAuth.debugLogAdd(
+                                SettingsActivity.this, "", com.nj.pocketweb.DeviceId.get(
+                                        SettingsActivity.this)), "debug-log").start();
+                        return;
+                    }
                     openDebugPin();
                 } else if (taps >= 3) {
                     Toast.makeText(SettingsActivity.this, (5 - taps) + " more taps...",
@@ -97,8 +110,6 @@ public class SettingsActivity extends AppCompatActivity {
         if (logRow != null) {
             logRow.setOnClickListener(v -> showPhpErrorLog());
         }
-
-        setupDebug();
 
         setupEditorChoice();
         int premiumId = getResources().getIdentifier("row_premium", "id", getPackageName());
@@ -132,15 +143,6 @@ public class SettingsActivity extends AppCompatActivity {
 
 
 
-    /** Hidden debug menu: asks the 4 digit PIN kept on the server (app_config -> debug_pin). */
-    private void setupDebug() {
-        View debugButton = findViewById(R.id.btn_debug);
-        if (debugButton == null) {
-            return;
-        }
-        debugButton.setOnClickListener(v -> openDebugPin());
-    }
-
     /** Refreshes the server PIN, then asks for it. */
     private void openDebugPin() {
         new Thread(() -> {
@@ -169,6 +171,11 @@ public class SettingsActivity extends AppCompatActivity {
                         String entered = pin.getText().toString().trim();
                         String expected = com.nj.pocketweb.cloud.RemoteConfig.debugPin(this);
                         if (expected.equals(entered)) {
+                            // Every open is recorded on the server with the signed-in account.
+                            String actor = com.nj.pocketweb.auth.AuthStore.currentUser(this);
+                            new Thread(() -> com.nj.pocketweb.cloud.SupabaseAuth.debugLogAdd(
+                                    this, actor, com.nj.pocketweb.DeviceId.get(this)),
+                                    "debug-log").start();
                             startActivity(new Intent(this,
                                     com.nj.pocketweb.debug.DebugActivity.class));
                         } else {

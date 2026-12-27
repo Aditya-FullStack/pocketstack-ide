@@ -26,6 +26,17 @@
             android:orientation="vertical"
             android:paddingBottom="28dp">
 
+            <TextView
+                android:id="@+id/debug_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="12dp"
+                android:text="Unauthorised access is not recommended for the stability of the app and for preventing your account from getting banned"
+                android:textColor="@color/danger"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
             <TextView style="@style/SectionLabel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
