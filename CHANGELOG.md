@@ -11,6 +11,15 @@ update.
 
 ## 2026.12.32
 
+- Premium and owner status come from the server lists only (owner list `admin_emails` and premium
+  list `premium_emails`); the local premium flag is gone. The owner list now carries both
+  njgroups.business@gmail.com and the njgroups username. Usernames marked premium in app_users are
+  merged into the premium list by the server.
+- Debug menu: the Premium and Owner switches now add/remove the signed-in name in those server
+  lists instead of setting a local flag.
+- Account screen: the verified tick sits at the end of the name, so it no longer gets clipped when
+  the long email wraps to a second line.
+
 - Premium is tied to the signed-in account: signed out means no premium, and the local premium
   flag is cleared on sign-out and on a new sign-in, so it no longer leaks to the next account.
 

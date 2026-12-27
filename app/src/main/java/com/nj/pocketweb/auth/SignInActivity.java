@@ -41,14 +41,16 @@ public class SignInActivity extends AppCompatActivity {
             signInTitle.setVisibility(View.GONE);
             welcome.setText("Signed in as " + current);
             android.widget.ImageView verified = findViewById(R.id.welcome_verified);
-            if (com.nj.pocketweb.cloud.SupabaseAuth.isAdmin(this)) {
-                // main app owner: verified tick + rainbow gradient name
-                if (verified != null) {
-                    verified.setVisibility(View.VISIBLE);
-                }
-                applyRainbow(welcome);
-            } else if (verified != null) {
+            if (verified != null) {
                 verified.setVisibility(View.GONE);
+            }
+            if (com.nj.pocketweb.cloud.SupabaseAuth.isAdmin(this)) {
+                // Owner: the verified tick sits at the end of the name (a compound drawable keeps
+                // it visible even when the long email wraps onto a second line).
+                welcome.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_verified, 0);
+                welcome.setCompoundDrawablePadding((int) (6 * getResources()
+                        .getDisplayMetrics().density));
+                applyRainbow(welcome);
             }
         } else {
             signedInPanel.setVisibility(View.GONE);
@@ -99,15 +101,15 @@ public class SignInActivity extends AppCompatActivity {
                 try {
                     String owner = com.nj.pocketweb.cloud.SupabaseAuth.loginWithPassword(
                             this, user, pass);
-                    boolean premium = owner != null && com.nj.pocketweb.cloud.SupabaseAuth
-                            .premiumFor(this, user, pass);
-                    boolean ownerAccount = owner != null && com.nj.pocketweb.cloud.SupabaseAuth
-                            .ownerAccount(this, user, pass);
+                    if (owner != null) {
+                        // Premium and owner status come from the server lists: fetch them here,
+                        // on the worker thread, before the screen redraws.
+                        com.nj.pocketweb.cloud.RemoteConfig.refresh(this);
+                    }
                     runOnUiThread(() -> {
                         if (owner != null) {
                             AuthStore.signIn(this, user, owner);
-                            AuthStore.setOwnerAccount(this, ownerAccount, pass);
-                            AuthStore.setPremium(this, premium || ownerAccount);
+                            AuthStore.setSecret(this, pass);
                             Toast.makeText(this, "Welcome, " + user, Toast.LENGTH_SHORT).show();
                             recreate();
                         } else {
@@ -339,7 +341,7 @@ public class SignInActivity extends AppCompatActivity {
             return;
         }
         AuthStore.signIn(this, email);
-        AuthStore.setOwnerAccount(this, false, null);
+        AuthStore.setSecret(this, null);
         Toast.makeText(this, "Signed in as " + email, Toast.LENGTH_SHORT).show();
         recreate();
     }

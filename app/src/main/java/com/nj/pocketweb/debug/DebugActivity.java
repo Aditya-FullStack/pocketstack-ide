@@ -56,22 +56,42 @@ public class DebugActivity extends AppCompatActivity {
 
         Switch premium = findViewById(R.id.sw_premium);
         premium.setChecked(AuthStore.isPremium(this));
-        premium.setOnCheckedChangeListener((b, on) -> {
-            AuthStore.setPremium(this, on);
-            Toast.makeText(this, on ? "Premium on" : "Premium off", Toast.LENGTH_SHORT).show();
-        });
+        premium.setOnCheckedChangeListener((b, on) -> setList("premium_emails", on, b));
 
         Switch ownerAccount = findViewById(R.id.sw_owner_account);
         ownerAccount.setChecked(AuthStore.isOwnerAccount(this));
-        ownerAccount.setOnCheckedChangeListener((b, on) -> {
-            AuthStore.setOwnerAccount(this, on, on ? "debug" : null);
-            Toast.makeText(this, on ? "Owner account on" : "Owner account off",
-                    Toast.LENGTH_SHORT).show();
-        });
+        ownerAccount.setOnCheckedChangeListener((b, on) -> setList("admin_emails", on, b));
 
         findViewById(R.id.btn_edit_data).setOnClickListener(v -> pickPrefsFile());
         findViewById(R.id.btn_reset_data).setOnClickListener(v -> confirmReset());
         findViewById(R.id.btn_self_test).setOnClickListener(v -> runSelfTest());
+    }
+
+    /** Adds or removes the signed-in name from a server list, then refreshes the cached lists. */
+    private void setList(String key, boolean on, android.widget.CompoundButton source) {
+        String user = AuthStore.currentUser(this);
+        if (user == null) {
+            source.setChecked(!on);
+            Toast.makeText(this, "Sign in first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new Thread(() -> {
+            try {
+                com.nj.pocketweb.cloud.SupabaseAuth.adminSetList(this, key, user, on);
+                com.nj.pocketweb.cloud.RemoteConfig.refresh(this);
+                runOnUiThread(() -> {
+                    source.setChecked("admin_emails".equals(key)
+                            ? AuthStore.isOwnerAccount(this) : AuthStore.isPremium(this));
+                    Toast.makeText(this, key + " " + (on ? "add" : "remove") + ": " + user,
+                            Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    source.setChecked(!on);
+                    Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }, "debug-list").start();
     }
 
     // ---- local data --------------------------------------------------------

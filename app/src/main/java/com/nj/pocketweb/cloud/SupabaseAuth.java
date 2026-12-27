@@ -295,16 +295,14 @@ public final class SupabaseAuth {
     /** The main app owner is the Google account on this allow-list. */
     public static final String ADMIN_EMAIL = "njgroups.business@gmail.com";
 
-    /** True when the signed-in Google account is the main app owner (has a Supabase session). */
+    /** True when the signed-in account (Google email or username) is on the owner list. */
     public static boolean isAdmin(android.content.Context ctx) {
-        String email = Session.email(ctx);
-        if (email != null && Session.accessToken(ctx) != null
-                && (RemoteConfig.isAdminEmail(ctx, email)
-                || ADMIN_EMAIL.equalsIgnoreCase(email.trim()))) {
-            return true;
+        String user = com.nj.pocketweb.auth.AuthStore.currentUser(ctx);
+        if (user == null) {
+            return false;
         }
-        // The owner can also sign in with the owner username account (njgroups).
-        return com.nj.pocketweb.auth.AuthStore.isOwnerAccount(ctx);
+        return RemoteConfig.isAdminEmail(ctx, user)
+                || ADMIN_EMAIL.equalsIgnoreCase(user.trim());
     }
 
     /** True when this username/password account is the main app owner (checked on the server). */
@@ -350,12 +348,13 @@ public final class SupabaseAuth {
         if (token != null) {
             return rpc(ctx, token, fn, body);
         }
-        if (!com.nj.pocketweb.auth.AuthStore.isOwnerAccount(ctx)) {
+        String secret = com.nj.pocketweb.auth.AuthStore.secret(ctx);
+        if (secret == null || !isAdmin(ctx)) {
             throw new IOException("Sign in with Google first");
         }
         try {
             body.put("p_actor", com.nj.pocketweb.auth.AuthStore.currentUser(ctx));
-            body.put("p_secret", com.nj.pocketweb.auth.AuthStore.secret(ctx));
+            body.put("p_secret", secret);
         } catch (org.json.JSONException e) {
             throw new IOException("Could not build the request", e);
         }
@@ -448,6 +447,20 @@ public final class SupabaseAuth {
             JSONObject body = new JSONObject();
             body.put("p_username", username);
             adminRpc(ctx, "app_admin_delete_user", body);
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build the request", e);
+        }
+    }
+
+    /** Adds or removes a name from a server list (admin_emails / premium_emails / allowed_emails). */
+    public static void adminSetList(android.content.Context ctx, String key, String name,
+                                    boolean on) throws IOException {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_key", key);
+            body.put("p_name", name);
+            body.put("p_on", on);
+            adminRpc(ctx, "app_admin_set_list", body);
         } catch (org.json.JSONException e) {
             throw new IOException("Could not build the request", e);
         }

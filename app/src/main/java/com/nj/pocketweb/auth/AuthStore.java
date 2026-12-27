@@ -51,8 +51,6 @@ public final class AuthStore {
                 .putString(KEY_USER, email)
                 .putString(KEY_OWNER, owner == null || owner.trim().isEmpty()
                         ? ownerFor(email) : owner.trim())
-                // A new account starts without the previous account's local premium flag.
-                .putBoolean("premium", false)
                 .apply();
     }
 
@@ -82,38 +80,27 @@ public final class AuthStore {
     }
 
     /**
-     * Main app owner always has premium; others get it when the admin turns it on. Nobody has it
-     * while signed out - the local flag belongs to the signed-in account.
+     * Premium comes from the server lists only: the owner list (admin_emails) or the premium
+     * list (premium_emails). No local flag - signed out means no premium.
      */
     public static boolean isPremium(Context ctx) {
         String user = currentUser(ctx);
         if (user == null) {
             return false;
         }
-        if (com.nj.pocketweb.cloud.SupabaseAuth.isAdmin(ctx)) {
-            return true;
-        }
-        if (com.nj.pocketweb.cloud.RemoteConfig.isPremiumEmail(ctx, user)) {
-            return true;
-        }
-        return prefs(ctx).getBoolean("premium", false);
+        return isOwnerAccount(ctx)
+                || com.nj.pocketweb.cloud.RemoteConfig.isPremiumEmail(ctx, user);
     }
 
-    public static void setPremium(Context ctx, boolean premium) {
-        prefs(ctx).edit().putBoolean("premium", premium).apply();
-    }
-
-    /** True when the signed-in username account is the main app owner. */
+    /** True when the signed-in account (Google email or username) is on the server owner list. */
     public static boolean isOwnerAccount(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_OWNER_ACCOUNT, false);
+        String user = currentUser(ctx);
+        return user != null && com.nj.pocketweb.cloud.RemoteConfig.isAdminEmail(ctx, user);
     }
 
-    /** Remembers the owner username login (username + password are checked on the server). */
-    public static void setOwnerAccount(Context ctx, boolean owner, String secret) {
-        prefs(ctx).edit()
-                .putBoolean(KEY_OWNER_ACCOUNT, owner)
-                .putString(KEY_SECRET, owner ? secret : null)
-                .apply();
+    /** Remembers the password of the owner username login (used for the admin server calls). */
+    public static void setSecret(Context ctx, String secret) {
+        prefs(ctx).edit().putString(KEY_SECRET, secret).apply();
     }
 
     public static String secret(Context ctx) {
@@ -122,8 +109,7 @@ public final class AuthStore {
 
     public static void signOut(Context ctx) {
         prefs(ctx).edit().remove(KEY_USER).remove(KEY_OWNER)
-                .remove(KEY_SECRET).remove(KEY_OWNER_ACCOUNT)
-                .putBoolean("premium", false).apply();
+                .remove(KEY_SECRET).remove("premium").remove(KEY_OWNER_ACCOUNT).apply();
     }
 
     private static SharedPreferences prefs(Context ctx) {
