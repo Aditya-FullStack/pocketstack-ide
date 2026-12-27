@@ -72,8 +72,8 @@ public final class Updater {
         try {
             long already = partial.isFile() ? partial.length() : 0;
             connection = (HttpURLConnection) new URL(apkUrl).openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(30000);
+            connection.setConnectTimeout(60000);
+            connection.setReadTimeout(60000);
             connection.setRequestProperty("User-Agent", "PocketWeb/" + UpdateChecker.currentVersion());
             connection.setInstanceFollowRedirects(true);
             if (already > 0) {
@@ -124,7 +124,7 @@ public final class Updater {
             }
             listener.onDownloaded(target);
         } catch (Exception e) {
-            listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
+            listener.onError(com.nj.pocketweb.NetError.message(e));
         } finally {
             if (connection != null) {
                 connection.disconnect();

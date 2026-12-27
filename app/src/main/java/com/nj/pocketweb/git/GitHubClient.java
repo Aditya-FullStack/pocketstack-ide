@@ -100,7 +100,7 @@ public final class GitHubClient {
                 + branch);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestProperty("User-Agent", "PocketWeb");
-        connection.setConnectTimeout(15000);
+        connection.setConnectTimeout(60000);
         connection.setReadTimeout(60000);
         if (connection.getResponseCode() != 200) {
             throw new IOException("GitHub returned " + connection.getResponseCode()
@@ -146,7 +146,7 @@ public final class GitHubClient {
         connection.setRequestProperty("Authorization", "Bearer " + token);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
         connection.setRequestProperty("User-Agent", "PocketWeb");
-        connection.setConnectTimeout(15000);
+        connection.setConnectTimeout(60000);
         connection.setReadTimeout(60000);
         if (body != null) {
             connection.setDoOutput(true);

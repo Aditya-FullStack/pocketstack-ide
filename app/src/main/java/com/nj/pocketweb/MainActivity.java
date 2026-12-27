@@ -613,8 +613,9 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     Toast.makeText(this, "Imported " + created.name, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
+                final String msg = com.nj.pocketweb.NetError.message(e);
                 runOnUiThread(() -> Toast.makeText(this,
-                        "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                        "Import failed: " + msg, Toast.LENGTH_LONG).show());
             }
         }).start();
     }

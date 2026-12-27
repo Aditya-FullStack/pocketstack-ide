@@ -11,6 +11,12 @@ update.
 
 ## 2026.12.32
 
+- **Network errors read "Network Error"**: no host, refused connection, no route, SSL failure and
+  timeouts all show the same short message instead of the long system text ("Unable to resolve
+  host ..."). New `NetError` helper; used by sign-in, cloud backup/restore, GitHub import/push,
+  update check and the update download.
+- Network timeouts raised to 60 seconds (were 7-20 s), so a slow connection gets a real answer.
+
 - Premium and owner status come from the server lists only (owner list `admin_emails` and premium
   list `premium_emails`); the local premium flag is gone. The owner list now carries both
   njgroups.business@gmail.com and the njgroups username. Usernames marked premium in app_users are

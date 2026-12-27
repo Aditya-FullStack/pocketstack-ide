@@ -45,8 +45,8 @@ public final class RemoteConfig {
             c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
             c.setRequestProperty("Content-Type", "application/json");
             c.setDoOutput(true);
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(20000);
+            c.setConnectTimeout(60000);
+            c.setReadTimeout(60000);
             try (OutputStream out = c.getOutputStream()) {
                 out.write("{}".getBytes(StandardCharsets.UTF_8));
             }

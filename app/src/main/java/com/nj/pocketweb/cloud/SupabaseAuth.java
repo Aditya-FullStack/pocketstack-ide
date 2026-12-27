@@ -179,8 +179,8 @@ public final class SupabaseAuth {
                     .openConnection();
             c.setRequestProperty("apikey", SupabaseConfig.ANON_KEY);
             c.setRequestProperty("Authorization", "Bearer " + access);
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(20000);
+            c.setConnectTimeout(60000);
+            c.setReadTimeout(60000);
             if (c.getResponseCode() >= 400) {
                 return null;
             }
@@ -264,8 +264,8 @@ public final class SupabaseAuth {
         c.setRequestProperty("Content-Type", "application/json");
         c.setRequestProperty("Accept", "application/json");
         c.setDoOutput(true);
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
+        c.setConnectTimeout(60000);
+        c.setReadTimeout(60000);
         try (OutputStream out = c.getOutputStream()) {
             JSONObject body = new JSONObject();
             body.put("p_username", username);
@@ -476,8 +476,8 @@ public final class SupabaseAuth {
         c.setRequestProperty("Authorization", "Bearer " + token);
         c.setRequestProperty("Content-Type", "application/json");
         c.setDoOutput(true);
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
+        c.setConnectTimeout(60000);
+        c.setReadTimeout(60000);
         try (OutputStream out = c.getOutputStream()) {
             out.write(body.toString().getBytes(StandardCharsets.UTF_8));
         }

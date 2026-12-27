@@ -71,9 +71,8 @@ public final class UpdateChecker {
             try {
                 result = fetch(current);
             } catch (Exception e) {
-                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 result = new Result(true, false, current, null, null, null, null,
-                        "Could not reach GitHub (" + message + ")");
+                        com.nj.pocketweb.NetError.message(e));
             }
             final Result out = result;
             main.post(() -> callback.onResult(out));
@@ -82,8 +81,8 @@ public final class UpdateChecker {
 
     private static Result fetch(String current) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(API_URL).openConnection();
-        connection.setConnectTimeout(7000);
-        connection.setReadTimeout(7000);
+        connection.setConnectTimeout(60000);
+        connection.setReadTimeout(60000);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
         connection.setRequestProperty("User-Agent", "PocketWeb/" + current);
         try {

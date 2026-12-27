@@ -117,8 +117,9 @@ public class SignInActivity extends AppCompatActivity {
                         }
                     });
                 } catch (Exception e) {
+                    final String msg = com.nj.pocketweb.NetError.message(e);
                     runOnUiThread(() -> Toast.makeText(this,
-                            "Login failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                            "Login failed: " + msg, Toast.LENGTH_LONG).show());
                 }
             }).start();
         });
@@ -162,7 +163,7 @@ public class SignInActivity extends AppCompatActivity {
                         .setNeutralButton("Close", null)
                         .show());
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Cannot load accounts: " + e.getMessage(),
+                runOnUiThread(() -> Toast.makeText(this, "Cannot load accounts: " + com.nj.pocketweb.NetError.message(e),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -192,7 +193,7 @@ public class SignInActivity extends AppCompatActivity {
                         .setNeutralButton("Close", null)
                         .show());
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Cannot load backups: " + e.getMessage(),
+                runOnUiThread(() -> Toast.makeText(this, "Cannot load backups: " + com.nj.pocketweb.NetError.message(e),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -209,7 +210,7 @@ public class SignInActivity extends AppCompatActivity {
                                 Toast.LENGTH_SHORT).show());
                     } catch (Exception e) {
                         runOnUiThread(() -> Toast.makeText(this,
-                                "Delete failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                                "Delete failed: " + com.nj.pocketweb.NetError.message(e), Toast.LENGTH_LONG).show());
                     }
                 }).start())
                 .setNegativeButton("Cancel", null)
@@ -256,7 +257,7 @@ public class SignInActivity extends AppCompatActivity {
                     runOnUiThread(() -> Toast.makeText(this, "Deleted " + username,
                             Toast.LENGTH_SHORT).show());
                 } catch (Exception e) {
-                    runOnUiThread(() -> Toast.makeText(this, "Delete failed: " + e.getMessage(),
+                    runOnUiThread(() -> Toast.makeText(this, "Delete failed: " + com.nj.pocketweb.NetError.message(e),
                             Toast.LENGTH_LONG).show());
                 }
             }).start());
@@ -282,7 +283,7 @@ public class SignInActivity extends AppCompatActivity {
                                     Toast.LENGTH_SHORT).show());
                         } catch (Exception e) {
                             runOnUiThread(() -> Toast.makeText(this,
-                                    "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                                    "Save failed: " + com.nj.pocketweb.NetError.message(e), Toast.LENGTH_LONG).show());
                         }
                     }).start();
                 }));
@@ -316,8 +317,7 @@ public class SignInActivity extends AppCompatActivity {
                         this, new android.content.Intent().setData(data));
                 runOnUiThread(() -> onCloudResult(email));
             } catch (Exception e) {
-                final String message = e.getMessage() == null
-                        ? e.getClass().getSimpleName() : e.getMessage();
+                final String message = com.nj.pocketweb.NetError.message(e);
                 runOnUiThread(() -> Toast.makeText(this, "Sign-in failed: " + message,
                         Toast.LENGTH_LONG).show());
             }

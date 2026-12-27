@@ -269,7 +269,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 runOnUiThread(() -> Toast.makeText(this, "Backed up: " + path,
                         Toast.LENGTH_LONG).show());
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Backup failed: " + e.getMessage(),
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Backup failed: " + com.nj.pocketweb.NetError.message(e),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -299,7 +300,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                         .setNegativeButton("Cancel", null)
                         .show());
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Cloud list failed: " + e.getMessage(),
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Cloud list failed: " + com.nj.pocketweb.NetError.message(e),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -319,7 +321,8 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                 runOnUiThread(() -> Toast.makeText(this, "Restored " + created.name,
                         Toast.LENGTH_LONG).show());
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Restore failed: " + e.getMessage(),
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Restore failed: " + com.nj.pocketweb.NetError.message(e),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -377,9 +380,9 @@ public class FileBrowserActivity extends AppCompatActivity implements FileAdapte
                                     log.isEmpty() ? "Pushed" : log.get(log.size() - 1),
                                     Toast.LENGTH_LONG).show());
                         } catch (Exception e) {
+                            final String msg = com.nj.pocketweb.NetError.message(e);
                             runOnUiThread(() -> Toast.makeText(this,
-                                    "Push failed: " + e.getMessage(),
-                                    Toast.LENGTH_LONG).show());
+                                    "Push failed: " + msg, Toast.LENGTH_LONG).show());
                         }
                     }).start();
                 }));
