@@ -64,8 +64,8 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         com.nj.pocketweb.settings.Settings.applyAccent(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_preview);
 
         String dir = getIntent().getStringExtra(EXTRA_PROJECT);

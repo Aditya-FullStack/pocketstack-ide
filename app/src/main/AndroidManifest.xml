@@ -77,6 +77,11 @@
             android:label="Settings" />
 
         <activity
+            android:name="com.nj.pocketweb.auth.AccountListActivity"
+            android:exported="false"
+            android:label="Account list" />
+
+        <activity
             android:name="com.nj.pocketweb.files.SqliteActivity"
             android:exported="false"
             android:label="SQLite" />

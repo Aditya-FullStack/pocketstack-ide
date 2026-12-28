@@ -37,8 +37,8 @@ public class ImageViewerActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         com.nj.pocketweb.settings.Settings.applyAccent(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_image);
 
         String path = getIntent().getStringExtra(EXTRA_FILE);

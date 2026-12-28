@@ -11,6 +11,13 @@ update.
 
 ## 2026.12.32
 
+- Owner account screen: the account rows moved out of the "Accounts" menu into a proper
+  **Account list** screen (name, owner, ACTIVE / DISABLED and PREMIUM badges, tap to edit).
+- Debug menu: the Owner account switch no longer flips off/on in a loop, and it refuses to
+  remove your own owner access (that is what locked the owner screen with 403).
+- Accent colour works now: the theme is set before the screen is created (setTheme), instead of
+  patching the theme after it had already been applied.
+
 - Settings: the visible "Debug" button is gone - the debug menu opens only from five taps on the
   version line.
 - Debug menu: red warning at the top ("Unauthorised access is not recommended for the stability of

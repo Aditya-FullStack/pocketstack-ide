@@ -28,8 +28,8 @@ public class DebugActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         com.nj.pocketweb.settings.Settings.applyAccent(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_debug);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
@@ -66,7 +66,23 @@ public class DebugActivity extends AppCompatActivity {
 
         Switch ownerAccount = findViewById(R.id.sw_owner_account);
         ownerAccount.setChecked(AuthStore.isOwnerAccount(this));
-        ownerAccount.setOnCheckedChangeListener((b, on) -> setList("admin_emails", on, b));
+        ownerAccount.setOnCheckedChangeListener((b, on) -> {
+            if (switchesUpdating) {
+                return;
+            }
+            String user = AuthStore.currentUser(this);
+            if (!on && user != null
+                    && com.nj.pocketweb.cloud.RemoteConfig.isAdminEmail(this, user)) {
+                // Removing yourself would lock you out of the owner screen - refuse it.
+                switchesUpdating = true;
+                b.setChecked(true);
+                switchesUpdating = false;
+                Toast.makeText(this, "You cannot remove your own owner access",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            setList("admin_emails", on, b);
+        });
 
         findViewById(R.id.btn_edit_data).setOnClickListener(v -> pickPrefsFile());
         findViewById(R.id.btn_reset_data).setOnClickListener(v -> confirmReset());
@@ -74,11 +90,21 @@ public class DebugActivity extends AppCompatActivity {
         findViewById(R.id.btn_dummy_projects).setOnClickListener(v -> createDummyProjects());
     }
 
+    /** True while a switch is being set from code, so the listener does not fire again. */
+    private boolean switchesUpdating;
+
+    /** Sets a switch without running its listener - this is what stopped the off/on loop. */
+    private void setSwitchQuietly(android.widget.CompoundButton source, boolean checked) {
+        switchesUpdating = true;
+        source.setChecked(checked);
+        switchesUpdating = false;
+    }
+
     /** Adds or removes the signed-in name from a server list, then refreshes the cached lists. */
     private void setList(String key, boolean on, android.widget.CompoundButton source) {
         String user = AuthStore.currentUser(this);
         if (user == null) {
-            source.setChecked(!on);
+            setSwitchQuietly(source, !on);
             Toast.makeText(this, "Sign in first", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -87,15 +113,16 @@ public class DebugActivity extends AppCompatActivity {
                 com.nj.pocketweb.cloud.SupabaseAuth.adminSetList(this, key, user, on);
                 com.nj.pocketweb.cloud.RemoteConfig.refresh(this);
                 runOnUiThread(() -> {
-                    source.setChecked("admin_emails".equals(key)
+                    setSwitchQuietly(source, "admin_emails".equals(key)
                             ? AuthStore.isOwnerAccount(this) : AuthStore.isPremium(this));
                     Toast.makeText(this, key + " " + (on ? "add" : "remove") + ": " + user,
                             Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    source.setChecked(!on);
-                    Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    setSwitchQuietly(source, !on);
+                    Toast.makeText(this, "Failed: " + com.nj.pocketweb.NetError.message(e),
+                            Toast.LENGTH_LONG).show();
                 });
             }
         }, "debug-list").start();

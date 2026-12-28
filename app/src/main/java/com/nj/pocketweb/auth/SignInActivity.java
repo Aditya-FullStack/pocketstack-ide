@@ -17,8 +17,8 @@ public class SignInActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         com.nj.pocketweb.settings.Settings.applyAccent(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_signin);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
@@ -141,44 +141,25 @@ public class SignInActivity extends AppCompatActivity {
     /** Comes back from the Google consent screen with the Supabase session in the URL fragment. */
     /** Main owner only: list, add, edit and remove app accounts. */
     private void openAccountManager() {
-        new Thread(() -> {
-            try {
-                java.util.List<String[]> rows =
-                        com.nj.pocketweb.cloud.SupabaseAuth.adminListUsers(this);
-                String[] labels = new String[rows.size() + 4];
-                labels[0] = "Add account";
-                labels[1] = "Cloud backups";
-                labels[2] = "Debug menu opens";
-                labels[3] = "Device bans";
-                for (int i = 0; i < rows.size(); i++) {
-                    String[] row = rows.get(i);
-                    labels[i + 4] = row[0] + "  \u00B7  " + row[2]
-                            + (Boolean.parseBoolean(row[3]) ? "" : "  (disabled)")
-                            + (Boolean.parseBoolean(row[4]) ? "  \u00B7  PREMIUM" : "");
-                }
-                runOnUiThread(() -> new androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("Accounts")
-                        .setItems(labels, (d, which) -> {
-                            if (which == 0) {
-                                editAccount(null, null, false);
-                            } else if (which == 1) {
-                                openBackupManager();
-                            } else if (which == 2) {
-                                openDebugLog();
-                            } else if (which == 3) {
-                                openBanManager();
-                            } else {
-                                String[] row = rows.get(which - 4);
-                                editAccount(row[0], row[1], Boolean.parseBoolean(row[4]));
-                            }
-                        })
-                        .setNeutralButton("Close", null)
-                        .show());
-            } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Cannot load accounts: " + com.nj.pocketweb.NetError.message(e),
-                        Toast.LENGTH_LONG).show());
-            }
-        }).start();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Accounts")
+                .setItems(new String[]{"Account list", "Add account", "Cloud backups",
+                        "Debug menu opens", "Device bans"}, (d, which) -> {
+                    if (which == 0) {
+                        startActivity(new android.content.Intent(this,
+                                AccountListActivity.class));
+                    } else if (which == 1) {
+                        editAccount(null, null, false);
+                    } else if (which == 2) {
+                        openBackupManager();
+                    } else if (which == 3) {
+                        openDebugLog();
+                    } else {
+                        openBanManager();
+                    }
+                })
+                .setNeutralButton("Close", null)
+                .show();
     }
 
     /** Main owner only: who opened the debug menu, from which device and when. */

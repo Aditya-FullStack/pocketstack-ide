@@ -211,23 +211,27 @@ public final class Settings {
     /** Names shown in Settings, in the same order as the overlay styles below. */
     public static final String[] ACCENT_NAMES = {"Blue", "Green", "Purple", "Orange", "Teal", "Red"};
 
-    private static final int[] ACCENT_OVERLAYS = {
-            R.style.AccentOverlay_Blue, R.style.AccentOverlay_Green, R.style.AccentOverlay_Purple,
-            R.style.AccentOverlay_Orange, R.style.AccentOverlay_Teal, R.style.AccentOverlay_Red};
+    private static final int[] ACCENT_THEMES = {
+            R.style.Theme_PocketWeb, R.style.Theme_PocketWeb_Green, R.style.Theme_PocketWeb_Purple,
+            R.style.Theme_PocketWeb_Orange, R.style.Theme_PocketWeb_Teal,
+            R.style.Theme_PocketWeb_Red};
 
     public static int accentChoice(Context ctx) {
         int choice = prefs(ctx).getInt(KEY_ACCENT, 0);
-        return choice < 0 || choice >= ACCENT_OVERLAYS.length ? 0 : choice;
+        return choice < 0 || choice >= ACCENT_THEMES.length ? 0 : choice;
     }
 
     public static void setAccentChoice(Context ctx, int choice) {
-        prefs(ctx).edit().putInt(KEY_ACCENT, Math.max(0, Math.min(choice, ACCENT_OVERLAYS.length - 1)))
+        prefs(ctx).edit().putInt(KEY_ACCENT, Math.max(0, Math.min(choice, ACCENT_THEMES.length - 1)))
                 .apply();
     }
 
-    /** Call before setContentView so the chosen accent is used for this screen. */
+    /**
+     * Applies the chosen accent theme. Must be called before super.onCreate() - a theme set any
+     * later is ignored by AppCompat, which is why the old applyStyle() call did nothing.
+     */
     public static void applyAccent(android.app.Activity activity) {
-        activity.getTheme().applyStyle(ACCENT_OVERLAYS[accentChoice(activity)], true);
+        activity.setTheme(ACCENT_THEMES[accentChoice(activity)]);
     }
 
     /** The resolved accent colour of the current theme. */

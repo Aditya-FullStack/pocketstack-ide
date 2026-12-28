@@ -106,8 +106,8 @@ public class EditorActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         com.nj.pocketweb.settings.Settings.applyAccent(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_editor);
 
         String dir = getIntent().getStringExtra(EXTRA_PROJECT);
