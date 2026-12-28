@@ -2,6 +2,8 @@
 <paths>
     <!-- exported APKs -->
     <external-files-path name="exports" path="Exports/" />
+    <!-- exported APKs: PocketWeb/exported/ (fallback root when storage access is denied) -->
+    <external-files-path name="exported_fallback" path="PocketWeb/exported/" />
     <!-- updates land in /storage/emulated/0/PocketWeb/cache/ -->
     <external-path name="pocketstack_root" path="PocketWeb/" />
     <files-path name="internal" path="." />

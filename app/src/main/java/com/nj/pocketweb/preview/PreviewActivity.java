@@ -150,12 +150,18 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
                 RuntimeManager.get(this).start(project);
                 RuntimeService.start(this);
                 runOnUiThread(() -> {
+                    if (!alive()) {
+                        return;
+                    }
                     com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.START);
                     loadPreview();
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     consolePanel.setVisibility(View.VISIBLE);
                     append("ERROR  " + msg);
                     com.nj.pocketweb.Sounds.play(this, com.nj.pocketweb.Sounds.ERROR);
@@ -165,7 +171,15 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
         }, "preview-start").start();
     }
 
+    /** True while the screen still exists - async work must not touch views after onDestroy. */
+    private boolean alive() {
+        return !isFinishing() && !isDestroyed() && webView != null;
+    }
+
     private void loadPreview() {
+        if (!alive()) {
+            return;
+        }
         final int port = Settings.serverPort(this);
         String path = getIntent().getStringExtra(EXTRA_PATH);
         if (path == null || path.isEmpty()) {
@@ -188,6 +202,9 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
     }
 
     private void reload() {
+        if (!alive()) {
+            return;
+        }
         if (!RuntimeManager.get(this).isRunning()) {
             append("server is not running - restarting");
             startRuntime();
@@ -337,8 +354,15 @@ public class PreviewActivity extends AppCompatActivity implements RuntimeManager
 
     private void append(final String line) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             console.append(line + "\n");
-            consoleScroll.post(() -> consoleScroll.fullScroll(View.FOCUS_DOWN));
+            consoleScroll.post(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    consoleScroll.fullScroll(View.FOCUS_DOWN);
+                }
+            });
         });
     }
 

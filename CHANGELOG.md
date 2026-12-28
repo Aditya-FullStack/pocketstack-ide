@@ -11,6 +11,10 @@ update.
 
 ## 2026.12.33
 
+- Preview no longer crashes when the screen is closed while the runtime is still starting
+  (WebView was already gone when the page load ran).
+- Exported APKs are saved in `PocketWeb/exported/` (shared folder), still copied to Downloads.
+
 - Device ban is enforced on every app start and every return to the app: the server is asked
   again each time (banned or not) and the answer is written to `banned.txt` in the app's private
   folder ("banned" / "unbanned"). A banned device cannot use the app: the screen is covered while

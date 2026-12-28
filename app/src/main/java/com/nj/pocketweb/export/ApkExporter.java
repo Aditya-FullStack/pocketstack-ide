@@ -71,7 +71,7 @@ public final class ApkExporter {
 
     public static File export(Context ctx, Project p, ExportOptions options) throws Exception {
         File template = extractAsset(ctx, TEMPLATE_ASSET, new File(ctx.getCacheDir(), "template.apk"));
-        File exports = new File(ctx.getExternalFilesDir(null), "Exports");
+        File exports = new File(com.nj.pocketweb.storage.Storage.ensureRoot(ctx), "exported");
         if (!exports.exists() && !exports.mkdirs()) {
             throw new IOException("Cannot create " + exports);
         }
