@@ -148,6 +148,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     }
 
     private boolean banDialogShowing;
+    private AlertDialog banDialog;
     private View banOverlay;
 
     /**
@@ -169,6 +170,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
                     showBannedScreen();
                 } else {
                     hideCheckingOverlay();
+                    clearBannedScreen();
                 }
             });
         }, "ban-check").start();
@@ -216,12 +218,24 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         }
         hideCheckingOverlay();
         banDialogShowing = true;
-        new AlertDialog.Builder(this)
+        banDialog = new AlertDialog.Builder(this)
                 .setTitle("Access blocked")
                 .setMessage("This device is blocked. Contact support.")
                 .setCancelable(false)
                 .setPositiveButton("Close", (d, w) -> finishAffinity())
                 .show();
+    }
+
+    /** The server said the ban is gone: drop the block without restarting the app. */
+    private void clearBannedScreen() {
+        if (!banDialogShowing) {
+            return;
+        }
+        banDialogShowing = false;
+        if (banDialog != null) {
+            banDialog.dismiss();
+            banDialog = null;
+        }
     }
 
     @Override
@@ -544,10 +558,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
             if (banned) {
                 runOnUiThread(this::showBannedScreen);
             } else if (banDialogShowing) {
-                runOnUiThread(() -> {
-                    banDialogShowing = false;
-                    recreate();
-                });
+                runOnUiThread(this::clearBannedScreen);
             }
         }, "ban-recheck").start();
     }

@@ -11,6 +11,10 @@ update.
 
 ## 2026.12.33
 
+- Unbanning a device takes effect right away: when the server says the device is no longer
+  banned, the "Access blocked" dialog closes by itself (no restart needed) and banned.txt is
+  rewritten to "unbanned".
+
 - Preview no longer crashes when the screen is closed while the runtime is still starting
   (WebView was already gone when the page load ran).
 - Exported APKs are saved in `PocketWeb/exported/` (shared folder), still copied to Downloads.
