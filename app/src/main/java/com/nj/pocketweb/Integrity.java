@@ -14,8 +14,8 @@ import java.security.MessageDigest;
  *
  * <ul>
  *   <li>{@link #signatureOk} - the APK must be signed with the NJ release certificate.</li>
- *   <li>{@link #verifyApkHash} - the APK file's SHA-256 must be one of the hashes the server
- *       accepts (app_config -> apk_sha256, comma separated, one per ABI).</li>
+ *   <li>{@link #verifyApkHash} - the APK file's SHA-256 is sent to the server, which answers
+ *       "ok" or "bad". The accepted list never leaves the server.</li>
  * </ul>
  */
 public final class Integrity {
@@ -67,27 +67,44 @@ public final class Integrity {
         }
     }
 
+    /** SHA-256 of the signing certificate actually on this APK ("" when it cannot be read). */
+    public static String signatureFingerprint(Context ctx) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Signature[] signatures;
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                PackageInfo info = pm.getPackageInfo(ctx.getPackageName(),
+                        PackageManager.GET_SIGNING_CERTIFICATES);
+                signatures = info.signingInfo == null ? null
+                        : info.signingInfo.getApkContentsSigners();
+            } else {
+                PackageInfo info = pm.getPackageInfo(ctx.getPackageName(),
+                        PackageManager.GET_SIGNATURES);
+                signatures = info.signatures;
+            }
+            if (signatures == null || signatures.length == 0) {
+                return "";
+            }
+            return sha256(signatures[0].toByteArray());
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /**
-     * Blocking: refreshes the accepted hashes from the server and compares this APK's hash with
-     * them. Returns true when the hash matches, or when the server has no hashes set (so a fresh
-     * install without network is not blocked by a missing list).
+     * Blocking: sends this APK's hash (and signature fingerprint) to the server and returns true
+     * unless the server says "bad". A network failure does not block the app - the server logs
+     * the mismatch and the owner sees it as a tamper report.
      */
     public static boolean verifyApkHash(Context ctx) {
-        com.nj.pocketweb.cloud.RemoteConfig.refresh(ctx);
-        String accepted = com.nj.pocketweb.cloud.RemoteConfig.apkHashes(ctx);
-        if (accepted.isEmpty()) {
-            return true;
-        }
         String mine = apkSha256(ctx);
         if (mine.isEmpty()) {
             return true;
         }
-        for (String part : accepted.split(",")) {
-            if (part.trim().equalsIgnoreCase(mine)) {
-                return true;
-            }
-        }
-        return false;
+        String verdict = com.nj.pocketweb.cloud.SupabaseAuth.integrityCheck(ctx,
+                DeviceId.get(ctx), mine, signatureFingerprint(ctx),
+                com.nj.pocketweb.BuildConfig.VERSION_NAME);
+        return verdict == null || !"bad".equalsIgnoreCase(verdict);
     }
 
     private static String sha256File(File file) throws Exception {

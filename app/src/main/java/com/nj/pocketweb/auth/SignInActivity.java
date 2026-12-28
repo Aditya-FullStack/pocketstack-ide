@@ -144,7 +144,8 @@ public class SignInActivity extends AppCompatActivity {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Accounts")
                 .setItems(new String[]{"Account list", "Add account", "Cloud backups",
-                        "Debug menu opens", "Device bans"}, (d, which) -> {
+                        "Debug menu opens", "Device bans", "Tamper reports"},
+                        (d, which) -> {
                     if (which == 0) {
                         startActivity(new android.content.Intent(this,
                                 AccountListActivity.class));
@@ -154,8 +155,10 @@ public class SignInActivity extends AppCompatActivity {
                         openBackupManager();
                     } else if (which == 3) {
                         openDebugLog();
-                    } else {
+                    } else if (which == 4) {
                         openBanManager();
+                    } else {
+                        openTamperLog();
                     }
                 })
                 .setNeutralButton("Close", null)
@@ -190,6 +193,38 @@ public class SignInActivity extends AppCompatActivity {
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
                         "Cannot load debug log: " + com.nj.pocketweb.NetError.message(e),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    /** Main owner only: APK hashes the server did not accept (tampered or re-signed builds). */
+    private void openTamperLog() {
+        new Thread(() -> {
+            try {
+                java.util.List<String[]> rows =
+                        com.nj.pocketweb.cloud.SupabaseAuth.adminTamperLog(this);
+                if (rows.isEmpty()) {
+                    runOnUiThread(() -> Toast.makeText(this, "No tamper reports",
+                            Toast.LENGTH_SHORT).show());
+                    return;
+                }
+                String[] labels = new String[rows.size()];
+                for (int i = 0; i < rows.size(); i++) {
+                    String[] r = rows.get(i);
+                    labels[i] = r[1] + "  \u00B7  v" + r[3] + "  \u00B7  " + r[4];
+                }
+                runOnUiThread(() -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Tamper reports")
+                        .setItems(labels, (d, which) -> {
+                            String[] r = rows.get(which);
+                            confirmBanDevice(r[0], "tampered apk");
+                        })
+                        .setNeutralButton("Close", null)
+                        .show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Cannot load tamper reports: " + com.nj.pocketweb.NetError.message(e),
                         Toast.LENGTH_LONG).show());
             }
         }).start();

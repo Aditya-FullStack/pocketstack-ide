@@ -476,6 +476,48 @@ public final class SupabaseAuth {
         }
     }
 
+    /**
+     * Sends this APK's hash to the server and gets the verdict back: "ok" or "bad". The accepted
+     * list stays on the server. Returns null when the server cannot be reached.
+     */
+    public static String integrityCheck(android.content.Context ctx, String deviceId,
+                                        String apkHash, String sigFp, String version) {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("p_device", deviceId == null ? "" : deviceId);
+            body.put("p_hash", apkHash == null ? "" : apkHash);
+            body.put("p_sig", sigFp == null ? "" : sigFp);
+            body.put("p_version", version == null ? "" : version);
+            String raw = rpc(ctx, SupabaseConfig.ANON_KEY, "app_integrity_check", body);
+            String verdict = raw == null ? "" : raw.trim().replace("\"", "");
+            return verdict.isEmpty() ? null : verdict;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Tamper reports (main owner only). Rows: device_id, apk_hash, sig_fp, version, created_at. */
+    public static java.util.List<String[]> adminTamperLog(android.content.Context ctx)
+            throws IOException {
+        String raw = adminRpc(ctx, "app_admin_tamper_log", new JSONObject());
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject o = array.getJSONObject(i);
+                rows.add(new String[]{
+                        o.optString("device_id", ""),
+                        o.optString("apk_hash", ""),
+                        o.optString("sig_fp", ""),
+                        o.optString("version", ""),
+                        o.optString("created_at", "")});
+            }
+        } catch (org.json.JSONException e) {
+            throw new IOException("Unexpected tamper log", e);
+        }
+        return rows;
+    }
+
     /** Every debug-menu open (main owner only). Rows: actor, device_id, created_at. */
     public static java.util.List<String[]> adminDebugLog(android.content.Context ctx)
             throws IOException {

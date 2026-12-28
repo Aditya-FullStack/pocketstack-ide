@@ -11,6 +11,12 @@ update.
 
 ## 2026.12.34
 
+- APK hash check is now a server verdict: the app sends its own APK SHA-256 (plus signature
+  fingerprint, device id and version) to `app_integrity_check`; the server compares it with the
+  accepted list and answers "ok" or "bad". The accepted list no longer leaves the server.
+- A "bad" answer is recorded in `app_tamper_log` and the owner sees it under Accounts ->
+  "Tamper reports" (tap a report to ban that device id).
+
 - Tamper protection on every start:
   - The app's signing certificate is checked against the NJ release certificate - a re-signed APK
     crashes at once.
