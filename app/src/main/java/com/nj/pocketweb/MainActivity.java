@@ -147,31 +147,89 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         checkBanOnStart();
     }
 
-    /** A banned device stays banned after a reinstall: the check is by device id, on the server. */
+    private boolean banDialogShowing;
+    private View banOverlay;
+
+    /**
+     * Asks the server on every app start whether this device id is banned and records the answer
+     * in banned.txt. A banned device cannot use the app at all: while the answer is on its way
+     * the screen is covered, so nothing can be tapped.
+     */
     private void checkBanOnStart() {
-        if (getSharedPreferences("ban", MODE_PRIVATE).getBoolean("shown", false)) {
-            return;
+        // A previous "banned" answer blocks immediately, then the server confirms or clears it.
+        if (com.nj.pocketweb.BanGate.isBannedLocally(this)) {
+            showBannedScreen();
+        } else {
+            showCheckingOverlay();
         }
         new Thread(() -> {
-            final boolean banned = com.nj.pocketweb.cloud.SupabaseAuth.deviceBanned(
-                    this, com.nj.pocketweb.DeviceId.get(this));
-            if (!banned) {
-                return;
-            }
+            final boolean banned = com.nj.pocketweb.BanGate.checkNow(this);
             runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
+                if (banned) {
+                    showBannedScreen();
+                } else {
+                    hideCheckingOverlay();
                 }
-                getSharedPreferences("ban", MODE_PRIVATE).edit()
-                        .putBoolean("shown", true).apply();
-                new AlertDialog.Builder(this)
-                        .setTitle("Access blocked")
-                        .setMessage("This device is blocked. Contact support.")
-                        .setCancelable(false)
-                        .setPositiveButton("Close", (d, w) -> finishAffinity())
-                        .show();
             });
         }, "ban-check").start();
+    }
+
+    /** Covers the screen while the ban answer is loading, so the app cannot be used meanwhile. */
+    private void showCheckingOverlay() {
+        if (banOverlay != null || banDialogShowing) {
+            return;
+        }
+        android.widget.FrameLayout cover = new android.widget.FrameLayout(this);
+        cover.setBackgroundColor(getColor(R.color.bg));
+        cover.setClickable(true);
+        cover.setFocusable(true);
+        TextView label = new TextView(this);
+        label.setText("Checking access...");
+        label.setTextColor(getColor(R.color.text_secondary));
+        label.setTextSize(14f);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = android.view.Gravity.CENTER;
+        cover.addView(label, lp);
+        addContentView(cover, new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        banOverlay = cover;
+    }
+
+    private void hideCheckingOverlay() {
+        if (banOverlay == null) {
+            return;
+        }
+        android.view.ViewGroup parent = (android.view.ViewGroup) banOverlay.getParent();
+        if (parent != null) {
+            parent.removeView(banOverlay);
+        }
+        banOverlay = null;
+    }
+
+    /** Full block: a non-cancelable dialog, back is swallowed and nothing else can be tapped. */
+    private void showBannedScreen() {
+        if (isFinishing() || isDestroyed() || banDialogShowing) {
+            return;
+        }
+        hideCheckingOverlay();
+        banDialogShowing = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Access blocked")
+                .setMessage("This device is blocked. Contact support.")
+                .setCancelable(false)
+                .setPositiveButton("Close", (d, w) -> finishAffinity())
+                .show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (banDialogShowing) {
+            return; // cannot back out of a ban
+        }
+        super.onBackPressed();
     }
 
     /**
@@ -469,12 +527,29 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     @Override
     protected void onResume() {
         super.onResume();
+        // Coming back to the app re-asks the server: a ban placed while it was in the background
+        // takes effect at once, and an unbanned device is let back in.
+        recheckBan();
         if (Storage.hasAccess(this)) {
             ensureFolder();
         } else {
             refresh();
             askForStorageIfNeeded();
         }
+    }
+
+    private void recheckBan() {
+        new Thread(() -> {
+            final boolean banned = com.nj.pocketweb.BanGate.checkNow(this);
+            if (banned) {
+                runOnUiThread(this::showBannedScreen);
+            } else if (banDialogShowing) {
+                runOnUiThread(() -> {
+                    banDialogShowing = false;
+                    recreate();
+                });
+            }
+        }, "ban-recheck").start();
     }
 
     private void refresh() {

@@ -11,6 +11,12 @@ update.
 
 ## 2026.12.33
 
+- Device ban is enforced on every app start and every return to the app: the server is asked
+  again each time (banned or not) and the answer is written to `banned.txt` in the app's private
+  folder ("banned" / "unbanned"). A banned device cannot use the app: the screen is covered while
+  the check runs and a non-cancelable "Access blocked" dialog appears (back is swallowed).
+  When the server says the device is unbanned, the app opens normally again.
+
 - Exported Node.js and Python APKs start again: the Java server no longer tries to bind the same
   port the runtime already listens on - it picks a free port next to it and proxies.
 - Python APK: the libraries the stdlib modules load (ssl, sqlite3, bz2, lzma, ffi, zlib, expat,
