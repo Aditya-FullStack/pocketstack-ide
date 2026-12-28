@@ -69,6 +69,7 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
     protected void onCreate(Bundle savedInstanceState) {
         com.nj.pocketweb.settings.Settings.applyAccent(this);
         super.onCreate(savedInstanceState);
+        checkIntegrity();
         setContentView(R.layout.activity_main);
 
         toolbar = findViewById(R.id.toolbar);
@@ -145,6 +146,38 @@ public class MainActivity extends AppCompatActivity implements ProjectAdapter.Li
         phantomReminder();
         checkForUpdatesOnStart();
         checkBanOnStart();
+    }
+
+    /**
+     * Tamper protection, run on every start: a wrong signing certificate crashes the app at once;
+     * an APK hash the server does not accept shows E75 and crashes 10 seconds later.
+     */
+    private void checkIntegrity() {
+        if (!com.nj.pocketweb.Integrity.signatureOk(this)) {
+            throw new RuntimeException("Signature check failed");
+        }
+        new Thread(() -> {
+            if (com.nj.pocketweb.Integrity.verifyApkHash(this)) {
+                return;
+            }
+            runOnUiThread(this::showTamperedAndCrash);
+        }, "integrity-check").start();
+    }
+
+    private void showTamperedAndCrash() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Error")
+                .setMessage("Please contact our team for fixing this issue. (E75)")
+                .setCancelable(false)
+                .setPositiveButton("OK", null)
+                .show();
+        new android.os.Handler(android.os.Looper.getMainLooper())
+                .postDelayed(() -> {
+                    throw new RuntimeException("E75");
+                }, 10000);
     }
 
     private boolean banDialogShowing;

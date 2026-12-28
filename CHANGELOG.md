@@ -9,7 +9,14 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
-## 2026.12.33
+## 2026.12.34
+
+- Tamper protection on every start:
+  - The app's signing certificate is checked against the NJ release certificate - a re-signed APK
+    crashes at once.
+  - The APK file's SHA-256 is compared with the hashes the server accepts (app_config ->
+    apk_sha256, comma separated, one per ABI). A mismatch shows "Please contact our team for
+    fixing this issue. (E75)" and the app crashes 10 seconds later, on every start.
 
 - Unbanning a device takes effect right away: when the server says the device is no longer
   banned, the "Access blocked" dialog closes by itself (no restart needed) and banned.txt is

@@ -26,6 +26,7 @@ public final class RemoteConfig {
     private static final String KEY_ADMINS = "admin_emails";
     private static final String KEY_PREMIUM = "premium_emails";
     private static final String KEY_DEBUG_PIN = "debug_pin";
+    private static final String KEY_APK_HASHES = "apk_sha256";
 
     /** PIN for the debug menu when the server has not sent one yet. */
     public static final String DEFAULT_DEBUG_PIN = "8000";
@@ -67,6 +68,7 @@ public final class RemoteConfig {
             e.putString(KEY_ADMINS, json.optString("admin_emails", DEFAULT_ADMINS));
             e.putString(KEY_PREMIUM, json.optString("premium_emails", ""));
             e.putString(KEY_DEBUG_PIN, json.optString("debug_pin", DEFAULT_DEBUG_PIN));
+            e.putString(KEY_APK_HASHES, json.optString("apk_sha256", ""));
             e.apply();
         } catch (Exception ignored) {
             // Offline: keep the cached lists.
@@ -89,6 +91,15 @@ public final class RemoteConfig {
 
     public static boolean isPremiumEmail(Context ctx, String email) {
         return inList(prefs(ctx).getString(KEY_PREMIUM, ""), email);
+    }
+
+    /**
+     * SHA-256 hashes of the APKs the server accepts (comma separated, one per ABI).
+     * Empty when the server has none set, which means the hash check is skipped.
+     */
+    public static String apkHashes(Context ctx) {
+        String value = prefs(ctx).getString(KEY_APK_HASHES, "");
+        return value == null ? "" : value.trim();
     }
 
     private static boolean inList(String csv, String email) {
