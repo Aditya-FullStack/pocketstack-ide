@@ -9,7 +9,13 @@ number increases on every published build, so `versionCode` always grows and And
 update.
 
 
-## 2026.12.32
+## 2026.12.33
+
+- Exported Node.js and Python APKs start again: the Java server no longer tries to bind the same
+  port the runtime already listens on - it picks a free port next to it and proxies.
+- Python APK: the libraries the stdlib modules load (ssl, sqlite3, bz2, lzma, ffi, zlib, expat,
+  ncurses, readline) are bundled with the interpreter now.
+- Settings: the "Export" info card is gone.
 
 - Owner account screen: the account rows moved out of the "Accounts" menu into a proper
   **Account list** screen (name, owner, ACTIVE / DISABLED and PREMIUM badges, tap to edit).

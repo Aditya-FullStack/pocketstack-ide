@@ -30,6 +30,8 @@ public class ShellRuntime {
     private final ShellProject project;
     private final List<Process> processes = new ArrayList<>();
     private ShellServer server;
+    /** Port the Java server listens on: the WebView loads this one. */
+    private int frontPort;
 
     public ShellRuntime(Context ctx, ShellProject project) {
         this.ctx = ctx;
@@ -85,8 +87,33 @@ public class ShellRuntime {
             }
         }
 
-        server = new ShellServer(project, project.port, phpPort, line -> { });
+        // Node and Python already listen on project.port themselves, so the Java server has to
+        // sit on a different port and proxy to them. (Binding the same port failed the start.)
+        frontPort = project.port;
+        if (ShellProject.TYPE_NODE.equals(type) || ShellProject.TYPE_PYTHON.equals(type)) {
+            frontPort = freePort(project.port + 1);
+        }
+        server = new ShellServer(project, frontPort, phpPort, line -> { });
         server.start();
+    }
+
+    /** The port the WebView should load. */
+    public int frontPort() {
+        return frontPort;
+    }
+
+    /** First free port at or after {@code start}, so the proxy never collides with the runtime. */
+    private static int freePort(int start) {
+        for (int port = start; port < start + 40; port++) {
+            try (java.net.ServerSocket probe = new java.net.ServerSocket()) {
+                probe.setReuseAddress(true);
+                probe.bind(new java.net.InetSocketAddress("127.0.0.1", port), 1);
+                return port;
+            } catch (IOException ignored) {
+                // taken - try the next one
+            }
+        }
+        return start;
     }
 
     public void stop() {

@@ -228,8 +228,12 @@ public final class ApkExporter {
                     "libz.so"));
         }
         if (options.runtimePython) {
+            // The interpreter plus the libraries its stdlib modules load (ssl, sqlite3, bz2...).
             libs.addAll(java.util.Arrays.asList(
-                    "libpython.so", "libpython3.14.so", "libandroid-support.so"));
+                    "libpython.so", "libpython3.14.so", "libandroid-support.so",
+                    "libssl.so", "libcrypto.so", "libsqlite3.so", "libbz2.so", "liblzma.so",
+                    "libffi.so", "libz.so", "libzstd.so", "libexpat.so", "libncursesw.so",
+                    "libreadline.so"));
         }
         for (String name : libs) {
             File f = new File(libDir, name);

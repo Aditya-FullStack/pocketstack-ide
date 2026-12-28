@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
             try {
                 runtime.start();
                 runOnUiThread(() -> webView.loadUrl(
-                        "http://127.0.0.1:" + project.port + "/"));
+                        "http://127.0.0.1:" + runtime.frontPort() + "/"));
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                 runOnUiThread(() -> showRuntimeError(msg));
